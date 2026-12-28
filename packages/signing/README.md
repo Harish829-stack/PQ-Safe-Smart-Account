@@ -92,7 +92,7 @@ for (const operation of transaction.operations) {
 | Command, from the repository root | What it runs |
 |---|---|
 | `pnpm test:signing` | Unit tests. The wallet, node and bundler are mocks, and the Snap's code is the published bundle |
-| `pnpm test:bundler` | The whole flow on a local fork of Sepolia, with the live contracts and Pimlico's open-source bundler. Also the proof, against contracts that only pretend to check signatures |
+| `pnpm test:bundler` | The whole flow on a local fork of Sepolia, with the live contracts and Pimlico's open-source bundler. Also the proof, against contracts that only pretend to check signatures, and [`scripts/bundler.sh`](../../docs/BUNDLER.md) |
 | `pnpm test:contracts` | Includes `PQVault.vectors.t.sol`, which reads the same vectors as this library |
 | `pnpm vectors` | Writes `test-vectors/operations.json` again |
 
