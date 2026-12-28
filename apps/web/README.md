@@ -6,8 +6,7 @@ only.** The ML-DSA verifier is unaudited.
 ## Run it
 
 ```sh
-pnpm install
-pnpm run setup   # once: downloads the pinned contract sources and ZKNox's key script
+pnpm run setup   # once: installs the packages and downloads the pinned sources
 pnpm run app     # builds and serves http://localhost:3000
 ```
 
@@ -50,4 +49,5 @@ Until `scripts/deploy.sh` has recorded a factory in `deployments/sepolia.json`, 
 | `pnpm test:web` | Unit tests of the routes, errors and amounts |
 | `pnpm test:e2e` | The production build in Chromium, on a local fork of Sepolia with the live contracts and Pimlico's open-source bundler. MetaMask is a mock with a test key, and the Snap's code is the published bundle |
 
-`pnpm test:e2e` needs Foundry and a browser: run `pnpm --filter @pq-vault/web exec playwright install chromium` once.
+`pnpm test:e2e` needs Foundry, the built contracts and a browser. Run `pnpm run build` and
+`pnpm --filter @pq-vault/web exec playwright install chromium` once.
