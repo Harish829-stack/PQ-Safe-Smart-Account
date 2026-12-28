@@ -1,0 +1,45 @@
+# Third-party notices
+
+`scripts/setup.sh` downloads these sources at fixed commits. We don't edit them, and they keep their licence headers.
+
+## Code in the deployed contracts
+
+| Project | Version | What we use | Licence |
+|---|---|---|---|
+| [ZKNoxHQ/ETHDILITHIUM](https://github.com/ZKNoxHQ/ETHDILITHIUM) | `72ab7438351e4157c0037ba7a983f102540c13c0` | The ML-DSA-65 verifier, and the script that expands public keys | MIT, © 2025 ZKNoxHQ |
+| [ZKNoxHQ/InterfaceVerifier](https://github.com/ZKNoxHQ/InterfaceVerifier) | `e655a5f95d60c22218b28e708297ec20dc02c62e` | The `ISigVerifier` interface | MIT, © 2026 ZKNoxHQ |
+| [fireblocks-labs/evm-ml-dsa-verifier](https://github.com/fireblocks-labs/evm-ml-dsa-verifier) | `cca262b`, as recorded by ETHDILITHIUM | The Keccak-f[1600] helper (`f1600_170.hex`) | MIT, © 2026 Fireblocks Ltd. |
+| [eth-infinitism/account-abstraction](https://github.com/eth-infinitism/account-abstraction) | v0.9.0, `b36a1ed52ae00da6f8a4c8d50181e2877e4fa410` | `BaseAccount`, its helpers and the interfaces | MIT for these files, see below |
+| [OpenZeppelin/openzeppelin-contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) | v5.1.0, `69c8def5f222ff96f2b5beff05dfba996368aa79` | `ECDSA`, `Create2` | MIT, © 2016-2024 Zeppelin Group Ltd |
+
+The account-abstraction repository as a whole is under GPL-3.0. Every file that our contracts import from it carries
+an `SPDX-License-Identifier: MIT` header. Its `EntryPoint.sol` is GPL-3.0. Only our tests compile it, and the vault
+talks to the official deployment.
+
+## Used for tests and development only
+
+| Project | Version | Licence |
+|---|---|---|
+| [foundry-rs/forge-std](https://github.com/foundry-rs/forge-std) | v1.18.0 | MIT or Apache-2.0 |
+| [paulmillr/noble-post-quantum](https://github.com/paulmillr/noble-post-quantum) | 0.8.1 | MIT |
+| [paulmillr/noble-hashes](https://github.com/paulmillr/noble-hashes) | 2.5.1 | MIT |
+| [wevm/viem](https://github.com/wevm/viem) | 2.58.15 | MIT |
+| [@quantumshield-js/snap](https://www.npmjs.com/package/@quantumshield-js/snap) | 0.1.5 | MIT |
+| [pimlicolabs/alto](https://github.com/pimlicolabs/alto) | 0.0.21 | GPL-3.0-or-later, run as a separate program |
+
+## MIT License
+
+The text below applies to each project marked MIT, with that project's copyright line from the tables above.
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+> documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+> rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+> persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+> Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+> WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+> COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+> OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

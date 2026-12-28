@@ -36,7 +36,7 @@ for (const [name, file, from, to] of mutants) {
   let output
   try {
     writeFileSync(url, original.replaceAll(from, to))
-    const run = spawnSync('forge', ['test', '--no-match-path', 'contracts/test/fork/*', '--no-match-contract', 'Invariant', '--fuzz-runs', '32'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
+    const run = spawnSync('forge', ['test', '--no-match-path', 'contracts/test/fork/*', '--no-match-contract', 'Invariant|Gas', '--fuzz-runs', '32'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
     output = run.stdout + run.stderr
   } finally {
     writeFileSync(url, original)
