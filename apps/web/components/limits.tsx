@@ -27,7 +27,8 @@ export function Limits() {
         </li>
         <li>
           <strong>The Snap signs the hash that a website gives it,</strong> and shows only its first characters. Compare
-          them with this app before you approve.
+          them with this app before you approve. Refuse any request to export or delete the key. This app never asks for
+          that.
         </li>
       </ul>
     </section>
