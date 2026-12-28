@@ -1,13 +1,16 @@
 // Serves the plain Phase 0 page on localhost, and proxies only the RPC and bundler methods it needs.
-// Keys stay in this process: they are read from ../.env.local and never sent to the browser or logged.
+// Keys stay in this process: they are read from ../.env.local or ../.env and never sent to the browser or logged.
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 const dir = new URL('../', import.meta.url)
-const envFile = fileURLToPath(new URL('../.env.local', dir))
-if (existsSync(envFile)) process.loadEnvFile(envFile)
+// .env.local wins over .env; loadEnvFile never overrides a value that is already set.
+for (const name of ['../.env.local', '../.env']) {
+  const file = fileURLToPath(new URL(name, dir))
+  if (existsSync(file)) process.loadEnvFile(file)
+}
 const PORT = Number(process.env.PORT || 3000)
 const ENTRY_POINT = '0x433709009B8330FDa32311DF1C2AFA402eD8D009'
 const RPC = process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com'
@@ -69,4 +72,8 @@ createServer(async (req, res) => {
     let parsed; try { parsed = JSON.parse(text) } catch { parsed = { jsonrpc: '2.0', id, error: { code: r.status, message: text.slice(0, 300) } } }
     return json(res, 200, parsed)
   } catch (e) { return json(res, e.status || 502, { jsonrpc: '2.0', id: 1, error: { code: -32000, message: e.status ? e.message : 'Upstream request failed' } }) }
-}).listen(PORT, '127.0.0.1', () => console.log(`Phase 0 page: http://localhost:${PORT}`))
+}).listen(PORT, '127.0.0.1', () => {
+  // Host names only: RPC URLs and bundler URLs can contain keys.
+  console.log(`RPC host: ${new URL(RPC).host} | bundler host: ${new URL(BUNDLER).host} (${process.env.PIMLICO_API_KEY ? 'your key' : 'no key'})`)
+  console.log(`Phase 0 page: http://localhost:${PORT}`)
+})

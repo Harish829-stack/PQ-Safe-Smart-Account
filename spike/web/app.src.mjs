@@ -168,7 +168,7 @@ for (const b of document.querySelectorAll('button[data-step]')) b.addEventListen
   const id = b.dataset.step
   b.disabled = true; show(id, 'Working…')
   try {
-    if (!s.d) throw new Error('No deployment found.')
+    if (!s.d && !['connect', 'snap'].includes(id)) throw new Error('No deployment found. Run scripts/deploy.sh, then reload this page.')
     const r = await steps[id](); show(id, r, 'pass'); evidence.steps[id] = { ok: true, at: new Date().toISOString(), ...r }
   } catch (e) {
     const rejected = e.code === 4001 || e.cause?.code === 4001 || /User rejected/i.test(e.message)

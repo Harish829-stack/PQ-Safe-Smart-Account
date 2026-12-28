@@ -5,7 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ACCOUNT=${1:?usage: deploy.sh <keystore-account-name>}
-[ -f ../.env.local ] && { set -a; . ../.env.local; set +a; }
+for f in ../.env ../.env.local; do # the later file wins
+  if [ -f "$f" ]; then set -a; . "$f"; set +a; fi
+done
 RPC=${SEPOLIA_RPC_URL:-https://ethereum-sepolia-rpc.publicnode.com}
 EP=0x433709009B8330FDa32311DF1C2AFA402eD8D009
 OUT=${DEPLOYMENT_FILE:-deployment.json}

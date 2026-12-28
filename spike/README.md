@@ -18,7 +18,7 @@ node scripts/serve.mjs                    # then open http://localhost:3000 in t
 
 If you do not have a keystore yet, run `cast wallet import <keystore-name> --interactive` in your own terminal.
 The page works through 8 steps and writes every result to `evidence/phase0.json`.
-`.env.local` in the repository root is optional, see `.env.example`.
+`.env.local` or `.env` in the repository root is optional, see `.env.example`. Restart the page server after you change it.
 
 ## What is real and what is simulated
 
