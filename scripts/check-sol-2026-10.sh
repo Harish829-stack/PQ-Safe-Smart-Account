@@ -35,5 +35,5 @@ cp -r vendor/ETHDILITHIUM/{src,lib,foundry.toml} "$work/verifier/"
 
 # The default steps of solc 0.8.39 and 0.8.30, from libsolidity/interface/OptimiserSettings.h.
 check "$work/ours" "dfDvulfnTUtnIfxa[r]EscLMVcul [j]Trpeulxa[r]cLvifMCTUca[r]LSsTFOtfDnca[r]IulcscCTUtvifMx[scCTUt] TOntnfDIulvifMjmul[jul] VcTOcul jmul:fDnTOcmuO" PQVault PQVaultFactory
-sed -i '/^\[profile.steps_default/,/^optimizerSteps/d; /^\[profile.nolse/,/^optimizerSteps/d' "$work/verifier/foundry.toml"
+sed -i.bak '/^\[profile.steps_default/,/^optimizerSteps/d; /^\[profile.nolse/,/^optimizerSteps/d' "$work/verifier/foundry.toml"
 check "$work/verifier" "dhfoDgvulfnTUtnIfxa[r]EscLMVcul [j]Trpeulxa[r]cLgvifMCTUca[r]LSsTFOtfDnca[r]IulcscCTUtgvifMx[scCTUt] TOntnfDIulgvifMjmul[jul] VcTOcul jmul:fDnTOcmuO" ZKNOX_dilithium65
