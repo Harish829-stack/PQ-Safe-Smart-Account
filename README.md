@@ -108,6 +108,7 @@ Transactions, code hashes and compiler settings are in [`deployments/sepolia.jso
 | [Evidence](docs/EVIDENCE.md) | Which real payments prove that it works, and what did they cost? |
 | [Security checklist](docs/SECURITY_CHECKLIST.md), [Slither triage](docs/SLITHER.md), [dependencies](docs/DEPENDENCIES.md) | How were the contracts and packages checked? |
 | [Your own bundler](docs/BUNDLER.md) | What if no hosted bundler takes the payments? |
+| [Hosting](docs/HOSTING.md) | How do I put the app on Netlify? |
 | [Demo script](docs/DEMO_SCRIPT.md) | How do I show this in three minutes? |
 | [Security policy](SECURITY.md), [contributing](CONTRIBUTING.md) | How do I report a problem or change something? |
 

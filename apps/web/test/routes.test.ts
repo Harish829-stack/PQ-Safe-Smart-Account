@@ -106,6 +106,22 @@ describe('bundler route', () => {
     expect((await send(1, '2.2.2.2')).status).toBe(200)
   })
 
+  it('believes Netlify’s address header on Netlify, and nowhere else', async () => {
+    const send = (client: string) =>
+      post('bundler', rpc('pimlico_getUserOperationGasPrice', []), {
+        'x-nf-client-connection-ip': client,
+        'x-forwarded-for': '9.9.9.9',
+      })
+    vi.stubEnv('SITE_ID', 'mock-site')
+    for (let i = 0; i < 90; i++) expect((await send('1.1.1.1')).status).toBe(200)
+    expect((await send('1.1.1.1')).status).toBe(429)
+    expect((await send('2.2.2.2')).status).toBe(200)
+
+    vi.stubEnv('SITE_ID', undefined)
+    for (let i = 0; i < 90; i++) expect((await send(`3.3.3.${i}`)).status).toBe(200)
+    expect((await send('4.4.4.4')).status).toBe(429) // all of them came from 9.9.9.9
+  })
+
   it('returns the bundler’s reason but never the key', async () => {
     vi.stubEnv('PIMLICO_API_KEY', SECRET)
     const reason = { code: -32500, message: 'AA24 signature error', data: 'internal' }

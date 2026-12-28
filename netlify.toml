@@ -1,0 +1,6 @@
+# How Netlify builds the web app. See docs/HOSTING.md. Keys are never in this file: they belong in Netlify's settings.
+[build]
+  # The app needs the pinned sources that the setup downloads. Node's version comes from .node-version.
+  command = "bash scripts/setup.sh && pnpm --filter @pq-vault/web build"
+  publish = "apps/web/.next"
+  edge_functions = "apps/web/netlify/edge-functions"

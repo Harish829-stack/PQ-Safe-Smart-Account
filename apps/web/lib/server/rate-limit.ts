@@ -25,6 +25,11 @@ export function rateLimiter({ perClient, total }: { perClient: number; total: nu
   }
 }
 
-/** The last address in X-Forwarded-For is the one that the nearest proxy saw. Those before it are the client's claim. */
+/**
+ * On Netlify, which sets SITE_ID, only Netlify's own header is reliable. Anywhere else a client could invent that header,
+ * so we take the last address in X-Forwarded-For. The nearest proxy saw that one. Those before it are the client's claim.
+ */
 export const clientOf = (request: Request): string =>
-  request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'unknown'
+  (process.env.SITE_ID && request.headers.get('x-nf-client-connection-ip')) ||
+  request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() ||
+  'unknown'

@@ -14,6 +14,7 @@ Each entry says what was chosen, what else was possible, and what the choice cos
 | 8 | [Hosted bundler, with a tested fallback](#8-a-hosted-bundler-with-a-tested-fallback) | Easy to try, without depending on one company |
 | 9 | [No database, and proofs from chain data only](#9-no-database-and-proofs-from-chain-data-only) | The server shouldn't have to be trusted |
 | 10 | [Compiler settings](#10-compiler-settings) | Small code is cheap code |
+| 11 | [Hosted on Netlify](#11-hosted-on-netlify) | Runs the server routes, and a push updates the site |
 
 ## 1. EntryPoint v0.9
 
@@ -142,6 +143,19 @@ would add about 900 bytes to every vault.
 
 **Cost:** solc 0.8.39 has known bugs. We [checked](SECURITY_CHECKLIST.md#known-compiler-bugs) that they don't affect
 these contracts.
+
+## 11. Hosted on Netlify
+
+**Chosen:** Netlify builds the app from this repository and runs its server routes. See [hosting](HOSTING.md).
+
+**Alternatives:** Vercel, which also runs Next.js, or our own server. A static host can't hide the keys or give every
+page its own nonce.
+
+**Why:** a push updates the site, all build settings are in this repository, and nobody has to maintain a server.
+
+**Cost:** visitors trust Netlify and us to serve the code that is in this repository. The
+[threat model](THREAT_MODEL.md) says what a changed app could do. Anyone who doesn't want that trust can run the app
+locally.
 
 ## What would change these decisions
 
