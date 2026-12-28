@@ -1,0 +1,72 @@
+{
+  "startedAt": "2026-12-28T06:55:08.186Z",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+  "steps": {
+    "connect": {
+      "ok": true,
+      "at": "2026-12-28T06:55:11.270Z",
+      "owner": "0x8375c615DEdf492B1B2036c786EDBcfB0801c3cb",
+      "metamask": "MetaMask/v13.61.1",
+      "flask": false,
+      "balance": "3.60124716711582077 ETH"
+    },
+    "snap": {
+      "ok": true,
+      "at": "2026-12-28T06:55:14.919Z",
+      "snap": "npm:@quantumshield-js/snap",
+      "version": "0.1.5"
+    },
+    "key": {
+      "ok": true,
+      "at": "2026-12-28T06:55:18.881Z",
+      "keyId": "key_1798440507855",
+      "reused": true,
+      "rawKeyBytes": 1952,
+      "expandedKeyBytes": 38112,
+      "pqKeyId": "0x1d6b18b470d4b4192623f6e8f7de9f28398434355bc6aa10eb5ec4b6f3438835"
+    },
+    "create": {
+      "ok": true,
+      "at": "2026-12-28T06:55:26.480Z",
+      "vault": "0x89d7b08DCB053A90e6611b6d50C584B93E9f8774",
+      "keysMatch": true,
+      "note": "already existed"
+    },
+    "prepare": {
+      "ok": true,
+      "at": "2026-12-28T06:55:37.571Z",
+      "network": "Sepolia",
+      "recipient": "0x878344AF84A404439Ea37cFB9b30DeFd7938741C",
+      "amount": "0.0001 ETH",
+      "maximumFee": "0.000049256246989172 ETH",
+      "estimate": {
+        "preVerificationGas": 2994354,
+        "verificationGasLimit": 1653505,
+        "callGasLimit": 26011,
+        "paymasterVerificationGasLimit": 0,
+        "paymasterPostOpGasLimit": 0
+      },
+      "userOpHash": "0x874514339f078af013e4f0e6ac630b9ddc31f52871b0b79d49d3d9fb2bff81ea",
+      "hashMatchesEntryPoint": true
+    },
+    "sign": {
+      "ok": true,
+      "at": "2026-12-28T06:56:18.622Z",
+      "recoveredSigner": "0x8375c615DEdf492B1B2036c786EDBcfB0801c3cb",
+      "matchesOwner": true,
+      "ecdsaBytes": 65,
+      "mldsaBytes": 3309,
+      "mldsaVerifiedByNoble": true
+    },
+    "submit": {
+      "ok": true,
+      "at": "2026-12-28T06:56:42.853Z",
+      "userOpHash": "0x874514339f078af013e4f0e6ac630b9ddc31f52871b0b79d49d3d9fb2bff81ea",
+      "tx": "https://sepolia.etherscan.io/tx/0x7e79e4dc49870b88cf0e0b714d0d640da542d81990d87de3478218c2887c9e65",
+      "transactionGasUsed": 2730904,
+      "gasChargedToVault": 4837477,
+      "chargedWei": "42156270716132",
+      "hybridEvent": true
+    }
+  }
+}

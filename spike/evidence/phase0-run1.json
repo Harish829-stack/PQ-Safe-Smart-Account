@@ -1,0 +1,75 @@
+{
+  "startedAt": "2026-12-28T06:47:59.777Z",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+  "steps": {
+    "connect": {
+      "ok": true,
+      "at": "2026-12-28T06:48:05.590Z",
+      "owner": "0x8375c615DEdf492B1B2036c786EDBcfB0801c3cb",
+      "metamask": "MetaMask/v13.61.1",
+      "flask": false,
+      "balance": "3.611716584287481933 ETH"
+    },
+    "snap": {
+      "ok": true,
+      "at": "2026-12-28T06:48:12.234Z",
+      "snap": "npm:@quantumshield-js/snap",
+      "version": "0.1.5"
+    },
+    "key": {
+      "ok": true,
+      "at": "2026-12-28T06:48:30.572Z",
+      "keyId": "key_1798440507855",
+      "reused": false,
+      "rawKeyBytes": 1952,
+      "expandedKeyBytes": 38112,
+      "pqKeyId": "0x1d6b18b470d4b4192623f6e8f7de9f28398434355bc6aa10eb5ec4b6f3438835"
+    },
+    "create": {
+      "ok": true,
+      "at": "2026-12-28T06:49:02.061Z",
+      "vault": "0x89d7b08DCB053A90e6611b6d50C584B93E9f8774",
+      "keysMatch": true,
+      "tx": "https://sepolia.etherscan.io/tx/0x130968e56d656ab573cadedba569f5f76ef8c2c429a8dd99f18a29f521f5b06c",
+      "gasUsed": 5447606,
+      "estimate": 5352457
+    },
+    "deposit": {
+      "ok": true,
+      "at": "2026-12-28T06:49:30.553Z",
+      "tx": "https://sepolia.etherscan.io/tx/0x88392bbbb8e9091bfaa3d7e7170e2aa49133d7928b97a179ddd1fcdb1e18fb62",
+      "vaultBalance": "0.005 ETH"
+    },
+    "prepare": {
+      "ok": true,
+      "at": "2026-12-28T06:49:40.858Z",
+      "network": "Sepolia",
+      "recipient": "0x878344AF84A404439Ea37cFB9b30DeFd7938741C",
+      "amount": "0.0001 ETH",
+      "maximumFee": "0.000130711320836334 ETH",
+      "estimate": {
+        "preVerificationGas": 2994354,
+        "verificationGasLimit": 1653505,
+        "callGasLimit": 26011,
+        "paymasterVerificationGasLimit": 0,
+        "paymasterPostOpGasLimit": 0
+      },
+      "userOpHash": "0x56bd192fba622f52cba5dfcd6968969de92b85a56d40bbec2b218df730d35a0f",
+      "hashMatchesEntryPoint": true
+    },
+    "sign": {
+      "ok": true,
+      "at": "2026-12-28T06:50:06.333Z",
+      "recoveredSigner": "0x8375c615DEdf492B1B2036c786EDBcfB0801c3cb",
+      "matchesOwner": true,
+      "ecdsaBytes": 65,
+      "mldsaBytes": 3309,
+      "mldsaVerifiedByNoble": true
+    },
+    "submit": {
+      "ok": false,
+      "at": "2026-12-28T06:51:17.653Z",
+      "message": "Execution reverted for an unknown reason."
+    }
+  }
+}

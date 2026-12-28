@@ -1,0 +1,54 @@
+{
+  "verifiedAt": "2026-12-28T06:57:53.311Z",
+  "txHash": "0x7e79e4dc49870b88cf0e0b714d0d640da542d81990d87de3478218c2887c9e65",
+  "block": 12428353,
+  "bundler": "0x43377e1ba41153719fadef4e5f4ed8cdeca8864f",
+  "vault": "0x89d7b08DCB053A90e6611b6d50C584B93E9f8774",
+  "recipient": "0x878344AF84A404439Ea37cFB9b30DeFd7938741C",
+  "amountEth": "0.0001",
+  "userOpHash": "0x874514339f078af013e4f0e6ac630b9ddc31f52871b0b79d49d3d9fb2bff81ea",
+  "calldataBytes": 42436,
+  "transactionGasUsed": 2730904,
+  "gasChargedToVault": 4837477,
+  "chargedToVaultEth": "0.000042156270716132",
+  "paidByBundlerEth": "0.00006959434388148",
+  "checks": {
+    "transaction succeeded and called EntryPoint v0.9 directly": {
+      "pass": true
+    },
+    "operation found in calldata, with a successful UserOperationEvent": {
+      "pass": true,
+      "detail": "0x874514339f078af013e4f0e6ac630b9ddc31f52871b0b79d49d3d9fb2bff81ea"
+    },
+    "signature sizes are 65 and 3,309 bytes, key is 38,112 bytes": {
+      "pass": true
+    },
+    "exactly one HybridSignatureVerified event, matching both signatures": {
+      "pass": true
+    },
+    "raw key from VaultCreated expands to the calldata key and the vault commitment": {
+      "pass": true,
+      "detail": "0x1d6b18b470d4b4192623f6e8f7de9f28398434355bc6aa10eb5ec4b6f3438835"
+    },
+    "ML-DSA-65 signature verifies in noble, independent of the contracts": {
+      "pass": true
+    },
+    "live on-chain verifier accepts the signature": {
+      "pass": true
+    },
+    "live on-chain verifier rejects it with one bit flipped": {
+      "pass": true
+    },
+    "ECDSA signer is the vault owner": {
+      "pass": true,
+      "detail": "0x8375c615DEdf492B1B2036c786EDBcfB0801c3cb"
+    },
+    "verifier code hash matches the deployment record": {
+      "pass": true
+    },
+    "recipient balance rose by the exact amount": {
+      "pass": true,
+      "detail": "0.0001 ETH"
+    }
+  }
+}
