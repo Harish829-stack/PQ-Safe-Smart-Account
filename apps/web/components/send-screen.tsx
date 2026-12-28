@@ -375,8 +375,13 @@ function PaymentFlow({ signer, hold }: { signer: Signer; hold: (signer: Signer |
           </div>
           <div>
             <dt>Fee paid</dt>
+            <dd>{formatEth(result.chargedFee)}</dd>
+          </div>
+          <div>
+            <dt>Gas</dt>
             <dd>
-              {formatEth(result.chargedFee)} <span className="muted">({formatGas(result.chargedGas)} gas)</span>
+              {formatGas(result.chargedGas)} charged to the vault, {formatGas(result.transactionGasUsed)} used by the
+              whole transaction
             </dd>
           </div>
           <div>

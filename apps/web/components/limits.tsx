@@ -22,7 +22,8 @@ export function Limits() {
           <strong>Keys cannot be changed.</strong> To use new keys, create a new vault and send the ETH there.
         </li>
         <li>
-          <strong>Payments use a lot of gas,</strong> about 2.7 million each. Ethereum has no built-in ML-DSA check yet.
+          <strong>Payments use a lot of gas,</strong> about 2.7 million each. The ML-DSA key and signature travel with
+          every payment, and their size sets the price. Ethereum has no date yet for a built-in ML-DSA check.
         </li>
         <li>
           <strong>The Snap signs the hash that a website gives it,</strong> and shows only its first characters. Compare
