@@ -24,13 +24,40 @@
     "block": 12428310,
     "gasUsed": 36190778,
     "codeHash": "0x57a2363b92ece18a66366a23d0ae0e4f2acce85cd2d9492ea89f2cef15517366",
-    "constructorArgs": ["0x305407fA59519Eb3fF6C4D9800A5b09645F1cD72"],
+    "constructorArgs": [
+      "0x305407fA59519Eb3fF6C4D9800A5b09645F1cD72"
+    ],
     "source": {
       "repository": "https://github.com/ZKNoxHQ/ETHDILITHIUM",
       "commit": "72ab7438351e4157c0037ba7a983f102540c13c0",
       "path": "src/dilithium65/ZKNOX_dilithium65.sol:ZKNOX_dilithium65"
     },
-    "compiler": { "solc": "0.8.30", "viaIR": true, "optimizerRuns": 1000000, "evmVersion": "cancun" }
+    "compiler": {
+      "solc": "0.8.30",
+      "viaIR": true,
+      "optimizerRuns": 1000000,
+      "evmVersion": "cancun"
+    }
   },
-  "factory": null
+  "factory": {
+    "address": "0x0faFD4406B4b26348ce06E0f066028e96F33EF42",
+    "tx": "0x2ff1260c5a855c5708d2b0229f55fe3818970e78145ca95f43710877622da6be",
+    "block": 12429029,
+    "gasUsed": 6892930,
+    "codeHash": "0x6d8d61c861ed3a834e26ae0048f0e0351c1da79e5a6d6ddff8a9bcbf8a0ee24a",
+    "constructorArgs": [
+      "0x433709009B8330FDa32311DF1C2AFA402eD8D009",
+      "0xC0172AdfDdE513115804a6a59dA0C133DD90FeC3"
+    ],
+    "source": {
+      "commit": "87a484c781b3c8097f934cfa6a806960e0fedf15",
+      "path": "contracts/src/PQVaultFactory.sol:PQVaultFactory"
+    },
+    "compiler": {
+      "solc": "0.8.39",
+      "viaIR": true,
+      "optimizerRuns": 200,
+      "evmVersion": "osaka"
+    }
+  }
 }
