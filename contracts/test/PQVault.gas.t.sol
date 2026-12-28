@@ -4,7 +4,7 @@ pragma solidity 0.8.39;
 import {PackedUserOperation} from "account-abstraction/contracts/interfaces/PackedUserOperation.sol";
 import {PQVaultTest} from "./utils/PQVaultTest.sol";
 
-/// @notice Records the gas of the main calls in `snapshots/`, so that a change shows up in review.
+/// @notice Records the gas of the main calls in `contracts/snapshots/`, so that a change shows up in review.
 /// @dev Call gas only, with signatures made deterministically. The cost of a whole transaction is set by its calldata
 ///      and is measured from real receipts in `docs/evidence/`.
 contract PQVaultGasTest is PQVaultTest {

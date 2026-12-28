@@ -1,8 +1,10 @@
 {
   "name": "pq-vault",
+  "description": "A smart vault on Ethereum Sepolia that needs an ECDSA and an ML-DSA-65 signature for every operation",
+  "license": "MIT",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.28.0",
+  "packageManager": "pnpm@10.34.10",
   "engines": {
     "node": ">=22.18"
   },

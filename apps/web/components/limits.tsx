@@ -1,4 +1,4 @@
-/** The limits that section 8 of the brief asks the app to state. */
+/** What the vault protects and what it does not. The README states the same limits. */
 export function Limits() {
   return (
     <section aria-labelledby="limits" className="limits">

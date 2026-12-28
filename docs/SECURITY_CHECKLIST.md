@@ -1,4 +1,4 @@
-# Security checklist: contracts (Phase 1)
+# Security checklist: contracts
 
 Checked on 28 December 2026 against `contracts/src`. **Sepolia testnet only.** The ML-DSA-65 verifier is unaudited, and
 its authors write "DO NOT USE IN PRODUCTION". Nobody outside this project has reviewed our two contracts either.
@@ -30,7 +30,7 @@ Every test named here is in `contracts/test`. `pnpm test:contracts`, `pnpm test:
 | 13 | Validation follows the ERC-7562 opcode and storage rules | No forbidden opcode, and no storage access | Trace in the bundler test (322,688 steps) |
 
 Validation does break two ERC-7562 size limits, which bundlers may enforce: about 42 KB of data (limit 8,192 bytes) and
-more than 500,000 gas. Pimlico's hosted bundler accepted this on Sepolia in Phase 0, but it doesn't promise to.
+more than 500,000 gas. Pimlico's hosted bundler accepted this on Sepolia for every payment so far, but it doesn't promise to.
 
 ## Creation and deployment
 

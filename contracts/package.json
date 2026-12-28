@@ -1,5 +1,6 @@
 {
   "name": "@pq-vault/contracts",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "devDependencies": {
