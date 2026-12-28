@@ -1,0 +1,67 @@
+{
+  "checkedAt": "2026-12-28T09:38:08.157Z",
+  "txHash": "0xddf5422453cb08937ccd570ddf1a7611ee175bc9873aeb1d56f172c5c39463cb",
+  "block": 12429101,
+  "creationTx": "0x2f2877c03a1b442fce6d9bd5d3499d203a4ad90dd0542f151b34824817ba673a",
+  "creationGas": 4628341,
+  "vault": "0x1FC7279694F1d11D82fe5c33837bC090d29d3520",
+  "bundler": "0x433774c24d6dc07314a7e3dea0b5eb50de766d3c",
+  "recipient": "0x878344AF84A404439Ea37cFB9b30DeFd7938741C",
+  "amountEth": "0.0001",
+  "userOpHash": "0xfeedae8d0aebe3a8df2e72ddb8950fa57b91ba52c02008d3d9b53018a4a5d73c",
+  "transactionGasUsed": 2730904,
+  "gasChargedToVault": 4239142,
+  "preVerificationGas": 2994354,
+  "verificationGasLimit": 1996071,
+  "callGasLimit": 41094,
+  "chargedToVaultEth": "0.000491007515869916",
+  "paidByBundlerEth": "0.000810239917501432",
+  "gasPriceGwei": 0.296692933,
+  "vaultBalanceEth": "0.009199941676920828",
+  "checks": {
+    "the transaction succeeded and went to EntryPoint v0.9": {
+      "pass": true
+    },
+    "the vault was created by our production factory": {
+      "pass": true,
+      "detail": "0x1FC7279694F1d11D82fe5c33837bC090d29d3520"
+    },
+    "the operation hash matches a successful UserOperationEvent": {
+      "pass": true,
+      "detail": "0xfeedae8d0aebe3a8df2e72ddb8950fa57b91ba52c02008d3d9b53018a4a5d73c"
+    },
+    "the operation carries a 65-byte ECDSA and a 3,309-byte ML-DSA-65 signature": {
+      "pass": true
+    },
+    "the ECDSA signer is the vault owner": {
+      "pass": true,
+      "detail": "0x8375c615DEdf492B1B2036c786EDBcfB0801c3cb"
+    },
+    "the ML-DSA key in the operation is the one the vault committed to": {
+      "pass": true,
+      "detail": "0x1d6b18b470d4b4192623f6e8f7de9f28398434355bc6aa10eb5ec4b6f3438835"
+    },
+    "the ML-DSA-65 signature verifies in noble, independent of the contracts": {
+      "pass": true
+    },
+    "the vault emitted one HybridSignatureVerified event for exactly these signatures": {
+      "pass": true
+    },
+    "simulated again, the genuine operation is accepted": {
+      "pass": true,
+      "detail": "accepted"
+    },
+    "with one ML-DSA bit changed and a valid ECDSA signature it is refused": {
+      "pass": true,
+      "detail": "AA24 signature error"
+    },
+    "with one ECDSA bit changed and a valid ML-DSA signature it is refused": {
+      "pass": true,
+      "detail": "AA24 signature error"
+    },
+    "the recipient received the exact amount": {
+      "pass": true,
+      "detail": "0.0001 ETH"
+    }
+  }
+}
