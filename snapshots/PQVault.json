@@ -1,0 +1,7 @@
+{
+  "entryPoint.handleOps: transfer to a new account": "1796136",
+  "factory.createVault": "660380",
+  "vault.validateUserOp: both signatures valid": "1642984",
+  "vault.validateUserOp: wrong ECDSA signer": "1639491",
+  "vault.validateUserOp: wrong key": "168580"
+}

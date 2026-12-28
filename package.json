@@ -13,6 +13,8 @@
     "lint": "forge lint",
     "test:contracts": "forge test --no-match-path 'contracts/test/fork/*' && forge test --no-match-path 'contracts/test/fork/*' --hardfork amsterdam",
     "test:fork": "forge test --match-path 'contracts/test/fork/*' --hardfork osaka && forge test --match-path 'contracts/test/fork/*' --hardfork amsterdam",
-    "test:bundler": "node contracts/test/integration/alto.mjs"
+    "test:bundler": "node contracts/test/integration/alto.mjs",
+    "test:mutation": "node contracts/test/mutation.mjs",
+    "test:gas": "FORGE_SNAPSHOT_CHECK=true forge test --match-contract PQVaultGasTest"
   }
 }

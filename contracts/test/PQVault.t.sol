@@ -176,6 +176,8 @@ contract PQVaultUnitTest is PQVaultTest {
     function test_wrongLengths_fail() public {
         PackedUserOperation memory op = _signedTransfer(1 ether);
         (bytes memory ecdsa, bytes memory mldsa,) = abi.decode(op.signature, (bytes, bytes, bytes));
+        // The vault refuses these by itself. OpenZeppelin and the verifier would refuse them too.
+        vm.expectCall(address(verifier), abi.encodePacked(verifier.verify.selector), 0);
         bytes[3] memory ecdsaCases = [_truncate(ecdsa, 1), bytes.concat(ecdsa, hex"00"), _compact(ecdsa)];
         for (uint256 i; i < ecdsaCases.length; ++i) {
             op.signature = abi.encode(ecdsaCases[i], mldsa, pqKey.expanded);
@@ -367,6 +369,14 @@ contract PQVaultUnitTest is PQVaultTest {
         new PQVault(entryPoint, address(0), pqKey.id, verifier);
         vm.expectRevert(PQVault.ZeroPqKeyId.selector);
         new PQVault(entryPoint, owner, bytes32(0), verifier);
+    }
+
+    function test_receivesEthFromAnyone() public {
+        uint256 before = address(vault).balance;
+        hoax(makeAddr("depositor"), 1 ether);
+        (bool success,) = address(vault).call{value: 1 ether}("");
+        assertTrue(success);
+        assertEq(address(vault).balance, before + 1 ether);
     }
 
     function test_securityProfile() public view {
