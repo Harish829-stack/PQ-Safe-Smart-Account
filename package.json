@@ -24,8 +24,10 @@
     "test:bundler": "node contracts/test/integration/alto.mjs && pnpm --filter @pq-vault/signing test --project integration",
     "test:e2e": "pnpm --filter @pq-vault/web build && pnpm --filter @pq-vault/web test:e2e",
     "vectors": "pnpm --filter @pq-vault/signing vectors",
+    "test:verifier": "make -C vendor/ETHDILITHIUM test_verifier65 check_sol_2026_7",
     "test:mutation": "node contracts/test/mutation.mjs",
     "slither": "bash scripts/slither.sh",
+    "audit:deps": "node scripts/audit.ts",
     "check:compiler": "bash scripts/check-sol-2026-10.sh"
   },
   "devDependencies": {
