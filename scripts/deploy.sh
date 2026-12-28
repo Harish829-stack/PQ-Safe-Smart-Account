@@ -35,14 +35,16 @@ script() {
     --hardfork amsterdam --with-gas-price "$MAXFEE" --priority-gas-price "$PRIORITY" --gas-estimate-multiplier 110 "$@"
 }
 
-SENDER=$(cast wallet address --account "$ACCOUNT") # asks for the keystore password
+read -rsp "Keystore password: " PW; echo
+PWFILE=$(mktemp); chmod 600 "$PWFILE"; trap 'rm -f "$PWFILE"' EXIT; printf %s "$PW" > "$PWFILE"; unset PW
+SENDER=$(cast wallet address --account "$ACCOUNT" --password-file "$PWFILE")
 echo "Checking the deployment without sending anything..."
 script --sender "$SENDER" > /dev/null
 GAS=8000000; $FRESH && GAS=90000000
 echo "Ready to deploy $($FRESH && echo 'the helper, the verifier and the factory' || echo 'the factory') from $SENDER."
 echo "This costs at most about $(cast from-wei $((MAXFEE * GAS))) Sepolia ETH."
 read -rp "Type 'deploy' to continue: " ok; [ "$ok" = deploy ] || exit 1
-script --account "$ACCOUNT" --sender "$SENDER" --broadcast --skip-simulation --slow
+script --account "$ACCOUNT" --password-file "$PWFILE" --sender "$SENDER" --broadcast --skip-simulation --slow
 
 RUN=broadcast/Deploy.s.sol/11155111/run-latest.json
 entry() { # receipt-index -> {address, tx, block, gasUsed, codeHash}
