@@ -30,6 +30,9 @@ try {
   const owner = privateKeyToAccount(ownerKey)
   for (const k of [deployerKey, ownerKey, executorKey, utilityKey]) await test.setBalance({ address: privateKeyToAccount(k).address, value: parseEther('10') })
 
+  // Regression: a real MetaMask account may be delegated to a smart account (EIP-7702), so it has code.
+  await test.setCode({ address: owner.address, bytecode: '0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b' })
+
   // The real deploy script, with a throwaway encrypted keystore.
   const env = { ...process.env, HOME: tmp }, deployment = join(tmp, 'deployment.json')
   spawnSync('cast', ['wallet', 'import', 'throwaway', '--private-key', deployerKey, '--unsafe-password', 'test'], { env })

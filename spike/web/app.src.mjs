@@ -8,6 +8,7 @@ const s = {} // in-memory session
 const TX = 'https://sepolia.etherscan.io/tx/'
 const MIN_VERIFICATION_GAS = 1_700_000n // tested floor: a low estimate must never reach signing
 const AMOUNT = parseEther('0.0001')
+const SIMULATION_SENDER = '0x000000000000000000000000000000000000dEaD' // no code, no known key
 
 const post = async (path, body) => (await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json()
 const bundler = async (method, params) => {
@@ -139,8 +140,11 @@ const steps = {
     if (!s.sig) throw new Error('Sign first (step 7).')
     const op = { ...s.op, signature: s.sig }
     if ((await pub.readContract({ address: L.ENTRY_POINT, abi: L.entryPoint09Abi, functionName: 'getNonce', args: [s.vault, 0n] })) !== op.nonce) throw new Error('The nonce changed. Prepare and sign again.')
-    // Simulate the exact signed operation before sending it.
-    await pub.call({ account: s.owner, to: L.ENTRY_POINT, data: encodeFunctionData({ abi: L.entryPoint09Abi, functionName: 'handleOps', args: [[L.toPackedUserOperation(op)], s.owner] }) })
+    // Simulate the exact signed operation before sending it. EntryPoint v0.9 only accepts handleOps from an account
+    // without code, and a MetaMask smart account (EIP-7702) has code, so the simulation never uses the user's account.
+    try {
+      await pub.call({ account: SIMULATION_SENDER, to: L.ENTRY_POINT, data: encodeFunctionData({ abi: L.entryPoint09Abi, functionName: 'handleOps', args: [[L.toPackedUserOperation(op)], SIMULATION_SENDER] }) })
+    } catch (e) { throw new Error(`Simulation failed, nothing was sent. ${L.explainRevert(e)}`) }
     const hash = await bundler('eth_sendUserOperation', [L.rpcOp(op), L.ENTRY_POINT])
     if (hash !== s.hash) throw new Error('The bundler returned a different operation hash.')
     s.sig = null; s.op = null

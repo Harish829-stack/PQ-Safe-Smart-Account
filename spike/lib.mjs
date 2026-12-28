@@ -1,6 +1,6 @@
 // Shared by the Node scripts and the plain test page. No cryptography is implemented here.
 import {
-  concatHex, encodeAbiParameters, encodeFunctionData, hashTypedData, isHex, keccak256, parseAbi, size, slice,
+  concatHex, decodeErrorResult, encodeAbiParameters, encodeFunctionData, hashTypedData, isHex, keccak256, parseAbi, size, slice,
 } from 'viem'
 import {
   entryPoint09Abi, entryPoint09Address, getUserOperationTypedData, toPackedUserOperation,
@@ -88,6 +88,16 @@ export function parseHybrid(result, expectedEcdsa) {
 /** Independent check with noble, which shares no code with the contracts. */
 export const verifyLocally = (mldsa, hash, rawKey) =>
   ml_dsa65.verify(hexToBytes(mldsa), hexToBytes(hash), hexToBytes(rawKey))
+
+/** Name the EntryPoint error behind a failed call, or show the raw data. */
+export function explainRevert(e) {
+  const data = e.walk?.((x) => typeof x.data === 'string' && x.data.startsWith('0x'))?.data
+  if (!data) return e.shortMessage || e.message
+  try {
+    const { errorName, args } = decodeErrorResult({ abi: entryPoint09Abi, data })
+    return `EntryPoint error: ${errorName}(${(args ?? []).map(String).join(', ')})`
+  } catch { return `Unknown revert data: ${data.slice(0, 74)}` }
+}
 
 /** Hex-encode an operation for bundler JSON-RPC. */
 export const rpcOp = (op) => {
