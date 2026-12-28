@@ -79,13 +79,23 @@ test('from an empty wallet to a payment with both signatures', async ({ page, wa
   })
   expect(await client.getBalance({ address: recipient })).toBe(parseEther('0.0123456789'))
 
+  await test.step('proof', async () => {
+    await page.getByRole('link', { name: 'See the proof' }).click()
+    await expect(page.getByText('This transfer was approved by two signatures')).toBeVisible()
+    await expect(page.getByText('All 8 passed')).toBeVisible()
+    await expect(page.getByText(hash).first()).toBeVisible()
+    await page.goBack()
+  })
+
   await test.step('history', async () => {
-    await page.getByRole('link', { name: 'Back to the vault' }).click()
+    await page.getByRole('link', { name: 'Vault', exact: true }).click()
     const row = page.getByRole('row').nth(1)
     await expect(row).toContainText(hash.slice(0, 12))
     await expect(row).toContainText('Sent')
     await expect(row).toContainText('2 of 2')
     await expectAccessible(page, 'History')
+    await row.getByRole('link', { name: /proof/i }).click()
+    await expect(page.getByText('All 8 passed')).toBeVisible()
   })
   expect(wallet.calls.filter((method) => method === 'eth_signTypedData_v4')).toHaveLength(1)
   expect(SNAP_ID).toBe('npm:@quantumshield-js/snap')

@@ -123,9 +123,10 @@ function History({ vault }: { vault: Vault }) {
             {history.data.operations.map((operation) => (
               <tr key={operation.hash}>
                 <td>
-                  <TransactionLink hash={operation.transactionHash}>
+                  <Link href={`/proof/${operation.transactionHash}`}>
                     <span className="mono">{`${operation.hash.slice(0, 12)}…`}</span>
-                  </TransactionLink>
+                    <span className="visually-hidden">, see the proof</span>
+                  </Link>
                 </td>
                 <td>{outcome(operation)}</td>
                 <td data-label="Signatures">{operation.bothVerified ? '2 of 2' : 'Unknown'}</td>

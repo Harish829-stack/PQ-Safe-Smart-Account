@@ -40,6 +40,43 @@ const result = await waitForOperation({ client, bundler, vault, hash })
 
 Every refusal is a `VaultError` with a `code` from [`src/errors.ts`](src/errors.ts).
 
+## Proving a payment
+
+An event proves nothing by itself, because any contract can emit it. So the proof reads the transaction and compares it
+with other sources. It needs no wallet.
+
+```sh
+pnpm verify:tx <transaction hash>            # the eight checks, then an attempt to forge the ML-DSA signature
+pnpm verify:tx <transaction hash> --tamper   # changes one byte first, to show that the checks notice it
+```
+
+Exit code 0 means proven, 1 not proven, and 2 that the transaction could not be read. The proof page of the
+[web app](../../apps/web) runs the same code in the browser:
+
+```ts
+const transaction = await readTransaction(client, transactionHash)
+for (const operation of transaction.operations) {
+  const { checks, isProven } = await proveOperation(client, contracts, transaction, operation)
+  const { isAsExpected } = await tryToForge(client, contracts, operation) // only reads
+}
+```
+
+| # | What has to be true |
+|---|---|
+| 1 | The EntryPoint ran this operation, and it succeeded |
+| 2 | The transaction carries both signatures that the vault reported |
+| 3 | The signed hash belongs to exactly this operation |
+| 4 | The ML-DSA key is the one that the vault was created with |
+| 5 | The ML-DSA-65 signature is valid in `@noble/post-quantum`, which shares no code with the contracts |
+| 6 | The on-chain verifier accepts it as well |
+| 7 | The ECDSA signature is by the vault's owner |
+| 8 | The known factory created the vault, and the verifier's code is the recorded one |
+
+- A check that could not run, for example because the node did not answer, is `not-run`. Then the payment is not proven.
+- The proof trusts [`deployments/sepolia.json`](../../deployments/sepolia.json) and the node that answers. Set
+  `SEPOLIA_RPC_URL` to use your own. It has to keep events since the vault's creation. The public node drops them after
+  about a week.
+
 ## Gas
 
 - The estimate uses a real ML-DSA-65 signature by a throwaway key, and the vault's real key.
@@ -55,6 +92,8 @@ Every refusal is a `VaultError` with a `code` from [`src/errors.ts`](src/errors.
 | Command, from the repository root | What it runs |
 |---|---|
 | `pnpm test:signing` | Unit tests. The wallet, node and bundler are mocks, and the Snap's code is the published bundle |
-| `pnpm test:bundler` | The whole flow on a local fork of Sepolia, with the live contracts and Pimlico's open-source bundler |
+| `pnpm test:bundler` | The whole flow on a local fork of Sepolia, with the live contracts and Pimlico's open-source bundler. Also the proof, against contracts that only pretend to check signatures |
 | `pnpm test:contracts` | Includes `PQVault.vectors.t.sol`, which reads the same vectors as this library |
 | `pnpm vectors` | Writes `test-vectors/operations.json` again |
+
+`test-vectors/sepolia-payment.json` is a real payment on Sepolia. The unit tests of the proof replay it.

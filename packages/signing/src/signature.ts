@@ -26,7 +26,8 @@ const SIGNATURE_PARAMETERS = [{ type: 'bytes' }, { type: 'bytes' }, { type: 'byt
 const HYBRID_VERSION = '0x01'
 /** Half the order of secp256k1. OpenZeppelin refuses a larger `s`. */
 const MAX_S = 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0n
-const VERIFY_SELECTOR = toFunctionSelector(verifierAbi[0])
+/** The on-chain verifier's answer to a valid signature. */
+export const VERIFIER_ACCEPTS = toFunctionSelector(verifierAbi[0])
 
 export interface SignatureParts {
   readonly ecdsa: Hex
@@ -62,16 +63,21 @@ export function parseSnapSignature(result: unknown, sentEcdsa: Hex): Hex {
   return slice(signature, mldsaStart)
 }
 
-/** The same rules as the vault: 65 bytes, a low `s`, `v` of 27 or 28, and the owner's address. */
-export async function verifyEcdsa(hash: Hash, signature: Hex, owner: Address): Promise<boolean> {
-  if (size(signature) !== ECDSA_SIGNATURE_BYTES) return false
+/** The signer, by the same rules as the vault: 65 bytes, a low `s` and `v` of 27 or 28. Undefined if it breaks one. */
+export async function recoverSigner(hash: Hash, signature: Hex): Promise<Address | undefined> {
+  if (size(signature) !== ECDSA_SIGNATURE_BYTES) return undefined
   const v = hexToNumber(slice(signature, 64))
-  if ((v !== 27 && v !== 28) || hexToBigInt(slice(signature, 32, 64)) > MAX_S) return false
+  if ((v !== 27 && v !== 28) || hexToBigInt(slice(signature, 32, 64)) > MAX_S) return undefined
   try {
-    return isAddressEqual(await recoverAddress({ hash, signature }), owner)
+    return await recoverAddress({ hash, signature })
   } catch {
-    return false // not a point on the curve
+    return undefined // not a point on the curve
   }
+}
+
+export async function verifyEcdsa(hash: Hash, signature: Hex, owner: Address): Promise<boolean> {
+  const signer = await recoverSigner(hash, signature)
+  return signer !== undefined && isAddressEqual(signer, owner)
 }
 
 /** Checks with `@noble/post-quantum`, which shares no code with the contracts. */
@@ -80,20 +86,18 @@ export function verifyMldsa(hash: Hash, signature: Hex, rawPublicKey: Hex): bool
   return ml_dsa65.verify(hexToBytes(signature), hexToBytes(hash), hexToBytes(rawPublicKey))
 }
 
-/** Asks the on-chain verifier, with an `eth_call`. */
-export async function verifyMldsaOnChain(
+/** Asks the on-chain verifier, with an `eth_call`. Only {@link VERIFIER_ACCEPTS} means that the signature is valid. */
+export const askVerifier = (
   client: PublicClient,
   verifier: Address,
   { hash, mldsa, expandedKey }: { hash: Hash; mldsa: Hex; expandedKey: Hex },
-): Promise<boolean> {
-  const answer = await client.readContract({
+): Promise<Hex> =>
+  client.readContract({
     address: verifier,
     abi: verifierAbi,
     functionName: 'verify',
     args: [expandedKey, hash, mldsa],
   })
-  return answer === VERIFY_SELECTOR
-}
 
 export interface SignatureChecks {
   /** The key in the signature is the one that the vault committed to. */

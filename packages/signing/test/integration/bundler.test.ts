@@ -7,6 +7,7 @@ import { sepolia } from 'viem/chains'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { type LocalNetwork, startLocalNetwork, VERIFIER } from '../../../../contracts/test/integration/local-network.ts'
 import {
+  askVerifier,
   checkHash,
   createSnapKey,
   createVaultTransaction,
@@ -17,8 +18,8 @@ import {
   prepareOperation,
   signOperation,
   submitOperation,
+  VERIFIER_ACCEPTS,
   type Vault,
-  verifyMldsaOnChain,
   waitForOperation,
 } from '../../src/index.ts'
 import { MockMetaMask } from '../mock-wallet.ts'
@@ -81,8 +82,8 @@ describe('a hybrid operation', () => {
     const forged = flipBit(mldsa, 100)
     const { client } = network
     const onChain = (signature: `0x${string}`) =>
-      verifyMldsaOnChain(client, VERIFIER, { hash: signed.hash, mldsa: signature, expandedKey })
-    expect([await onChain(mldsa), await onChain(forged)]).toEqual([true, false])
+      askVerifier(client, VERIFIER, { hash: signed.hash, mldsa: signature, expandedKey })
+    expect([await onChain(mldsa), await onChain(forged)]).toEqual([VERIFIER_ACCEPTS, '0xffffffff'])
     await expect(
       submit({ ...signed, signature: encodeSignature({ ecdsa, mldsa: forged, expandedKey }) }),
     ).rejects.toMatchObject({ code: 'MLDSA_INVALID' })

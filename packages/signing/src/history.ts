@@ -2,6 +2,7 @@ import type { Address, Hash, PublicClient } from 'viem'
 import { entryPoint09Abi } from 'viem/account-abstraction'
 import { vaultAbi } from './abi.ts'
 import { ENTRY_POINT } from './constants.ts'
+import { searchBack } from './events.ts'
 
 /** An operation that the EntryPoint executed for a vault. */
 export interface PastOperation {
@@ -21,35 +22,6 @@ export interface History {
   readonly operations: readonly PastOperation[]
   /** The first block of the search. Later than asked for when the node has dropped older events. */
   readonly searchedFrom: bigint
-}
-
-/** publicnode.com refuses more than 50,000 blocks at once, and keeps events for about a week. */
-const CHUNK = 10_000n
-
-/** Runs a search over all blocks, or back from the latest one in chunks until the node refuses. */
-async function searchBack<T>(
-  search: (fromBlock: bigint, toBlock: bigint) => Promise<T[]>,
-  first: bigint,
-  latest: bigint,
-): Promise<{ found: T[]; from: bigint }> {
-  try {
-    return { found: await search(first, latest), from: first }
-  } catch {
-    // Too many blocks at once, or some are too old.
-  }
-  let found: T[] = []
-  let from = latest + 1n
-  while (from > first) {
-    const chunkStart = from - CHUNK > first ? from - CHUNK : first
-    try {
-      found = [...(await search(chunkStart, from - 1n)), ...found]
-    } catch (error) {
-      if (from > latest) throw error // not even the latest events
-      break
-    }
-    from = chunkStart
-  }
-  return { found, from }
 }
 
 /** The vault's operations, from the events of the EntryPoint and the vault. */

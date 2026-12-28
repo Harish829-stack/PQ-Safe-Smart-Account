@@ -15,6 +15,8 @@ const MESSAGES: Partial<Record<VaultErrorCode, string>> = {
   BUNDLER_UNREACHABLE:
     'The bundler did not answer. The payment may still go through. If you try again, it can’t be paid twice.',
   INCLUSION_TIMEOUT: 'The payment is not in a block yet. It can still go through, so do not send it again.',
+  TRANSACTION_NOT_FOUND:
+    'Sepolia has no finished transaction with this hash. If you just sent it, wait a moment. If it is old, this site’s node may no longer have it.',
   OPERATION_FAILED: 'Both signatures were accepted, but the payment itself failed. The vault paid the network fee.',
 }
 

@@ -27,6 +27,8 @@ export type VaultErrorCode =
   | 'FEES_TOO_LOW'
   | 'INCLUSION_TIMEOUT'
   | 'OPERATION_FAILED'
+  // Proof
+  | 'TRANSACTION_NOT_FOUND'
 
 export class VaultError extends Error {
   override readonly name = 'VaultError'

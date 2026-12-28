@@ -1,0 +1,423 @@
+import {
+  type Address,
+  type BaseError,
+  type ContractEventArgsFromTopics,
+  type ContractFunctionRevertedError,
+  decodeFunctionData,
+  getAddress,
+  type Hash,
+  type Hex,
+  isAddressEqual,
+  keccak256,
+  type PublicClient,
+  parseEventLogs,
+  size,
+  slice,
+} from 'viem'
+import { entryPoint09Abi, type PackedUserOperation } from 'viem/account-abstraction'
+import { factoryAbi, vaultAbi } from './abi.ts'
+import { ECDSA_SIGNATURE_BYTES, ENTRY_POINT, EXPANDED_KEY_BYTES, MLDSA65_SIGNATURE_BYTES } from './constants.ts'
+import { findError, VaultError } from './errors.ts'
+import { searchBack } from './events.ts'
+import { expandKey } from './keys.ts'
+import { hashPackedOperation } from './operation.ts'
+import {
+  askVerifier,
+  decodeSignature,
+  encodeSignature,
+  recoverSigner,
+  type SignatureParts,
+  VERIFIER_ACCEPTS,
+  verifyMldsa,
+} from './signature.ts'
+import type { Deployment } from './vault.ts'
+
+// Proves from chain data alone that a vault checked both signatures. An event proves nothing by itself, because any
+// contract can emit it. So every value is recomputed here or read from another place, and compared.
+//
+// The proof trusts two things: `KnownContracts`, and the node that answers. To trust neither, use your own of both.
+
+/** What the proof compares with, from deployments/sepolia.json. */
+export interface KnownContracts extends Deployment {
+  readonly verifierCodeHash: Hash
+  /** The factory's block. No vault is older. */
+  readonly fromBlock: bigint
+}
+
+export type VaultReport = ContractEventArgsFromTopics<typeof vaultAbi, 'HybridSignatureVerified'>
+export type EntryPointReport = ContractEventArgsFromTopics<typeof entryPoint09Abi, 'UserOperationEvent'>
+
+/** An operation whose sender says that it checked both signatures. Anyone can say that. */
+export interface ReportedOperation {
+  readonly packed: PackedUserOperation
+  /** Computed here from the fields of `packed`. */
+  readonly hash: Hash
+  /** The sender's HybridSignatureVerified events. A real vault emits one for each operation. */
+  readonly vaultReports: readonly VaultReport[]
+  /** The EntryPoint's event for `hash`. */
+  readonly entryPointReport: EntryPointReport | undefined
+}
+
+export interface ReportedTransaction {
+  readonly hash: Hash
+  readonly blockNumber: bigint
+  /** Gas that the whole transaction used. */
+  readonly gasUsed: bigint
+  readonly operations: readonly ReportedOperation[]
+  /** Contracts that emitted the event, but sent no operation in this transaction. */
+  readonly impostors: readonly Address[]
+}
+
+/** Reads a transaction and finds the operations to prove. */
+export async function readTransaction(client: PublicClient, hash: Hash): Promise<ReportedTransaction> {
+  const [transaction, receipt] = await Promise.all([
+    client.getTransaction({ hash }),
+    client.getTransactionReceipt({ hash }),
+  ]).catch((error) => {
+    if (findError(error, 'TransactionNotFoundError') || findError(error, 'TransactionReceiptNotFoundError'))
+      throw new VaultError('TRANSACTION_NOT_FOUND', 'The node has no finished transaction with this hash.', error)
+    throw error
+  })
+
+  const reports = parseEventLogs({ abi: vaultAbi, eventName: 'HybridSignatureVerified', logs: receipt.logs })
+  const executed = parseEventLogs({
+    abi: entryPoint09Abi,
+    eventName: 'UserOperationEvent',
+    logs: receipt.logs.filter(({ address }) => isAddressEqual(address, ENTRY_POINT)),
+  })
+
+  // EntryPoint v0.9 takes operations only from a transaction that calls it directly, so none can be hidden deeper.
+  const packed =
+    transaction.to && isAddressEqual(transaction.to, ENTRY_POINT) ? decodeOperations(transaction.input) : []
+  const operations = packed.flatMap((operation) => {
+    const hash = hashPackedOperation(operation)
+    const own = reports.filter(({ address }) => isAddressEqual(address, operation.sender)).map(({ args }) => args)
+    if (own.length === 0) return [] // some other account in the same bundle
+    // One sender can have several operations in a bundle. An event with an unknown hash counts for each of them.
+    const known = new Set(packed.map(hashPackedOperation))
+    return {
+      packed: operation,
+      hash,
+      vaultReports: own.filter(({ userOpHash }) => userOpHash === hash || !known.has(userOpHash)),
+      entryPointReport: executed.find(({ args }) => args.userOpHash === hash)?.args,
+    }
+  })
+  const impostors = reports
+    .map(({ address }) => getAddress(address))
+    .filter((address) => !packed.some(({ sender }) => isAddressEqual(sender, address)))
+  return {
+    hash,
+    blockNumber: receipt.blockNumber,
+    gasUsed: receipt.gasUsed,
+    operations,
+    impostors: [...new Set(impostors)],
+  }
+}
+
+function decodeOperations(input: Hex): readonly PackedUserOperation[] {
+  try {
+    const { functionName, args } = decodeFunctionData({ abi: entryPoint09Abi, data: input })
+    return functionName === 'handleOps' ? args[0] : []
+  } catch {
+    return []
+  }
+}
+
+/** What the factory recorded when it created a vault. */
+export type VaultCreation = ContractEventArgsFromTopics<typeof factoryAbi, 'VaultCreated'>
+
+async function findCreation(
+  client: PublicClient,
+  { factory, fromBlock }: KnownContracts,
+  vault: Address,
+  toBlock: bigint,
+): Promise<VaultCreation> {
+  const search = (start: bigint, end: bigint) =>
+    client.getContractEvents({
+      address: factory,
+      abi: factoryAbi,
+      eventName: 'VaultCreated',
+      args: { vault },
+      fromBlock: start,
+      toBlock: end,
+      strict: true,
+    })
+  const { found, from } = await searchBack(search, fromBlock, toBlock, { isUnique: true })
+  if (found[0]) return found[0].args
+  if (from > fromBlock)
+    throw new Error(`the node no longer has events before block ${from}, so it can't say which contract made the vault`)
+  throw new VaultError('VAULT_NOT_FOUND', `The known factory ${factory} did not create ${vault}.`)
+}
+
+export interface Check {
+  /** What has to be true. */
+  readonly title: string
+  /** `not-run` means that nobody knows, for example because the node did not answer. It never counts as a pass. */
+  readonly status: 'pass' | 'fail' | 'not-run'
+  /** The values that were compared, with where each comes from. */
+  readonly values: readonly (readonly [source: string, value: string])[]
+  /** Why it failed or did not run, if the values don't show it. */
+  readonly reason?: string
+}
+
+export interface Proof {
+  /** Always the same eight, in the same order. */
+  readonly checks: readonly Check[]
+  /** True only if every check passed. */
+  readonly isProven: boolean
+  readonly signature: SignatureParts | undefined
+  readonly creation: VaultCreation | undefined
+}
+
+/** viem also reports a node's internal errors as reverts, but those say nothing about the contract. */
+function isRevert(error: unknown): boolean {
+  const reverted = findError<ContractFunctionRevertedError>(error, 'ContractFunctionRevertedError')
+  return reverted !== undefined && (reverted.data !== undefined || /revert/i.test(reverted.reason ?? ''))
+}
+
+async function runCheck(
+  title: string,
+  compare: () => Promise<{ isTrue: boolean; values: Check['values'] }>,
+): Promise<Check> {
+  try {
+    const { isTrue, values } = await compare()
+    return { title, status: isTrue ? 'pass' : 'fail', values }
+  } catch (error) {
+    // Not viem's `message`: it holds the node's URL, which can hold a key.
+    const { details, shortMessage, message } = error as BaseError
+    const isAnswer = error instanceof VaultError || isRevert(error) || findError(error, 'ContractFunctionZeroDataError')
+    if (isAnswer) return { title, status: 'fail', values: [], reason: shortMessage || message }
+    return { title, status: 'not-run', values: [], reason: details || shortMessage || message }
+  }
+}
+
+const sameHex = (...values: Hex[]) => new Set(values.map((value) => value.toLowerCase())).size === 1
+
+/** Runs the eight checks. It changes nothing on the chain and needs no wallet. */
+export async function proveOperation(
+  client: PublicClient,
+  contracts: KnownContracts,
+  { blockNumber }: Pick<ReportedTransaction, 'blockNumber'>,
+  { packed, hash, vaultReports, entryPointReport }: ReportedOperation,
+): Promise<Proof> {
+  const { sender } = packed
+  const vault = { address: sender, abi: vaultAbi } as const
+  const [report] = vaultReports
+  // Several checks need these, so each is read once. Whichever check waits for it reports a problem.
+  const creation = findCreation(client, contracts, sender, blockNumber)
+  const signature = (async () => decodeSignature(packed.signature))()
+  const verifier = client.readContract({ ...vault, functionName: 'pqVerifier' })
+  const reported = (async () => {
+    if (!report) throw new VaultError('VAULT_MISMATCH', 'The sender has no event for this operation.')
+    return report
+  })()
+  for (const shared of [creation, signature, verifier, reported]) shared.catch(() => {})
+
+  const checks = await Promise.all([
+    runCheck('The EntryPoint ran this operation, and it succeeded', async () => ({
+      isTrue: entryPointReport?.success === true && isAddressEqual(entryPointReport.sender, sender),
+      values: [
+        ['Operation, computed from its fields', hash],
+        ['Operation in the EntryPoint’s event', entryPointReport?.userOpHash ?? 'none'],
+        [
+          'Result in the EntryPoint’s event',
+          entryPointReport ? (entryPointReport.success ? 'success' : 'failed') : 'none',
+        ],
+      ],
+    })),
+
+    runCheck('The transaction carries both signatures that the vault reported', async () => {
+      const [{ ecdsa, mldsa, expandedKey }, event] = await Promise.all([signature, reported])
+      const [ecdsaHash, mldsaHash] = [keccak256(ecdsa), keccak256(mldsa)]
+      return {
+        isTrue:
+          vaultReports.length === 1 &&
+          size(ecdsa) === ECDSA_SIGNATURE_BYTES &&
+          size(mldsa) === MLDSA65_SIGNATURE_BYTES &&
+          size(expandedKey) === EXPANDED_KEY_BYTES &&
+          sameHex(ecdsaHash, event.ecdsaSignatureHash) &&
+          sameHex(mldsaHash, event.mldsaSignatureHash),
+        values: [
+          ['ECDSA signature, hashed here', ecdsaHash],
+          ['ECDSA signature in the vault’s event', event.ecdsaSignatureHash],
+          ['ML-DSA signature, hashed here', mldsaHash],
+          ['ML-DSA signature in the vault’s event', event.mldsaSignatureHash],
+        ],
+      }
+    }),
+
+    runCheck('The signed hash belongs to exactly this operation', async () => {
+      const { userOpHash } = await reported
+      return {
+        isTrue: sameHex(hash, userOpHash),
+        values: [
+          ['Computed from the operation’s fields', hash],
+          ['In the vault’s event', userOpHash],
+        ],
+      }
+    }),
+
+    runCheck('The ML-DSA key is the one that this vault was created with', async () => {
+      const [{ expandedKey }, { mldsaPublicKey, pqKeyId: createdWith }, event, committed] = await Promise.all([
+        signature,
+        creation,
+        reported,
+        client.readContract({ ...vault, functionName: 'pqKeyId' }),
+      ])
+      const key = expandKey(mldsaPublicKey)
+      return {
+        isTrue: sameHex(key.expanded, expandedKey) && sameHex(key.id, committed, createdWith, event.pqKeyId),
+        values: [
+          ['Public key from the vault’s creation, expanded and hashed here', key.id],
+          ['Key in the transaction, hashed here', keccak256(expandedKey)],
+          ['Key fingerprint that the vault stores', committed],
+        ],
+      }
+    }),
+
+    runCheck('The ML-DSA-65 signature is valid in a library that shares no code with the contracts', async () => {
+      const [{ mldsa }, { mldsaPublicKey }] = await Promise.all([signature, creation])
+      const isValid = verifyMldsa(hash, mldsa, mldsaPublicKey)
+      return {
+        isTrue: isValid,
+        values: [
+          ['Library', '@noble/post-quantum'],
+          ['Signed hash', hash],
+          ['Answer', isValid ? 'valid' : 'not valid'],
+        ],
+      }
+    }),
+
+    runCheck('The on-chain verifier accepts the ML-DSA-65 signature', async () => {
+      const { mldsa, expandedKey } = await signature
+      const answer = await askVerifier(client, contracts.verifier, { hash, mldsa, expandedKey })
+      return {
+        isTrue: answer === VERIFIER_ACCEPTS,
+        values: [
+          ['Verifier', contracts.verifier],
+          ['Its answer now', answer],
+          ['Its answer to a valid signature', VERIFIER_ACCEPTS],
+        ],
+      }
+    }),
+
+    runCheck('The ECDSA signature is by the vault’s owner', async () => {
+      const [{ ecdsa }, event, owner] = await Promise.all([
+        signature,
+        reported,
+        client.readContract({ ...vault, functionName: 'ecdsaOwner' }),
+      ])
+      const signer = await recoverSigner(hash, ecdsa)
+      return {
+        isTrue: signer !== undefined && sameHex(signer, owner, event.ecdsaSigner),
+        values: [
+          ['Signer, recovered here', signer ?? 'none, the signature breaks the vault’s rules'],
+          ['Owner that the vault stores', owner],
+        ],
+      }
+    }),
+
+    runCheck('The known factory created the vault, and the verifier’s code is the recorded one', async () => {
+      const [{ vault: created }, event, used, code] = await Promise.all([
+        creation,
+        reported,
+        verifier,
+        client.getCode({ address: contracts.verifier }),
+      ])
+      const codeHash = keccak256(code ?? '0x')
+      return {
+        isTrue:
+          sameHex(created, sender) &&
+          sameHex(used, contracts.verifier, event.pqVerifier) &&
+          sameHex(codeHash, contracts.verifierCodeHash),
+        values: [
+          ['Sender of the operation', sender],
+          ['Vault in the factory’s event', created],
+          ['Verifier that the vault uses', used],
+          ['Verifier in deployments/sepolia.json', contracts.verifier],
+          ['Code of the verifier, hashed here', codeHash],
+          ['Code hash in deployments/sepolia.json', contracts.verifierCodeHash],
+        ],
+      }
+    }),
+  ])
+
+  return {
+    checks,
+    isProven: checks.every(({ status }) => status === 'pass'),
+    signature: await signature.catch(() => undefined),
+    creation: await creation.catch(() => undefined),
+  }
+}
+
+/** Inverts one byte. */
+export function invertByte(value: Hex, position: number): { changed: Hex; before: Hex; after: Hex } {
+  const before = slice(value, position, position + 1)
+  const after = `0x${(Number(before) ^ 0xff).toString(16).padStart(2, '0')}` as const
+  const start = 2 + 2 * position
+  return { changed: `0x${value.slice(2, start)}${after.slice(2)}${value.slice(start + 2)}`, before, after }
+}
+
+export interface ForgeryAttempt {
+  readonly askedContract: 'verifier' | 'vault'
+  readonly isForged: boolean
+  readonly answer: string
+  readonly isAccepted: boolean
+}
+
+export interface ForgeryTest {
+  /** Which byte of the ML-DSA signature was changed, counted from 0 as in {@link invertByte}. */
+  readonly position: number
+  readonly before: Hex
+  readonly after: Hex
+  /** The real signature is tried as well. Without that, a refusal would prove nothing. */
+  readonly attempts: readonly ForgeryAttempt[]
+  /** Both contracts accepted the real signature and refused the forged one. */
+  readonly isAsExpected: boolean
+}
+
+/**
+ * Changes one byte of the ML-DSA signature and asks the live contracts again, with calls that send nothing.
+ *
+ * The vault gets the valid ECDSA signature each time. So this is also what an attacker who has broken ECDSA would get.
+ */
+export async function tryToForge(
+  client: PublicClient,
+  { verifier }: Deployment,
+  { packed, hash }: Pick<ReportedOperation, 'packed' | 'hash'>,
+  position = Math.floor(Math.random() * MLDSA65_SIGNATURE_BYTES),
+): Promise<ForgeryTest> {
+  const { ecdsa, mldsa, expandedKey } = decodeSignature(packed.signature)
+  const { changed, before, after } = invertByte(mldsa, position)
+
+  const askTheVerifier = async (signature: Hex, isForged: boolean): Promise<ForgeryAttempt> => {
+    const answer = await askVerifier(client, verifier, { hash, mldsa: signature, expandedKey })
+    return { askedContract: 'verifier', isForged, answer, isAccepted: answer === VERIFIER_ACCEPTS }
+  }
+  // As the EntryPoint asks before it runs an operation. The nonce is the EntryPoint's own check, so it does not matter
+  // here that this operation has already run.
+  const askTheVault = async (signature: Hex, isForged: boolean): Promise<ForgeryAttempt> => {
+    const { result } = await client.simulateContract({
+      address: packed.sender,
+      abi: vaultAbi,
+      functionName: 'validateUserOp',
+      args: [{ ...packed, signature: encodeSignature({ ecdsa, mldsa: signature, expandedKey }) }, hash, 0n],
+      account: ENTRY_POINT,
+    })
+    return { askedContract: 'vault', isForged, answer: result.toString(), isAccepted: result === 0n }
+  }
+
+  const attempts = await Promise.all([
+    askTheVerifier(mldsa, false),
+    askTheVerifier(changed, true),
+    askTheVault(mldsa, false),
+    askTheVault(changed, true),
+  ])
+  return {
+    position,
+    before,
+    after,
+    attempts,
+    isAsExpected: attempts.every(({ isForged, isAccepted }) => isForged !== isAccepted),
+  }
+}

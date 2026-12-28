@@ -12,6 +12,7 @@ import {
   createTestClient,
   createWalletClient,
   encodeDeployData,
+  getAddress,
   type Hex,
   http,
   parseEther,
@@ -31,6 +32,7 @@ export const readArtifact = (contract: string): { abi: Abi; bytecode: { object: 
 const live = readJson('deployments/sepolia.json')
 export const ENTRY_POINT: Address = live.entryPoint.address
 export const VERIFIER: Address = live.mldsa65Verifier.address
+export const VERIFIER_CODE_HASH: Hex = live.mldsa65Verifier.codeHash
 
 async function until<T>(what: string, attempt: () => Promise<T>, child: ChildProcess & { log?: string }): Promise<T> {
   for (const end = Date.now() + 60_000; Date.now() < end && child.exitCode === null; ) {
@@ -55,6 +57,34 @@ function freePort(): Promise<number> {
   })
 }
 
+/** Everything that a test needs on a fork that already runs. */
+export function connect(rpcUrl: string) {
+  const transport = http(rpcUrl, { timeout: 120_000 })
+  const client = createPublicClient({ chain: sepolia, transport, pollingInterval: 100 })
+  const node = createTestClient({ chain: sepolia, transport, mode: 'anvil' })
+
+  const fundedAccount = async () => {
+    const key = generatePrivateKey()
+    const account = privateKeyToAccount(key)
+    await node.setBalance({ address: account.address, value: parseEther('10') })
+    return { key, account }
+  }
+  /** Sends a transaction and returns its receipt. Throws if it reverts. */
+  const send = async (account: PrivateKeyAccount, tx: { to?: Address; data?: Hex; value?: bigint }) => {
+    const hash = await createWalletClient({ account, chain: sepolia, transport }).sendTransaction(tx)
+    const receipt = await client.waitForTransactionReceipt({ hash })
+    if (receipt.status !== 'success') throw new Error('transaction reverted')
+    return receipt
+  }
+  const deploy = async (account: PrivateKeyAccount, contract: string, args: readonly unknown[]) => {
+    const { abi, bytecode } = readArtifact(contract)
+    const receipt = await send(account, { data: encodeDeployData({ abi, bytecode: bytecode.object, args }) })
+    return { address: getAddress(receipt.contractAddress ?? '0x'), gasUsed: receipt.gasUsed }
+  }
+  const deployFactory = (account: PrivateKeyAccount) => deploy(account, 'PQVaultFactory', [ENTRY_POINT, VERIFIER])
+  return { client, node, fundedAccount, send, deploy, deployFactory }
+}
+
 export async function startLocalNetwork() {
   const [anvilPort, altoPort] = [await freePort(), await freePort()]
   const children: (ChildProcess & { log?: string })[] = []
@@ -75,9 +105,7 @@ export async function startLocalNetwork() {
   try {
     const rpcUrl = `http://127.0.0.1:${anvilPort}`
     const bundlerUrl = `http://127.0.0.1:${altoPort}/rpc`
-    const transport = http(rpcUrl, { timeout: 120_000 })
-    const client = createPublicClient({ chain: sepolia, transport, pollingInterval: 100 })
-    const node = createTestClient({ chain: sepolia, transport, mode: 'anvil' })
+    const chain = connect(rpcUrl)
     const anvil = start('anvil', [
       '--fork-url',
       SEPOLIA_RPC,
@@ -87,15 +115,9 @@ export async function startLocalNetwork() {
       'amsterdam',
       '--silent',
     ])
-    await until('Anvil', () => client.getChainId(), anvil)
+    await until('Anvil', () => chain.client.getChainId(), anvil)
 
-    const fundedAccount = async () => {
-      const key = generatePrivateKey()
-      const account = privateKeyToAccount(key)
-      await node.setBalance({ address: account.address, value: parseEther('10') })
-      return { key, account }
-    }
-    const [executor, utility] = [await fundedAccount(), await fundedAccount()]
+    const [executor, utility] = [await chain.fundedAccount(), await chain.fundedAccount()]
     // The command line is visible to other local processes. These keys are worthless outside this fork.
     const alto = start(process.execPath, [
       ALTO,
@@ -134,30 +156,7 @@ export async function startLocalNetwork() {
       alto,
     )
 
-    /** Sends a transaction and returns its receipt. Throws if it reverts. */
-    const send = async (account: PrivateKeyAccount, tx: { to?: Address; data?: Hex; value?: bigint }) => {
-      const hash = await createWalletClient({ account, chain: sepolia, transport }).sendTransaction(tx)
-      const receipt = await client.waitForTransactionReceipt({ hash })
-      if (receipt.status !== 'success') throw new Error('transaction reverted')
-      return receipt
-    }
-    const deployFactory = async (account: PrivateKeyAccount) => {
-      const { abi, bytecode } = readArtifact('PQVaultFactory')
-      const data = encodeDeployData({ abi, bytecode: bytecode.object, args: [ENTRY_POINT, VERIFIER] })
-      const receipt = await send(account, { data })
-      return { address: receipt.contractAddress as Address, gasUsed: receipt.gasUsed }
-    }
-    return {
-      rpcUrl,
-      bundlerUrl,
-      client,
-      node,
-      executor: executor.account.address,
-      fundedAccount,
-      send,
-      deployFactory,
-      stop,
-    }
+    return { ...chain, rpcUrl, bundlerUrl, executor: executor.account.address, stop }
   } catch (error) {
     stop()
     throw error

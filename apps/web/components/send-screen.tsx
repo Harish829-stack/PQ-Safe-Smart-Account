@@ -401,7 +401,10 @@ function PaymentFlow({ signer, hold }: { signer: Signer; hold: (signer: Signer |
           </div>
         </dl>
         <div className="actions">
-          <Link className="button primary" href="/vault">
+          <Link className="button primary" href={`/proof/${result.transactionHash}`}>
+            See the proof
+          </Link>
+          <Link className="button secondary" href="/vault">
             Back to the vault
           </Link>
           <Button variant="secondary" onClick={startOver}>

@@ -4,8 +4,10 @@ import { parseAbi } from 'viem'
 
 export const vaultAbi = parseAbi([
   'struct Call { address target; uint256 value; bytes data; }',
+  'struct PackedUserOperation { address sender; uint256 nonce; bytes initCode; bytes callData; bytes32 accountGasLimits; uint256 preVerificationGas; bytes32 gasFees; bytes paymasterAndData; bytes signature; }',
   'function execute(address target, uint256 value, bytes data)',
   'function executeBatch(Call[] calls)',
+  'function validateUserOp(PackedUserOperation userOp, bytes32 userOpHash, uint256 missingAccountFunds) returns (uint256 validationData)',
   'function ecdsaOwner() view returns (address)',
   'function pqKeyId() view returns (bytes32)',
   'function pqVerifier() view returns (address)',

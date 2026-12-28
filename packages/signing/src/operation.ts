@@ -1,4 +1,16 @@
-import { type Address, encodeFunctionData, type Hash, type Hex, hashTypedData, type PublicClient } from 'viem'
+import {
+  type Address,
+  concat,
+  decodeFunctionData,
+  encodeFunctionData,
+  type Hash,
+  type Hex,
+  hashTypedData,
+  hexToNumber,
+  type PublicClient,
+  size,
+  slice,
+} from 'viem'
 import {
   entryPoint09Abi,
   getUserOperationTypedData,
@@ -55,6 +67,17 @@ export function encodeCalls(calls: readonly [Call, ...Call[]]): Hex {
   })
 }
 
+/** The reverse of {@link encodeCalls}. Returns undefined for anything else. */
+export function decodeCalls(callData: Hex): Required<Call>[] | undefined {
+  try {
+    const { functionName, args } = decodeFunctionData({ abi: vaultAbi, data: callData })
+    if (functionName === 'execute') return [{ to: args[0], value: args[1], data: args[2] }]
+    if (functionName === 'executeBatch') return args[0].map(({ target, value, data }) => ({ to: target, value, data }))
+  } catch {
+    // Not a call to a vault.
+  }
+}
+
 export const toUserOperation = (operation: Operation, signature: Hex = '0x'): UserOperation<'0.9'> => ({
   ...operation,
   signature,
@@ -72,6 +95,37 @@ export const operationTypedData = (operation: Operation) =>
   })
 
 export const hashOperation = (operation: Operation): Hash => hashTypedData(operationTypedData(operation))
+
+/**
+ * The same hash for an operation as it stands in a transaction, which another app can have made. The EntryPoint leaves a
+ * paymaster's own signature out of the hash. This signature stands before its 2-byte length and this mark.
+ */
+const PAYMASTER_SIGNATURE_MARK = '0x22e325a297439656'
+export function hashPackedOperation({ signature: _, ...packed }: PackedUserOperation): Hash {
+  let { paymasterAndData } = packed
+  if (size(paymasterAndData) > 10 && slice(paymasterAndData, -8) === PAYMASTER_SIGNATURE_MARK) {
+    const signatureSize = hexToNumber(slice(paymasterAndData, -10, -8))
+    if (signatureSize > 0)
+      paymasterAndData = concat([slice(paymasterAndData, 0, -10 - signatureSize), PAYMASTER_SIGNATURE_MARK])
+  }
+  return hashTypedData({
+    domain: { name: 'ERC4337', version: '1', chainId: CHAIN_ID, verifyingContract: ENTRY_POINT },
+    primaryType: 'PackedUserOperation',
+    types: {
+      PackedUserOperation: [
+        { name: 'sender', type: 'address' },
+        { name: 'nonce', type: 'uint256' },
+        { name: 'initCode', type: 'bytes' },
+        { name: 'callData', type: 'bytes' },
+        { name: 'accountGasLimits', type: 'bytes32' },
+        { name: 'preVerificationGas', type: 'uint256' },
+        { name: 'gasFees', type: 'bytes32' },
+        { name: 'paymasterAndData', type: 'bytes' },
+      ],
+    },
+    message: { ...packed, paymasterAndData },
+  })
+}
 
 /** Hashes the operation here and in the EntryPoint, and refuses to go on if the results differ. */
 export async function checkHash(client: PublicClient, operation: Operation): Promise<Hash> {

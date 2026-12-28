@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { startLocalNetwork, VERIFIER } from '../../../contracts/test/integration/local-network.ts'
+import { startLocalNetwork, VERIFIER, VERIFIER_CODE_HASH } from '../../../contracts/test/integration/local-network.ts'
 
 const PORT = '3199'
 const WEB = join(import.meta.dirname, '..')
@@ -15,7 +15,7 @@ export default async function setup() {
   const factory = await network.deployFactory(account)
   const deployment = {
     factory: { address: factory.address, block: Number(await network.client.getBlockNumber()) },
-    mldsa65Verifier: { address: VERIFIER },
+    mldsa65Verifier: { address: VERIFIER, codeHash: VERIFIER_CODE_HASH },
   }
   await network.node.setIntervalMining({ interval: 1 }) // like a real chain, new blocks also come without transactions
   const file = join(mkdtempSync(join(tmpdir(), 'pq-vault-e2e-')), 'deployment.json')

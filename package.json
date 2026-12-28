@@ -4,11 +4,12 @@
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "setup": "bash scripts/setup.sh",
     "build": "bash scripts/build.sh",
+    "verify:tx": "node packages/signing/scripts/verify-tx.ts",
     "app": "pnpm --filter @pq-vault/web build && pnpm --filter @pq-vault/web start",
     "fmt": "forge fmt --check contracts && biome format .",
     "lint": "forge lint && biome lint .",

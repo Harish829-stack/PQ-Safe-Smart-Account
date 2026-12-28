@@ -9,6 +9,7 @@ const PAGES = [
   ['/', 'Setup'],
   ['/vault', 'Vault'],
   ['/send', 'Send'],
+  ['/proof', 'Proof'],
 ] as const
 
 export function Header() {
@@ -22,7 +23,11 @@ export function Header() {
       </Link>
       <nav aria-label="Main">
         {PAGES.map(([href, label]) => (
-          <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>
+          <Link
+            key={href}
+            href={href}
+            aria-current={pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined}
+          >
             {label}
           </Link>
         ))}

@@ -56,6 +56,13 @@ h1:focus {
   outline: none;
 }
 
+h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 h2 {
   font-size: 1.1875rem;
   font-weight: 600;
@@ -473,7 +480,8 @@ fieldset:has([type="checkbox"]) .choice {
   border-bottom: 1px solid var(--line);
 }
 
-.step h2 {
+.step h2,
+.step h3 {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -481,6 +489,8 @@ fieldset:has([type="checkbox"]) .choice {
 }
 
 .step-state {
+  flex: none;
+  margin-left: auto;
   font-weight: 400;
   font-size: 1rem;
   color: var(--ink-soft);
@@ -508,6 +518,63 @@ fieldset:has([type="checkbox"]) .choice {
   gap: 0.5rem;
   justify-items: start;
   width: 100%;
+}
+
+/* Proof: what was compared stands one above the other, so that a difference shows */
+
+.checks {
+  counter-reset: check;
+}
+
+.check h3::before {
+  counter-increment: check;
+  content: counter(check) ".";
+  flex: none;
+  margin-right: -0.5rem;
+}
+
+.check[data-status="pass"] .step-state {
+  color: var(--success);
+}
+
+.check[data-status="fail"] .step-state {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.check[data-status="not-run"] .step-state {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.compared {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.compared dt,
+.events dt {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.compared dd {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.events {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 2.5rem;
+  width: 100%;
+}
+
+.events dl {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
 }
 
 /* The two signature lines, as at the foot of a payment order */
@@ -616,6 +683,7 @@ td:last-child {
 @media (max-width: 40rem) {
   .record > div,
   .signatures,
+  .events,
   .deposit {
     grid-template-columns: minmax(0, 1fr);
   }

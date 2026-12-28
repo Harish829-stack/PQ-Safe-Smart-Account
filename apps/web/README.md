@@ -1,7 +1,7 @@
 # @pq-vault/web
 
-The web app for PQVault: set up both keys, create a vault, deposit, and send ETH with two approvals. **Sepolia testnet
-only.** The ML-DSA verifier is unaudited.
+The web app for PQVault: set up both keys, create a vault, deposit, and send ETH with two approvals. Its proof page lets
+anyone check a payment, without a wallet. **Sepolia testnet only.** The ML-DSA verifier is unaudited.
 
 ## Run it
 
@@ -20,6 +20,8 @@ Until `scripts/deploy.sh` has recorded a factory in `deployments/sepolia.json`, 
   has to pass before any screen shows a deposit form.
 - **`components/send-screen.tsx`** goes through one payment: form, review, approval 1, approval 2, submit, result. If the
   nonce or the fee changes, it prepares the payment again and collects both signatures again.
+- **`components/proof-screen.tsx`** is the public page `/proof/<transaction hash>`. The browser runs the eight checks of
+  `@pq-vault/signing` with data from the chain. Nothing on this server says whether a payment is genuine.
 - **Two server routes and no database.** Vaults are found by their predicted address, and payments by their events.
 
 | Route | Accepts |
@@ -39,6 +41,8 @@ Until `scripts/deploy.sh` has recorded a factory in `deployments/sepolia.json`, 
 
 - Without your own node, the payment list goes back only about a week, because the public node drops older events. The
   app then says from which block it starts.
+- For the same reason, the proof of an older payment then has checks that did not run, and the page does not call it
+  proven. Set `SEPOLIA_RPC_URL` to a node that keeps old events.
 - A payment that is waiting for its block is not remembered after you close the page. It still goes through, and then
   appears in the vault's payments.
 

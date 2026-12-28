@@ -1,4 +1,4 @@
-import { type Address, formatEther, type Hex, isAddress, parseEther, zeroAddress } from 'viem'
+import { type Address, formatEther, type Hex, isAddress, parseEther, size, zeroAddress } from 'viem'
 
 export const short = (value: string, start = 6, end = 4) => `${value.slice(0, start + 2)}…${value.slice(-end)}`
 
@@ -18,6 +18,7 @@ export function formatExactEth(wei: bigint): string {
 }
 
 export const formatGas = (gas: bigint) => gas.toLocaleString('en-US')
+export const formatBytes = (value: Hex) => `${size(value).toLocaleString('en-US')} bytes`
 
 export const explorer = {
   address: (address: Address) => `https://sepolia.etherscan.io/address/${address}`,

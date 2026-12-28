@@ -4,7 +4,7 @@ import { expect, test } from './fixtures.ts'
 
 test('every page has a strict policy with a new nonce', async ({ request }) => {
   const policies = await Promise.all(
-    ['/', '/create', '/vault', '/send', '/nowhere'].map(async (path) => {
+    ['/', '/create', '/vault', '/send', '/proof', `/proof/0x${'1'.repeat(64)}`, '/nowhere'].map(async (path) => {
       const headers = (await request.get(path)).headers()
       expect(headers['x-content-type-options']).toBe('nosniff')
       expect(headers['x-frame-options']).toBe('DENY')
