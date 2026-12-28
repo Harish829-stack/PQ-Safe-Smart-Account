@@ -95,11 +95,11 @@ contract PQVaultVectorsTest is PQVaultTest {
         return string.concat(".", list, "[", vm.toString(i), "]", field);
     }
 
-    function _uint(string memory json, uint256 i, string memory field) private view returns (uint256) {
+    function _uint(string memory json, uint256 i, string memory field) private pure returns (uint256) {
         return json.readUint(_at("valid", i, string.concat(".operation.", field)));
     }
 
-    function _readOperation(string memory json, uint256 i) private view returns (PackedUserOperation memory op) {
+    function _readOperation(string memory json, uint256 i) private pure returns (PackedUserOperation memory op) {
         op.sender = json.readAddress(_at("valid", i, ".operation.sender"));
         op.nonce = _uint(json, i, "nonce");
         op.callData = json.readBytes(_at("valid", i, ".operation.callData"));
