@@ -184,3 +184,16 @@ Tested on a local fork of Sepolia with `contracts/test/mocks/FakeVault.sol`, a c
 
 - in `packages/signing/test/integration/proof.test.ts`, also when the fake contract gets two valid signatures
 - in `apps/web/e2e/proof.spec.ts`, on the page itself
+
+## 6. Test run in a fresh clone
+
+Commit `99b387f`, 28 December 2026. Everything passed:
+
+| Tests | Result |
+|---|---|
+| Contracts, with the current and the coming gas rules | 51 of 51 and 48 of 48 (the three gas tests run with the current rules only) |
+| Signing library, unit | 168 of 168 |
+| Web app, unit | 34 of 34 |
+| Live contracts on a local fork, with the current and the coming gas rules | 5 of 5 and 5 of 5 |
+| Bundler, gas and proof on a local fork | 12 of 12 |
+| Browser, on a local fork | 32 of 32 |
