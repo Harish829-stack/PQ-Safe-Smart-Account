@@ -30,7 +30,8 @@ Every test named here is in `contracts/test`. `pnpm test:contracts`, `pnpm test:
 | 13 | Validation follows the ERC-7562 opcode and storage rules | No forbidden opcode, and no storage access | Trace in the bundler test (322,688 steps) |
 
 Validation does break two ERC-7562 size limits, which bundlers may enforce: about 42 KB of data (limit 8,192 bytes) and
-more than 500,000 gas. Pimlico's hosted bundler accepted this on Sepolia for every payment so far, but it doesn't promise to.
+more than 500,000 gas. Pimlico's hosted bundler accepted this on Sepolia for every payment so far, but it doesn't
+promise to.
 
 ## Creation and deployment
 
@@ -39,7 +40,7 @@ more than 500,000 gas. Pimlico's hosted bundler accepted this on Sepolia for eve
 | 14 | The address depends on the owner, `pqKeyId`, raw key, verifier and EntryPoint | CREATE2: the salt binds the raw key, and the init code binds the rest | `test_address_isBoundToEveryInput`, `testFuzz_predictionMatchesCreation` |
 | 15 | Front-running a creation is harmless | The result doesn't depend on the caller, and a second call returns the same vault | `test_createVault_isIdempotentForAnyCaller` |
 | 16 | Bad arguments are refused, also when predicting | Zero owner, zero key id and wrong key length | `test_rejectsZeroOwnerZeroKeyIdAndWrongKeyLength` |
-| 17 | Deployment uses the expected code | The script reuses a contract only if its code hash equals this build | `test_deployScriptRefusesOtherCode`, `test_recordedContractsHaveTheRecordedCode` |
+| 17 | Deployment uses the expected code | The script reuses a contract only if its code hash equals this build | `test_deployScriptRefusesOtherCode`, `test_recordedContractsHaveTheRecordedCode`, and `test_liveFactoryIsThisBuild`, which compares the live factory and its vaults with this code |
 | 18 | The deployer has no power afterwards | No constructor stores it | Source review |
 
 ## Tools
@@ -58,12 +59,12 @@ Checked against Solidity's [list of known bugs](https://docs.soliditylang.org/en
 - **Vault and factory, solc 0.8.39:** three open bugs. Two don't apply, because we don't use `type(C).runtimeCode`
   (SOL-2026-11) and we compile through the IR (SOL-2026-9). For the third, SOL-2026-10, see below.
 - **Verifier, solc 0.8.30, ZKNox's pin:** `make check_sol_2026_7` passes for SOL-2026-7. The verifier has no storage, no
-  recursion and no custom storage layout, which rules out the storage, recursion and layout bugs. SOL-2026-6 needs
-  named arguments in a custom error, which it doesn't use.
+  recursion and no custom storage layout, which rules out the storage, recursion and layout bugs. SOL-2026-6 needs named
+  arguments in a custom error, which it doesn't use.
 - **SOL-2026-10** affects every compiler from 0.8.13 to 0.9.0, and no release fixes it yet. The optimizer can remove a
-  memory write that is still needed. `scripts/check-sol-2026-10.sh` rebuilds without that step. Runtime code is identical
-  for all three contracts. In the creation code it only removes the first write of the free memory pointer, which the
-  constructor replaces before reading it. **Not affected.**
+  memory write that is still needed. `scripts/check-sol-2026-10.sh` rebuilds without that step. Runtime code is
+  identical for all three contracts. In the creation code it only removes the first write of the free memory pointer,
+  which the constructor replaces before reading it. **Not affected.**
 
 ## Known limits
 

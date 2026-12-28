@@ -27,6 +27,6 @@ fetch forge-std https://github.com/foundry-rs/forge-std.git v1.18.0 429be6ed31a0
 git -C vendor/ETHDILITHIUM submodule update -q --init --recursive
 
 # ZKNox's JavaScript key tools resolve their own locked dependencies.
-(cd vendor/ETHDILITHIUM/js && npm ci --silent)
+(cd vendor/ETHDILITHIUM/js && npm ci --silent --ignore-scripts)
 # Test tooling for our contracts.
 pnpm install --frozen-lockfile

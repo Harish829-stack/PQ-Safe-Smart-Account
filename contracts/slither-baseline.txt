@@ -1,0 +1,24 @@
+== ours
+   1 High           arbitrary-send-eth  BaseAccount._payPrefund
+   8 Informational  assembly
+  10 Informational  dead-code
+   1 Informational  low-level-calls
+   1 Informational  naming-convention
+   1 Informational  pragma
+   2 Informational  solc-version
+   1 Informational  too-many-digits
+   1 Medium         unused-return  PQVault._validateSignature
+  26 in total
+== verifier
+   1 High           encode-packed-collision  ZKNOX_dilithium44.verify
+   1 High           encode-packed-collision  ZKNOX_dilithium44.verifyInternal
+   1 High           encode-packed-collision  ZKNOX_dilithium65.verify
+   1 High           encode-packed-collision  ZKNOX_dilithium65.verifyInternal
+   1 High           encode-packed-collision  ZKNOX_dilithium87.verify
+   1 High           encode-packed-collision  ZKNOX_dilithium87.verifyInternal
+   1 Informational  cyclomatic-complexity
+ 148 Informational  dead-code
+   3 Informational  naming-convention
+   1 Informational  pragma
+   2 Informational  solc-version
+ 161 in total

@@ -5,6 +5,8 @@ import {IEntryPoint} from "account-abstraction/contracts/interfaces/IEntryPoint.
 import {PackedUserOperation} from "account-abstraction/contracts/interfaces/PackedUserOperation.sol";
 import {ISigVerifier} from "InterfaceVerifier/IVerifier.sol";
 import {Deploy} from "../../script/Deploy.s.sol";
+import {PQVault} from "../../src/PQVault.sol";
+import {PQVaultFactory} from "../../src/PQVaultFactory.sol";
 import {PQVaultTest} from "../utils/PQVaultTest.sol";
 
 /// @dev The live EntryPoint, Keccak helper and verifier on Sepolia, read through a fork. Nothing is sent to Sepolia.
@@ -25,6 +27,19 @@ contract PQVaultForkTest is PQVaultTest {
             bytes32 expected = vm.parseJsonBytes32(json, string.concat(".", names[i], ".codeHash"));
             assertEq(_recorded(names[i]).codehash, expected, names[i]);
         }
+    }
+
+    /// @dev The code holds the immutables and a hash of the sources, so equal code means equal sources and settings.
+    function test_liveFactoryIsThisBuild() public {
+        PQVaultFactory live = PQVaultFactory(_recorded("factory"));
+        PQVaultFactory built = new PQVaultFactory(live.entryPoint(), live.pqVerifier());
+        assertEq(address(live.entryPoint()), _recorded("entryPoint"));
+        assertEq(address(live.pqVerifier()), _recorded("mldsa65Verifier"));
+        assertEq(address(live).codehash, address(built).codehash);
+        assertEq(address(live).codehash, vm.parseJsonBytes32(json, ".factory.codeHash"));
+
+        address vault = live.createVault(vm.addr(1), pqKey.id, pqKey.raw);
+        assertEq(vault.codehash, address(new PQVault(entryPoint, vm.addr(1), pqKey.id, verifier)).codehash);
     }
 
     function test_deployScriptReusesTheLiveHelperAndVerifier() public {
