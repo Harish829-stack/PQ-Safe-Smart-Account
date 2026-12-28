@@ -1,3 +1,4 @@
+/// <reference path="./ethdilithium-js.d.ts" />
 import { publicKeyToBlob65 } from 'ethdilithium-js/mldsa65.js'
 import { type Hash, type Hex, hexToBytes, isHex, keccak256, size } from 'viem'
 import { EXPANDED_KEY_BYTES, MLDSA65_PUBLIC_KEY_BYTES } from './constants.ts'

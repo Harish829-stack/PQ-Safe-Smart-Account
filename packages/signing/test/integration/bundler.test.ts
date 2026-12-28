@@ -63,10 +63,8 @@ describe('a hybrid operation', () => {
   ])('pays %s', async (_, to = vault.owner) => {
     const { client } = network
     const before = await client.getBalance({ address: to })
-    const steps: string[] = []
     const prepared = await prepare(to, parseEther('0.001'))
-    const signed = await signOperation({ client, provider, vault, prepared, onStep: (step) => steps.push(step) })
-    expect(steps).toEqual(['ecdsa', 'mldsa'])
+    const signed = await sign(prepared)
 
     const hash = await submit(signed)
     const result = await waitForOperation({ client, bundler, vault, hash, timeout: 30_000 })

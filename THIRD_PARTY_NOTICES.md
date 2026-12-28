@@ -25,6 +25,19 @@ talks to the official deployment.
 | [paulmillr/noble-post-quantum](https://github.com/paulmillr/noble-post-quantum) | 0.8.1, and 0.5.4 inside ZKNox's key script | MIT |
 | [wevm/viem](https://github.com/wevm/viem) | 2.58.15 | MIT |
 
+## Code in the web app
+
+| Project | Version | Licence |
+|---|---|---|
+| [vercel/next.js](https://github.com/vercel/next.js) | 16.5.3 | MIT |
+| [facebook/react](https://github.com/facebook/react) | 19.3.1 | MIT |
+| [wevm/wagmi](https://github.com/wevm/wagmi) | 3.7.12 | MIT |
+| [TanStack/query](https://github.com/TanStack/query) | 5.109.0 | MIT |
+| [colinhacks/zod](https://github.com/colinhacks/zod) | 4.6.7 | MIT |
+| [IBM Plex Sans and Mono](https://github.com/IBM/plex), packaged by [Fontsource](https://github.com/fontsource/font-files) | 6.0.1 | OFL-1.1 |
+
+The app serves the font files unchanged from its own server. Their licence text is in each `@fontsource` package.
+
 ## Used for tests and development only
 
 | Project | Version | Licence |
@@ -35,6 +48,8 @@ talks to the official deployment.
 | [pimlicolabs/alto](https://github.com/pimlicolabs/alto) | 0.0.21 | GPL-3.0-or-later, run as a separate program |
 | [microsoft/TypeScript](https://github.com/microsoft/TypeScript) | 7.1.2 | Apache-2.0 |
 | [vitest-dev/vitest](https://github.com/vitest-dev/vitest) | 5.1.2 | MIT |
+| [microsoft/playwright](https://github.com/microsoft/playwright) | 1.66.1 | Apache-2.0 |
+| [dequelabs/axe-core-npm](https://github.com/dequelabs/axe-core-npm) | 4.14.1 | MPL-2.0 |
 | [biomejs/biome](https://github.com/biomejs/biome) | 2.6.12 | MIT or Apache-2.0 |
 
 ## MIT License

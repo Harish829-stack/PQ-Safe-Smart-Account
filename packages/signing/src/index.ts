@@ -1,6 +1,7 @@
 export * from './abi.ts'
 export * from './constants.ts'
-export * from './errors.ts'
+export { VaultError, type VaultErrorCode } from './errors.ts'
+export * from './history.ts'
 export * from './keys.ts'
 export * from './operation.ts'
 export * from './prepare.ts'

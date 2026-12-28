@@ -7,6 +7,10 @@ broadcast/
 !.env.example
 spike/web/app.js
 *.log
+.next/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
 
 # Working copy of the latest page run; keep named copies instead.
 spike/evidence/phase0.json

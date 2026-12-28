@@ -1,0 +1,660 @@
+:root {
+  --ink: #14201f;
+  --ink-soft: #4a5958;
+  --paper: #ffffff;
+  --tint: #f2f5f5;
+  --line: #cdd6d5;
+  --field-line: #72827f;
+  --accent: #0b4f54;
+  --accent-strong: #07383c;
+  --error: #96201d;
+  --error-tint: #fdf1f0;
+  --warning: #6d4300;
+  --warning-tint: #fdf5e4;
+  --success: #17583a;
+  --success-tint: #eef7f1;
+  --sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem / 1.55 var(--sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset,
+legend,
+table {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.375rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+h1:focus {
+  outline: none;
+}
+
+h2 {
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--accent-strong);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mono,
+code {
+  font-family: var(--mono);
+  font-size: 0.9375em;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--ink-soft);
+}
+
+.lede {
+  color: var(--ink-soft);
+  font-size: 1.125rem;
+  max-width: 38rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Page frame */
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 1;
+  padding: 0.5rem 1rem;
+  background: var(--paper);
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+.testnet-banner {
+  padding: 0.5rem 1.25rem;
+  background: var(--warning-tint);
+  color: var(--warning);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: clamp(2rem, 6vw, 4rem) 1.25rem 5rem;
+}
+
+main,
+.stack,
+.setup,
+.page-head,
+.deposit,
+main section {
+  display: grid;
+  gap: 1.5rem;
+  justify-items: start;
+}
+
+main {
+  gap: 2.5rem;
+}
+
+main > *,
+.stack > *,
+.setup > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.page-head {
+  gap: 1rem;
+}
+
+main section,
+.stack,
+.setup,
+.record,
+.steps,
+.signatures,
+.field,
+fieldset,
+table {
+  width: 100%;
+}
+
+/* Controls */
+
+.button {
+  display: inline-block;
+  min-height: 2.75rem;
+  padding: 0.625rem 1.25rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  font: 500 1rem / 1.4 var(--sans);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button.primary {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.button.primary:hover {
+  background: var(--accent-strong);
+}
+
+.button.secondary {
+  background: var(--paper);
+  color: var(--accent);
+}
+
+.button.secondary:hover {
+  background: var(--tint);
+}
+
+.button:disabled,
+.button[aria-disabled] {
+  border-color: var(--line);
+  background: var(--tint);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.link-button {
+  min-height: 1.5rem;
+  padding: 0.125rem 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 400 0.9375rem / 1.4 var(--sans);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+label,
+legend {
+  font-weight: 500;
+}
+
+input:not([type="checkbox"], [type="radio"]) {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--field-line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem / 1.4 var(--sans);
+}
+
+input.mono {
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+}
+
+input[aria-invalid] {
+  border-color: var(--error);
+}
+
+::placeholder {
+  color: var(--ink-soft);
+}
+
+.field-error {
+  color: var(--error);
+}
+
+fieldset {
+  display: grid;
+  gap: 0.75rem;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.75rem;
+}
+
+.choice {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.625rem;
+  font-weight: 400;
+}
+
+fieldset:has([type="checkbox"]) .choice {
+  flex-wrap: nowrap;
+}
+
+.choice input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  translate: 0 0.1875rem;
+  accent-color: var(--accent);
+}
+
+/* Messages */
+
+.notice {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border: 1px solid;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.notice.error {
+  background: var(--error-tint);
+  color: var(--error);
+}
+
+.notice.warning {
+  background: var(--warning-tint);
+  color: var(--warning);
+}
+
+.notice.success {
+  background: var(--success-tint);
+  color: var(--success);
+}
+
+.notice.info {
+  background: var(--tint);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.notice > a,
+.notice p a {
+  color: inherit;
+}
+
+.empty {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+/* Site header */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 2rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.wordmark {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+
+.site-header nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.site-header nav a {
+  padding: 0.5rem 0;
+  color: var(--ink-soft);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.site-header nav a:hover {
+  color: var(--ink);
+}
+
+.site-header nav a[aria-current] {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+/* Records: what a payment, a key or a vault consists of */
+
+.record > div {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: 0.125rem 1.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.record > div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.record dt {
+  color: var(--ink-soft);
+}
+
+.record .amount {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.value .link-button {
+  margin-left: 0.25rem;
+}
+
+.balance {
+  font-size: clamp(2rem, 1.5rem + 2.4vw, 3rem);
+  font-weight: 400;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.vault-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.vault-head h1 {
+  margin-bottom: 0.5rem;
+  font-size: 1.1875rem;
+  letter-spacing: 0;
+}
+
+.deposit {
+  grid-template-columns: minmax(0, 18rem) auto;
+  align-items: end;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.deposit:has(.field-error) {
+  align-items: center;
+}
+
+.deposit .notice {
+  grid-column: 1 / -1;
+}
+
+/* Setup steps */
+
+.steps,
+.signatures,
+.progress {
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.step:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.step h2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+
+.step-state {
+  font-weight: 400;
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+
+.step[data-state="done"] .step-state {
+  color: var(--success);
+}
+
+.step[data-state="current"] .step-state {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.step[data-state="waiting"] h2 {
+  color: var(--ink-soft);
+}
+
+.step-result > .link-button {
+  margin-left: -0.25rem;
+}
+
+.step-result {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  width: 100%;
+}
+
+/* The two signature lines, as at the foot of a payment order */
+
+.signatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 2.5rem;
+}
+
+.signature {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.signature h2 .muted {
+  font-weight: 400;
+}
+
+.signature-line {
+  width: 100%;
+  margin-top: 1.5rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 2px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.signature-line:has(.mono),
+.signature[aria-current] .signature-line {
+  border-color: var(--accent);
+}
+
+.signature .button {
+  margin-top: 0.5rem;
+}
+
+.hash-check {
+  padding: 0.25rem 0.5rem;
+  background: var(--tint);
+  font-size: 1.125rem;
+}
+
+.progress {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.progress li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-left: 1rem;
+  border-left: 3px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.progress li[data-state="done"] {
+  border-color: var(--success);
+  color: var(--ink);
+}
+
+.progress li[data-state="current"] {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Payments */
+
+table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.625rem 1rem 0.625rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+th {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.number {
+  text-align: right;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+
+.limits ul {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 40rem;
+  padding-left: 1.125rem;
+}
+
+@media (max-width: 40rem) {
+  .record > div,
+  .signatures,
+  .deposit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account {
+    margin-left: 0;
+  }
+
+  /* Each payment becomes a short list, so nothing needs sideways scrolling. */
+  thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  tr {
+    display: grid;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  td,
+  td.number {
+    padding: 0.125rem 0;
+    border: 0;
+    text-align: left;
+  }
+
+  td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--ink-soft);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  .link-button {
+    transition: background-color 120ms;
+  }
+}

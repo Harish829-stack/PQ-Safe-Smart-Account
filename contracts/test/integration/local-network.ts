@@ -114,6 +114,11 @@ export async function startLocalNetwork() {
       `${altoPort}`,
       '--min-executor-balance',
       '0',
+      // Fixed fees. Otherwise they jump when local blocks replace those of Sepolia in the fee history.
+      '--floor-max-fee-per-gas',
+      '3',
+      '--floor-max-priority-fee-per-gas',
+      '2',
       '--log-level',
       'info',
     ])

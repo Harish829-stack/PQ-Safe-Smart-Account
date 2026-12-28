@@ -6,7 +6,6 @@ import {
   expandKey,
   hashOperation,
   type PreparedOperation,
-  type SigningStep,
   signOperation,
   snapHashPrefix,
   type Vault,
@@ -21,14 +20,12 @@ const { operation, hash } = vectors.valid[1]
 const prepared: PreparedOperation = { operation, hash, maxFee: 0n }
 let provider: MockMetaMask
 let vault: Vault
-let steps: SigningStep[]
 
 beforeEach(async () => {
   provider = new MockMetaMask(owner)
   const { publicKey } = await createSnapKey(provider, 'test vault')
   vault = { address: vectors.vault, owner: owner.address, key: expandKey(publicKey) }
   provider.calls.length = 0
-  steps = []
 })
 
 const sign = (hashOnChain = hash, operationToSign = prepared) =>
@@ -37,12 +34,16 @@ const sign = (hashOnChain = hash, operationToSign = prepared) =>
     provider,
     vault,
     prepared: operationToSign,
-    onStep: (step) => steps.push(step),
   })
 
-async function expectRefusal(signing: Promise<unknown>, code: VaultErrorCode, atStep?: SigningStep) {
+const METAMASK = 'eth_signTypedData_v4'
+const SNAP = 'qs_signHybrid'
+/** The signature requests that the user saw. */
+const prompts = () => provider.calls.filter((method) => method === METAMASK || method === SNAP)
+
+async function expectRefusal(signing: Promise<unknown>, code: VaultErrorCode, after: string[] = []) {
   await expect(signing).rejects.toMatchObject({ name: 'VaultError', code })
-  expect(steps.at(-1)).toBe(atStep)
+  expect(prompts()).toEqual(after)
 }
 
 describe('signing', () => {
@@ -50,12 +51,14 @@ describe('signing', () => {
     const signed = await sign()
     expect(signed).toMatchObject({ operation, hash })
     await assertSignature(hash, signed.signature, { owner: owner.address, publicKey: vault.key.raw })
-    expect(steps).toEqual(['ecdsa', 'mldsa'])
     expect(provider.calls).toEqual([
       'eth_chainId',
       'eth_accounts',
       'wallet_getSnaps',
       'eth_signTypedData_v4',
+      'eth_chainId',
+      'eth_accounts',
+      'wallet_getSnaps',
       'wallet_invokeSnap',
       'qs_listKeys',
       'wallet_invokeSnap',
@@ -70,13 +73,12 @@ describe('signing', () => {
 
   test('stops when the user refuses in MetaMask', async () => {
     provider.refuse.add('eth_signTypedData_v4')
-    await expectRefusal(sign(), 'USER_REJECTED', 'ecdsa')
-    expect(provider.calls).not.toContain('qs_signHybrid')
+    await expectRefusal(sign(), 'USER_REJECTED', [METAMASK])
   })
 
   test('stops when the user refuses in the Snap', async () => {
     provider.refuse.add('qs_signHybrid')
-    await expectRefusal(sign(), 'USER_REJECTED', 'mldsa')
+    await expectRefusal(sign(), 'USER_REJECTED', [METAMASK, SNAP])
   })
 
   test('stops on another network', async () => {
@@ -97,10 +99,19 @@ describe('signing', () => {
     ).rejects.toMatchObject({ code: 'SNAP_MISSING' })
   })
 
+  test('stops between the approvals when MetaMask changes to another network', async () => {
+    const real = provider.request.bind(provider)
+    provider.request = async (request) => {
+      const answer = await real(request)
+      if (request.method === METAMASK) provider.chainId = 1
+      return answer
+    }
+    await expectRefusal(sign(), 'WRONG_NETWORK', [METAMASK])
+  })
+
   test("stops when the Snap does not have the vault's key", async () => {
     vault = { ...vault, key: vectors.key }
-    await expectRefusal(sign(), 'SNAP_KEY_MISSING', 'mldsa')
-    expect(provider.calls).not.toContain('qs_signHybrid')
+    await expectRefusal(sign(), 'SNAP_KEY_MISSING', [METAMASK])
   })
 
   test('uses the right key when the Snap has several', async () => {
@@ -115,8 +126,7 @@ describe('signing', () => {
       if (request.method === 'eth_signTypedData_v4') provider.account = stranger
       return real(request)
     }
-    await expectRefusal(sign(), 'ECDSA_INVALID', 'ecdsa')
-    expect(provider.calls).not.toContain('qs_signHybrid')
+    await expectRefusal(sign(), 'ECDSA_INVALID', [METAMASK])
   })
 
   test('refuses a wrong ML-DSA signature from the Snap', async () => {
@@ -127,7 +137,7 @@ describe('signing', () => {
       const { signature, version } = answer as { signature: `0x${string}`; version: number }
       return { signature: flipBit(signature, 2000), version }
     }
-    await expectRefusal(sign(), 'MLDSA_INVALID', 'mldsa')
+    await expectRefusal(sign(), 'MLDSA_INVALID', [METAMASK, SNAP])
   })
 
   test('stops before both signatures when the EntryPoint computes another hash', async () => {

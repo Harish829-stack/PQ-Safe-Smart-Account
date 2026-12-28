@@ -1,4 +1,4 @@
-import { type Address, type Hash, type Hex, isAddress, isAddressEqual, isHex } from 'viem'
+import { type Address, type Hash, type Hex, isAddress, isAddressEqual, isHex, numberToHex } from 'viem'
 import { CHAIN_ID, SNAP_ID, SNAP_VERSION } from './constants.ts'
 import { VaultError } from './errors.ts'
 import { type Operation, operationTypedData } from './operation.ts'
@@ -51,6 +51,17 @@ export async function assertWallet(provider: WalletProvider, owner: Address): Pr
   if (Number(chainId) !== CHAIN_ID) throw new VaultError('WRONG_NETWORK', 'MetaMask is not on Sepolia.')
   if (!accounts.some((a) => typeof a === 'string' && isAddress(a) && isAddressEqual(a, owner)))
     throw new VaultError('WRONG_ACCOUNT', `MetaMask is not connected with the owner of the vault, ${owner}.`)
+}
+
+/** Asks MetaMask to send an ordinary transaction, such as creating a vault or a deposit. MetaMask sets its gas. */
+export async function sendTransaction(
+  provider: WalletProvider,
+  from: Address,
+  { to, data, value }: { to: Address; data?: Hex; value?: bigint },
+): Promise<Hash> {
+  await assertWallet(provider, from)
+  const transaction = { from, to, ...(data && { data }), ...(value !== undefined && { value: numberToHex(value) }) }
+  return (await request(provider, 'eth_sendTransaction', [transaction])) as Hash
 }
 
 /** Refuses to go on unless exactly the pinned version of the Snap is installed and connected. */

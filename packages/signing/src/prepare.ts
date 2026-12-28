@@ -53,6 +53,9 @@ export async function getFees(bundler: BundlerClient): Promise<Fees> {
   }
 }
 
+/** Room for the base fee to rise while the user signs. This only raises the limit, not what the vault pays. */
+const withHeadroom = (fees: Fees): Fees => ({ ...fees, maxFeePerGas: withMargin(fees.maxFeePerGas) })
+
 export const maxFee = (o: Operation): bigint =>
   (o.callGasLimit + o.verificationGasLimit + o.preVerificationGas) * o.maxFeePerGas
 
@@ -75,7 +78,7 @@ export async function prepareOperation({
   const [nonce, funds, { maxFeePerGas, maxPriorityFeePerGas }] = await Promise.all([
     getNonce(client, vault.address),
     getFunds(client, vault.address),
-    fees ?? getFees(bundler),
+    fees ?? getFees(bundler).then(withHeadroom),
   ])
   if (funds.balance < value) throw new VaultError('INSUFFICIENT_FUNDS', 'The vault does not have that much ETH.')
 
@@ -102,10 +105,26 @@ export async function prepareOperation({
 
   const fee = maxFee(operation)
   const feeFromBalance = max(fee - funds.deposit, 0n)
-  if (funds.balance < value + feeFromBalance)
-    throw new VaultError('INSUFFICIENT_FUNDS', 'The vault cannot pay for this and the maximum fee.')
+  if (funds.balance < value + feeFromBalance) throw cannotPayFee()
   return { operation, hash: await checkHash(client, operation), maxFee: fee }
 }
+
+/** Whether a prepared operation can still go through. If not, prepare it again and show the user the new one. */
+export async function isCurrent({
+  client,
+  bundler,
+  prepared: { operation },
+}: {
+  client: PublicClient
+  bundler: BundlerClient
+  prepared: PreparedOperation
+}): Promise<boolean> {
+  const [nonce, fees] = await Promise.all([getNonce(client, operation.sender), getFees(bundler)])
+  return nonce === operation.nonce && fees.maxFeePerGas <= operation.maxFeePerGas
+}
+
+const cannotPayFee = (cause?: unknown) =>
+  new VaultError('INSUFFICIENT_FUNDS', 'The vault cannot pay for this and the network fee.', cause)
 
 async function estimateWithBundler(bundler: BundlerClient, operation: Operation, signature: Hex) {
   try {
@@ -116,7 +135,10 @@ async function estimateWithBundler(bundler: BundlerClient, operation: Operation,
       signature,
       entryPointAddress: ENTRY_POINT,
     } as unknown as Parameters<typeof bundler.estimateUserOperationGas>[0])
-  } catch (error) {
-    throw bundlerError(error)
+  } catch (cause) {
+    const error = bundlerError(cause)
+    // The call has just worked on its own. The bundler takes the fee from the vault first, and then it fails.
+    if (error instanceof VaultError && /reverted during simulation/i.test(error.message)) throw cannotPayFee(cause)
+    throw error
   }
 }

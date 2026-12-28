@@ -6,6 +6,7 @@ import {
   decodeSignature,
   type Fees,
   hashOperation,
+  isCurrent,
   MIN_VERIFICATION_GAS,
   prepareOperation,
   type Vault,
@@ -86,8 +87,23 @@ describe('preparing', () => {
     expect(expandedKey).toBe(vault.key.expanded)
   })
 
-  test('takes the fees from the bundler unless they are given', async () => {
-    expect((await prepare({})).operation).toMatchObject({ maxFeePerGas: 20n, maxPriorityFeePerGas: 2n })
+  test('takes the fees from the bundler, with 20% room for the base fee to rise, unless they are given', async () => {
+    expect((await prepare({})).operation).toMatchObject({ maxFeePerGas: 24n, maxPriorityFeePerGas: 2n })
+  })
+
+  test.each([
+    ['is still good with the same nonce and fees inside its limit', 5n, 24n, true],
+    ['has to be prepared again when the fees rise above its limit', 5n, 25n, false],
+    ['has to be prepared again when the vault has used the nonce', 6n, 20n, false],
+  ])('%s', async (_, getNonce, fee, expected) => {
+    const prepared = await prepare({})
+    const { client } = mockNode({ getNonce })
+    const { bundler } = mockBundler({
+      pimlico_getUserOperationGasPrice: () => ({
+        standard: { maxFeePerGas: toHex(fee), maxPriorityFeePerGas: '0x2' },
+      }),
+    })
+    expect(await isCurrent({ client, bundler, prepared })).toBe(expected)
   })
 
   test.each([

@@ -37,3 +37,11 @@ export class VaultError extends Error {
     this.code = code
   }
 }
+
+/**
+ * Finds an error of viem by its name, in an error and its causes. Not with `instanceof`: the app can have its own copy
+ * of viem, and its errors come from the clients that the app made.
+ */
+export function findError<T extends Error>(error: unknown, name: T['name']): T | undefined {
+  for (let e = error; e instanceof Error; e = e.cause) if (e.name === name) return e as T
+}

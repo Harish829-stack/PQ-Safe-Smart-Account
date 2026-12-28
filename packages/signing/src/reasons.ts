@@ -1,5 +1,5 @@
-import { BaseError, RpcRequestError } from 'viem'
-import { VaultError, type VaultErrorCode } from './errors.ts'
+import type { BaseError, RpcRequestError } from 'viem'
+import { findError, VaultError, type VaultErrorCode } from './errors.ts'
 
 /** Reasons from the EntryPoint and the bundler that have an obvious next step. */
 const KNOWN: readonly [text: string, code: VaultErrorCode, message: string][] = [
@@ -18,12 +18,9 @@ export function reasonError(reason: string, fallback: VaultErrorCode, cause: unk
 
 /** Tells a bundler that said no from one that did not answer, which may still have accepted the operation. */
 export function bundlerError(error: unknown): unknown {
-  if (!(error instanceof BaseError)) return error
-  const refusal = error.walk((e) => e instanceof RpcRequestError) as RpcRequestError | null
+  const refusal = findError<RpcRequestError>(error, 'RpcRequestError')
   if (refusal) return reasonError(`The bundler refused: ${refusal.details}`, 'BUNDLER_REJECTED', error)
-  return new VaultError(
-    'BUNDLER_UNREACHABLE',
-    `The bundler did not answer: ${error.details || error.shortMessage}`,
-    error,
-  )
+  if (!(error instanceof Error && 'shortMessage' in error)) return error // not from the request
+  const { details, shortMessage } = error as BaseError
+  return new VaultError('BUNDLER_UNREACHABLE', `The bundler did not answer: ${details || shortMessage}`, error)
 }

@@ -1,8 +1,8 @@
 import { type Hash, isAddressEqual, type PublicClient, parseEventLogs } from 'viem'
-import { type BundlerClient, entryPoint09Abi, WaitForUserOperationReceiptTimeoutError } from 'viem/account-abstraction'
+import { type BundlerClient, entryPoint09Abi } from 'viem/account-abstraction'
 import { vaultAbi } from './abi.ts'
 import { ENTRY_POINT } from './constants.ts'
-import { VaultError } from './errors.ts'
+import { findError, VaultError } from './errors.ts'
 import { hashOperation, type SignedOperation, toUserOperation } from './operation.ts'
 import { bundlerError } from './reasons.ts'
 import { assertSignature } from './signature.ts'
@@ -82,7 +82,7 @@ export async function waitForOperation({
     const { receipt } = await bundler.waitForUserOperationReceipt({ hash, timeout })
     transactionHash = receipt.transactionHash
   } catch (error) {
-    if (error instanceof WaitForUserOperationReceiptTimeoutError)
+    if (findError(error, 'WaitForUserOperationReceiptTimeoutError'))
       throw new VaultError('INCLUSION_TIMEOUT', 'The operation is not in a block yet. It can still be executed.', error)
     throw bundlerError(error)
   }

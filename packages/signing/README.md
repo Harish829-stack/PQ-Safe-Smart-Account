@@ -9,8 +9,8 @@ MetaMask and ML-DSA-65 from the QuantumShield Snap. The library has no user inte
 
 ```ts
 import {
-  createSnapKey, createVaultTransaction, openVault, prepareOperation, signOperation, snapHashPrefix, submitOperation,
-  waitForOperation,
+  approveWithMetaMask, approveWithSnap, createSnapKey, createVaultTransaction, isCurrent, openVault, prepareOperation,
+  snapHashPrefix, submitOperation, waitForOperation,
 } from '@pq-vault/signing'
 
 // `client` is a viem public client for Sepolia, `bundler` a viem bundler client, `provider` is MetaMask.
@@ -21,7 +21,9 @@ const vault = await openVault(client, deployment, keys) // block deposits until 
 
 const prepared = await prepareOperation({ client, bundler, vault, calls: [{ to, value }] })
 // Show the operation, prepared.maxFee and snapHashPrefix(prepared.hash) to the user here.
-const signed = await signOperation({ client, provider, vault, prepared, onStep })
+if (!(await isCurrent({ client, bundler, prepared }))) throw new Error('prepare it again')
+const ecdsa = await approveWithMetaMask({ client, provider, vault, prepared }) // approval 1 of 2
+const signed = await approveWithSnap({ provider, vault, prepared, ecdsa }) // approval 2 of 2
 const hash = await submitOperation({ client, bundler, vault, signed })
 const result = await waitForOperation({ client, bundler, vault, hash })
 ```
@@ -44,6 +46,8 @@ Every refusal is a `VaultError` with a `code` from [`src/errors.ts`](src/errors.
 - `verificationGasLimit` is never below 1,700,000. Twelve vaults with random keys needed 1.13 to 1.14 million.
 - `callGasLimit` is the higher of the bundler's and the node's estimate, plus 20%. Alto 0.0.21 leaves out the cost of
   creating the recipient's account.
+- `maxFeePerGas` is 20% above the bundler's price, so that the base fee can rise while the user signs. It is a limit: the
+  vault still pays the real price.
 - `preVerificationGas` gets no margin, because the vault pays all of it.
 
 ## Tests

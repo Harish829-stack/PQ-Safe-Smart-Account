@@ -1,7 +1,7 @@
-import { type Address, BaseError, ContractFunctionRevertedError, type Hex, type PublicClient } from 'viem'
+import type { Address, ContractFunctionRevertedError, Hex, PublicClient } from 'viem'
 import { entryPoint09Abi } from 'viem/account-abstraction'
 import { ENTRY_POINT } from './constants.ts'
-import { VaultError } from './errors.ts'
+import { findError, VaultError } from './errors.ts'
 import { packOperation, type SignedOperation } from './operation.ts'
 import { reasonError } from './reasons.ts'
 
@@ -25,9 +25,7 @@ export async function simulateOperation(
       account: SIMULATION_SENDER,
     })
   } catch (error) {
-    const revert =
-      error instanceof BaseError ? error.walk((e) => e instanceof ContractFunctionRevertedError) : undefined
-    const data = revert instanceof ContractFunctionRevertedError ? revert.data : undefined
+    const data = findError<ContractFunctionRevertedError>(error, 'ContractFunctionRevertedError')?.data
     if (!data) throw error // the node failed, not the operation
     const reason = `${data.errorName}: ${(data.args ?? []).map(String).join(', ')}`
     throw reasonError(reason, 'SIMULATION_FAILED', error)
@@ -44,7 +42,7 @@ export async function estimateCallGas(client: PublicClient, vault: Address, call
   try {
     return await client.estimateGas({ account: ENTRY_POINT, to: vault, data: callData })
   } catch (error) {
-    if (error instanceof BaseError && error.walk((e) => (e as Error).name === 'ExecutionRevertedError'))
+    if (findError(error, 'ExecutionRevertedError'))
       throw new VaultError('CALL_REVERTS', 'This call would fail, so nothing was signed.', error)
     throw error
   }
