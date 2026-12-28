@@ -1,0 +1,12 @@
+{
+  "name": "@pq-vault/contracts",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@noble/hashes": "2.5.1",
+    "@noble/post-quantum": "0.8.1",
+    "@pimlico/alto": "0.0.21",
+    "@quantumshield-js/snap": "0.1.5",
+    "viem": "2.58.15"
+  }
+}

@@ -2,6 +2,7 @@ node_modules/
 vendor/
 out/
 cache/
+broadcast/
 .env*
 !.env.example
 spike/web/app.js

@@ -1,0 +1,36 @@
+{
+  "chainId": 11155111,
+  "entryPoint": {
+    "address": "0x433709009B8330FDa32311DF1C2AFA402eD8D009",
+    "version": "0.9.0",
+    "codeHash": "0x280d5c7c0de94b512401eb9c4b0ef0436275ff03627aad0ce1f93ab1627187a0"
+  },
+  "keccakHelper": {
+    "address": "0x305407fA59519Eb3fF6C4D9800A5b09645F1cD72",
+    "tx": "0x93961a2f253f6db835e47be415c9933ef33bf22ff7b58306128f40c636aa181d",
+    "block": 12428309,
+    "gasUsed": 33632238,
+    "codeHash": "0x4afb4435879cdf8e50474c7aab2bc3a679caed432550ad6dba64f509309a817b",
+    "source": {
+      "repository": "https://github.com/ZKNoxHQ/ETHDILITHIUM",
+      "commit": "72ab7438351e4157c0037ba7a983f102540c13c0",
+      "path": "test/f1600_170.hex",
+      "kind": "runtime bytecode"
+    }
+  },
+  "mldsa65Verifier": {
+    "address": "0xC0172AdfDdE513115804a6a59dA0C133DD90FeC3",
+    "tx": "0x1adc55b0afcf893e99aab6a4970dacf0fc41cac406cc41899426859b1b7e0703",
+    "block": 12428310,
+    "gasUsed": 36190778,
+    "codeHash": "0x57a2363b92ece18a66366a23d0ae0e4f2acce85cd2d9492ea89f2cef15517366",
+    "constructorArgs": ["0x305407fA59519Eb3fF6C4D9800A5b09645F1cD72"],
+    "source": {
+      "repository": "https://github.com/ZKNoxHQ/ETHDILITHIUM",
+      "commit": "72ab7438351e4157c0037ba7a983f102540c13c0",
+      "path": "src/dilithium65/ZKNOX_dilithium65.sol:ZKNOX_dilithium65"
+    },
+    "compiler": { "solc": "0.8.30", "viaIR": true, "optimizerRuns": 1000000, "evmVersion": "cancun" }
+  },
+  "factory": null
+}

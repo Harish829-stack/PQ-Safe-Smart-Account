@@ -1,0 +1,18 @@
+{
+  "name": "pq-vault",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "build": "bash scripts/build.sh",
+    "fmt": "forge fmt --check contracts",
+    "lint": "forge lint",
+    "test:contracts": "forge test --no-match-path 'contracts/test/fork/*' && forge test --no-match-path 'contracts/test/fork/*' --hardfork amsterdam",
+    "test:fork": "forge test --match-path 'contracts/test/fork/*' --hardfork osaka && forge test --match-path 'contracts/test/fork/*' --hardfork amsterdam",
+    "test:bundler": "node contracts/test/integration/alto.mjs"
+  }
+}
