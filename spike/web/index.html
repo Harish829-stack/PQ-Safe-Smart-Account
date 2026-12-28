@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phase 0 feasibility check</title><link rel="stylesheet" href="/style.css"></head><body>
+<h1>Phase 0 feasibility check</h1>
+<p class="note"><strong>Sepolia testnet, experimental.</strong> The ML-DSA verifier is unaudited. Use test funds only.</p>
+<p id="deployment">Loading deployment…</p>
+<ol>
+<li><button data-step="connect">Connect MetaMask and switch to Sepolia</button><output id="connect"></output></li>
+<li><button data-step="snap">Install QuantumShield Snap 0.1.5</button><output id="snap"></output></li>
+<li><button data-step="key">Create or load the ML-DSA-65 key</button><output id="key"></output></li>
+<li><label><input type="checkbox" id="ack"> I understand that losing either key locks the vault, that the MetaMask recovery phrase does not restore the Snap key, and that keys cannot be rotated.</label>
+<button data-step="create">Create the vault</button><output id="create"></output></li>
+<li><button data-step="deposit">Deposit 0.005 Sepolia ETH</button><output id="deposit"></output></li>
+<li><label>Recipient (empty sends 0.0001 ETH back to your account) <input type="text" id="recipient" spellcheck="false" autocomplete="off"></label>
+<button data-step="prepare">Prepare the transfer</button><output id="prepare"></output></li>
+<li><button data-step="sign" disabled>Sign twice (1 of 2 MetaMask, 2 of 2 Snap)</button><output id="sign"></output></li>
+<li><button data-step="submit" disabled>Submit to Pimlico</button><output id="submit"></output></li>
+</ol>
+<p>Every result is also saved to <code>spike/evidence/phase0.json</code>.</p>
+<script type="module" src="/app.js"></script></body></html>

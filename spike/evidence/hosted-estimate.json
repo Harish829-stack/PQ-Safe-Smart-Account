@@ -1,0 +1,18 @@
+{
+  "ranAt": "2026-12-28T06:28:41.123Z",
+  "bundler": "https://public.pimlico.io/v2/11155111/rpc",
+  "sepolia": {
+    "block": 12428221,
+    "gasLimit": 200000000,
+    "baseFeeWei": 80239
+  },
+  "supportsEntryPointV09": true,
+  "signatureBytes": 41728,
+  "hostedEstimate": {
+    "preVerificationGas": 2975018,
+    "verificationGasLimit": 1663393,
+    "callGasLimit": 219370,
+    "paymasterVerificationGasLimit": 0,
+    "paymasterPostOpGasLimit": 0
+  }
+}

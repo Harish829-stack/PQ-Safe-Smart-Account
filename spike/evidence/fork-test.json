@@ -1,0 +1,62 @@
+{
+  "ranAt": "2026-12-28T06:31:23.951Z",
+  "environment": "local Anvil fork of Sepolia, hardfork amsterdam",
+  "gas": {
+    "keccakHelper": 33632238,
+    "mldsa65Verifier": 36190790,
+    "factory": 8108562,
+    "createVault": 5266489,
+    "deposit": 21059,
+    "transferWholeTransaction": 2730904
+  },
+  "checks": {
+    "expanded key passes the verifier's own setKey validation": {
+      "pass": true,
+      "detail": "38112 bytes"
+    },
+    "vault is at the predicted address and commits to the key": {
+      "pass": true
+    },
+    "local typed-data hash equals EntryPoint.getUserOpHash": {
+      "pass": true,
+      "detail": "0x1ba24722836314e5c64b2b8b5cb24528cd797cb7c9e608d656cd9909beec4c6d"
+    },
+    "ECDSA signer recovered from the typed data is the owner": {
+      "pass": true
+    },
+    "Snap signature verifies in noble": {
+      "pass": true
+    },
+    "rejected: valid ECDSA, tampered ML-DSA": {
+      "pass": true,
+      "detail": "AA24 signature error"
+    },
+    "rejected: valid ML-DSA, wrong ECDSA signer": {
+      "pass": true,
+      "detail": "AA24 signature error"
+    },
+    "rejected: different PQ key": {
+      "pass": true,
+      "detail": "AA24 signature error"
+    },
+    "rejected: all-zero PQ key": {
+      "pass": true,
+      "detail": "AA24 signature error"
+    },
+    "rejected: amount changed after signing": {
+      "pass": true,
+      "detail": "AA24 signature error"
+    },
+    "exactly one HybridSignatureVerified event with matching hashes": {
+      "pass": true
+    },
+    "recipient received the exact amount": {
+      "pass": true
+    },
+    "rejected: replay": {
+      "pass": true,
+      "detail": "AA25 invalid account nonce"
+    }
+  },
+  "dialogsShown": 3
+}

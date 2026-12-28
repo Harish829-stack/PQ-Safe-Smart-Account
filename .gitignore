@@ -1,0 +1,8 @@
+node_modules/
+vendor/
+out/
+cache/
+.env*
+!.env.example
+spike/web/app.js
+*.log
