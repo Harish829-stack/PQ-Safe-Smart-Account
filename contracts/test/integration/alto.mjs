@@ -2,7 +2,7 @@
 // Anvil fork of Sepolia with amsterdam rules. Nothing is sent to Sepolia.
 // REAL: the live EntryPoint, helper and verifier code, Alto, the Snap's cryptography, all gas figures (local).
 // MOCKED: the MetaMask account (a key made for this run) and the Snap's dialogs and storage.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
 import {
   concatHex,
@@ -275,9 +275,8 @@ try {
   check('the recipient received the exact amount', (await client.getBalance({ address: recipient })) === amount)
   await refused('refused: replay', signed, 'nonce')
 
-  // Only a complete run is kept as evidence.
-  if (!process.exitCode) {
-    mkdirSync(new URL('docs/evidence/', root), { recursive: true })
+  // With --record, a complete run replaces the one that is kept as evidence.
+  if (!process.exitCode && process.argv.includes('--record')) {
     writeFileSync(new URL('docs/evidence/phase1-bundler.json', root), `${JSON.stringify(results, null, 2)}\n`)
   }
   console.table(results.gas)
