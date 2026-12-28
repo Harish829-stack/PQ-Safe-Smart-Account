@@ -1,6 +1,8 @@
 packages:
   - contracts
+  - packages/*
 # No dependency needs an install script. Alto falls back to plain JavaScript without them.
 ignoredBuiltDependencies:
+  - esbuild
   - msgpackr-extract
   - protobufjs

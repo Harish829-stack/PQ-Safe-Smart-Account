@@ -1,0 +1,29 @@
+import { BaseError, RpcRequestError } from 'viem'
+import { VaultError, type VaultErrorCode } from './errors.ts'
+
+/** Reasons from the EntryPoint and the bundler that have an obvious next step. */
+const KNOWN: readonly [text: string, code: VaultErrorCode, message: string][] = [
+  ['AA21', 'INSUFFICIENT_FUNDS', 'The vault cannot pay the maximum fee.'],
+  ['AA24', 'SIMULATION_FAILED', 'The vault refused the signatures.'],
+  ['AA25', 'STALE_NONCE', 'The vault has executed another operation since. Prepare and sign this one again.'],
+  // Alto's words for both maxFeePerGas and maxPriorityFeePerGas.
+  ['FeePerGas must be at least', 'FEES_TOO_LOW', 'Network fees went up. Prepare and sign this operation again.'],
+]
+
+/** Turns a reason such as "AA25 invalid account nonce" into an error with a code. */
+export function reasonError(reason: string, fallback: VaultErrorCode, cause: unknown): VaultError {
+  const known = KNOWN.find(([text]) => reason.includes(text))
+  return known ? new VaultError(known[1], known[2], cause) : new VaultError(fallback, reason, cause)
+}
+
+/** Tells a bundler that said no from one that did not answer, which may still have accepted the operation. */
+export function bundlerError(error: unknown): unknown {
+  if (!(error instanceof BaseError)) return error
+  const refusal = error.walk((e) => e instanceof RpcRequestError) as RpcRequestError | null
+  if (refusal) return reasonError(`The bundler refused: ${refusal.details}`, 'BUNDLER_REJECTED', error)
+  return new VaultError(
+    'BUNDLER_UNREACHABLE',
+    `The bundler did not answer: ${error.details || error.shortMessage}`,
+    error,
+  )
+}

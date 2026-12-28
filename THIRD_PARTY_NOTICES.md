@@ -16,16 +16,26 @@ The account-abstraction repository as a whole is under GPL-3.0. Every file that 
 an `SPDX-License-Identifier: MIT` header. Its `EntryPoint.sol` is GPL-3.0. Only our tests compile it, and the vault
 talks to the official deployment.
 
+## Code in the signing library
+
+`packages/signing` runs in the browser with these packages and with ZKNox's key script from the table above.
+
+| Project | Version | Licence |
+|---|---|---|
+| [paulmillr/noble-post-quantum](https://github.com/paulmillr/noble-post-quantum) | 0.8.1, and 0.5.4 inside ZKNox's key script | MIT |
+| [wevm/viem](https://github.com/wevm/viem) | 2.58.15 | MIT |
+
 ## Used for tests and development only
 
 | Project | Version | Licence |
 |---|---|---|
 | [foundry-rs/forge-std](https://github.com/foundry-rs/forge-std) | v1.18.0 | MIT or Apache-2.0 |
-| [paulmillr/noble-post-quantum](https://github.com/paulmillr/noble-post-quantum) | 0.8.1 | MIT |
 | [paulmillr/noble-hashes](https://github.com/paulmillr/noble-hashes) | 2.5.1 | MIT |
-| [wevm/viem](https://github.com/wevm/viem) | 2.58.15 | MIT |
 | [@quantumshield-js/snap](https://www.npmjs.com/package/@quantumshield-js/snap) | 0.1.5 | MIT |
 | [pimlicolabs/alto](https://github.com/pimlicolabs/alto) | 0.0.21 | GPL-3.0-or-later, run as a separate program |
+| [microsoft/TypeScript](https://github.com/microsoft/TypeScript) | 7.1.2 | Apache-2.0 |
+| [vitest-dev/vitest](https://github.com/vitest-dev/vitest) | 5.1.2 | MIT |
+| [biomejs/biome](https://github.com/biomejs/biome) | 2.6.12 | MIT or Apache-2.0 |
 
 ## MIT License
 

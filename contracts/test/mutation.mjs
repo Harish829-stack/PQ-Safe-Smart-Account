@@ -6,7 +6,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 const root = new URL('../../', import.meta.url)
 const VAULT = 'contracts/src/PQVault.sol'
 const FACTORY = 'contracts/src/PQVaultFactory.sol'
-if (execSync('git status --porcelain contracts/src', { cwd: root }).length) throw new Error('commit or stash contracts/src first')
+if (execSync('git status --porcelain contracts/src', { cwd: root }).length)
+  throw new Error('commit or stash contracts/src first')
 
 const mutants = [
   ['the key commitment is not checked', VAULT, '|| keccak256(expandedPqKey) != pqKeyId', ''],
@@ -14,18 +15,43 @@ const mutants = [
   ['the ECDSA result is ignored', VAULT, '!(ecdsaValid && mldsaValid)', '!mldsaValid'],
   ['the ML-DSA result is ignored', VAULT, '!(ecdsaValid && mldsaValid)', '!ecdsaValid'],
   ['the recovered signer is not compared with the owner', VAULT, '&& signer == ecdsaOwner', ''],
-  ['returns before the ML-DSA check when ECDSA fails', VAULT, '        // Runs even when ECDSA failed.', '        if (!ecdsaValid) return SIG_VALIDATION_FAILED;\n        // Runs even when ECDSA failed.'],
+  [
+    'returns before the ML-DSA check when ECDSA fails',
+    VAULT,
+    '        // Runs even when ECDSA failed.',
+    '        if (!ecdsaValid) return SIG_VALIDATION_FAILED;\n        // Runs even when ECDSA failed.',
+  ],
   ['the ECDSA length is not checked', VAULT, 'ecdsaSignature.length != ECDSA_SIGNATURE_BYTES || ', ''],
   ['the ML-DSA length is not checked', VAULT, 'mldsaSignature.length != MLDSA65_SIGNATURE_BYTES\n', 'false\n'],
   ['any non-zero answer of the verifier is accepted', VAULT, '== ISigVerifier.verify.selector', '!= bytes4(0)'],
-  ['the event is emitted and accepted without the checks', VAULT, 'if (!(ecdsaValid && mldsaValid)) return SIG_VALIDATION_FAILED;', ''],
+  [
+    'the event is emitted and accepted without the checks',
+    VAULT,
+    'if (!(ecdsaValid && mldsaValid)) return SIG_VALIDATION_FAILED;',
+    '',
+  ],
   ['a zero owner is accepted', VAULT, 'if (ecdsaOwner_ == address(0)) revert ZeroOwner();', ''],
   ['a zero key id is accepted', VAULT, 'if (pqKeyId_ == bytes32(0)) revert ZeroPqKeyId();', ''],
   ['success is returned as failure', VAULT, 'return SIG_VALIDATION_SUCCESS;', 'return SIG_VALIDATION_FAILED;'],
-  ['anyone can call execute', VAULT, '    /// @inheritdoc BaseAccount\n    function entryPoint', '    function _requireForExecute() internal view override {}\n\n    /// @inheritdoc BaseAccount\n    function entryPoint'],
+  [
+    'anyone can call execute',
+    VAULT,
+    '    /// @inheritdoc BaseAccount\n    function entryPoint',
+    '    function _requireForExecute() internal view override {}\n\n    /// @inheritdoc BaseAccount\n    function entryPoint',
+  ],
   ['the raw key does not change the address', FACTORY, 'keccak256(mldsaPublicKey)', 'bytes32(0)'],
-  ['the raw key length is not checked', FACTORY, 'if (mldsaPublicKey.length != MLDSA65_PUBLIC_KEY_BYTES)', 'if (false)'],
-  ['the event is repeated for an existing vault', FACTORY, 'if (vault.code.length != 0) return vault;', 'if (vault.code.length != 0) {\n            emit VaultCreated(vault, ecdsaOwner, pqKeyId, mldsaPublicKey);\n            return vault;\n        }'],
+  [
+    'the raw key length is not checked',
+    FACTORY,
+    'if (mldsaPublicKey.length != MLDSA65_PUBLIC_KEY_BYTES)',
+    'if (false)',
+  ],
+  [
+    'the event is repeated for an existing vault',
+    FACTORY,
+    'if (vault.code.length != 0) return vault;',
+    'if (vault.code.length != 0) {\n            emit VaultCreated(vault, ecdsaOwner, pqKeyId, mldsaPublicKey);\n            return vault;\n        }',
+  ],
 ]
 
 let survived = 0
@@ -36,7 +62,11 @@ for (const [name, file, from, to] of mutants) {
   let output
   try {
     writeFileSync(url, original.replaceAll(from, to))
-    const run = spawnSync('forge', ['test', '--no-match-path', 'contracts/test/fork/*', '--no-match-contract', 'Invariant|Gas', '--fuzz-runs', '32'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
+    const run = spawnSync(
+      'forge',
+      ['test', '--no-match-path', 'contracts/test/fork/*', '--no-match-contract', 'Invariant|Gas', '--fuzz-runs', '32'],
+      { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 },
+    )
     output = run.stdout + run.stderr
   } finally {
     writeFileSync(url, original)

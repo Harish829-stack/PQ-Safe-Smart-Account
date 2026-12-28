@@ -22,6 +22,7 @@ fs_permissions = [
   { access = "read", path = "vendor/ETHDILITHIUM/out/ZKNOX_dilithium65.sol/ZKNOX_dilithium65.json" },
   { access = "read", path = "vendor/ETHDILITHIUM/test/f1600_170.hex" },
   { access = "read", path = "deployments" },
+  { access = "read", path = "test-vectors" },
 ]
 remappings = [
   "account-abstraction/=vendor/account-abstraction/",

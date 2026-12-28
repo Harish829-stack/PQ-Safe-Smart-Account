@@ -21,7 +21,7 @@ abstract contract PQVaultTest is Test {
 
     uint256 internal constant OWNER_KEY = uint256(keccak256("pq-vault test: ECDSA owner"));
     bytes32 internal constant MLDSA_SEED = keccak256("pq-vault test: ML-DSA owner");
-    string private constant VERIFIER_ARTIFACT = "vendor/ETHDILITHIUM/out/ZKNOX_dilithium65.sol/ZKNOX_dilithium65.json";
+    string internal constant VERIFIER_ARTIFACT = "vendor/ETHDILITHIUM/out/ZKNOX_dilithium65.sol/ZKNOX_dilithium65.json";
 
     IEntryPoint internal entryPoint;
     ISigVerifier internal verifier;

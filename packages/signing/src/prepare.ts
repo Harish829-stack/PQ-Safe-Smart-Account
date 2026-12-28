@@ -1,0 +1,122 @@
+import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
+import { bytesToHex, concatHex, type Hash, type Hex, hexToBigInt, type PublicClient, toHex } from 'viem'
+import type { BundlerClient } from 'viem/account-abstraction'
+import { ENTRY_POINT } from './constants.ts'
+import { VaultError } from './errors.ts'
+import { type Call, checkHash, encodeCalls, type Operation } from './operation.ts'
+import { bundlerError } from './reasons.ts'
+import { encodeSignature } from './signature.ts'
+import { estimateCallGas } from './simulate.ts'
+import { getFunds, getNonce, type Vault } from './vault.ts'
+
+export interface Fees {
+  readonly maxFeePerGas: bigint
+  readonly maxPriorityFeePerGas: bigint
+}
+
+/** An operation that is ready to sign: every field is final. */
+export interface PreparedOperation {
+  readonly operation: Operation
+  readonly hash: Hash
+  /** The most that the vault can pay for gas, in wei. */
+  readonly maxFee: bigint
+}
+
+/** Never sign with less, whatever the bundler says. See test/integration/gas.test.ts for the measurement. */
+export const MIN_VERIFICATION_GAS = 1_700_000n
+
+const withMargin = (gas: bigint) => (gas * 12n) / 10n
+const max = (a: bigint, b: bigint) => (a > b ? a : b)
+
+/**
+ * A signature for gas estimates. It has the vault's real key and a real ML-DSA-65 signature by a throwaway key, so the
+ * verifier does all of its work. Random bytes would fail early and give an estimate that is far too low.
+ */
+export function sampleSignature(expandedKey: Hex): Hex {
+  const { secretKey } = ml_dsa65.keygen()
+  return encodeSignature({
+    ecdsa: concatHex([toHex(1n, { size: 32 }), toHex(1n, { size: 32 }), '0x1b']), // well-formed, by nobody
+    mldsa: bytesToHex(ml_dsa65.sign(new Uint8Array(32), secretKey)),
+    expandedKey,
+  })
+}
+
+/** Current fees from the bundler (`pimlico_getUserOperationGasPrice`, which Pimlico and Alto answer). */
+export async function getFees(bundler: BundlerClient): Promise<Fees> {
+  const request = bundler.request as (args: { method: string; params: [] }) => Promise<unknown>
+  const { standard } = (await request({ method: 'pimlico_getUserOperationGasPrice', params: [] }).catch((error) => {
+    throw bundlerError(error)
+  })) as { standard: { maxFeePerGas: Hex; maxPriorityFeePerGas: Hex } }
+  return {
+    maxFeePerGas: hexToBigInt(standard.maxFeePerGas),
+    maxPriorityFeePerGas: hexToBigInt(standard.maxPriorityFeePerGas),
+  }
+}
+
+export const maxFee = (o: Operation): bigint =>
+  (o.callGasLimit + o.verificationGasLimit + o.preVerificationGas) * o.maxFeePerGas
+
+/** Builds an operation, fixes its gas and checks that it can work. Nothing may change after this, or it needs new signatures. */
+export async function prepareOperation({
+  client,
+  bundler,
+  vault,
+  calls,
+  fees,
+}: {
+  client: PublicClient
+  bundler: BundlerClient
+  vault: Vault
+  calls: readonly [Call, ...Call[]]
+  fees?: Fees
+}): Promise<PreparedOperation> {
+  const callData = encodeCalls(calls)
+  const value = calls.reduce((sum, call) => sum + (call.value ?? 0n), 0n)
+  const [nonce, funds, { maxFeePerGas, maxPriorityFeePerGas }] = await Promise.all([
+    getNonce(client, vault.address),
+    getFunds(client, vault.address),
+    fees ?? getFees(bundler),
+  ])
+  if (funds.balance < value) throw new VaultError('INSUFFICIENT_FUNDS', 'The vault does not have that much ETH.')
+
+  const callGas = await estimateCallGas(client, vault.address, callData)
+  const draft: Operation = {
+    sender: vault.address,
+    nonce,
+    callData,
+    callGasLimit: 0n,
+    verificationGasLimit: 0n,
+    preVerificationGas: 0n,
+    maxFeePerGas,
+    maxPriorityFeePerGas,
+  }
+  const estimate = await estimateWithBundler(bundler, draft, sampleSignature(vault.key.expanded))
+  const operation: Operation = {
+    ...draft,
+    // Alto 0.0.21 leaves out the cost of creating the recipient's account, which the node includes.
+    callGasLimit: withMargin(max(estimate.callGasLimit, callGas)),
+    verificationGasLimit: max(withMargin(estimate.verificationGasLimit), MIN_VERIFICATION_GAS),
+    // Charged in full whether it is needed or not, and the bundler checks it with the same formula: no margin.
+    preVerificationGas: estimate.preVerificationGas,
+  }
+
+  const fee = maxFee(operation)
+  const feeFromBalance = max(fee - funds.deposit, 0n)
+  if (funds.balance < value + feeFromBalance)
+    throw new VaultError('INSUFFICIENT_FUNDS', 'The vault cannot pay for this and the maximum fee.')
+  return { operation, hash: await checkHash(client, operation), maxFee: fee }
+}
+
+async function estimateWithBundler(bundler: BundlerClient, operation: Operation, signature: Hex) {
+  try {
+    // The fields without a value yet are the ones to estimate.
+    const { callGasLimit: _, verificationGasLimit: __, preVerificationGas: ___, ...known } = operation
+    return await bundler.estimateUserOperationGas({
+      ...known,
+      signature,
+      entryPointAddress: ENTRY_POINT,
+    } as unknown as Parameters<typeof bundler.estimateUserOperationGas>[0])
+  } catch (error) {
+    throw bundlerError(error)
+  }
+}

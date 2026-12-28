@@ -1,13 +1,13 @@
 {
-  "ranAt": "2026-12-28T07:25:36.680Z",
+  "ranAt": "2026-12-28T08:05:55.695Z",
   "environment": "local Anvil fork of Sepolia, amsterdam rules, Alto 0.0.21",
   "gas": {
     "deployFactory": 6892930,
-    "createVault": 4447212,
+    "createVault": 4447236,
     "deposit": 21059,
-    "validateUserOpFrame": 1096688,
+    "validateUserOpFrame": 1095718,
     "transferWholeTransaction": 2730904,
-    "transferChargedToVault": 2217090
+    "transferChargedToVault": 2216120
   },
   "checks": {
     "the vault reports its security profile": {
@@ -43,7 +43,7 @@
     },
     "validation uses no opcode that ERC-7562 forbids": {
       "pass": true,
-      "detail": "322688 steps"
+      "detail": "322418 steps"
     },
     "validation reads and writes no storage": {
       "pass": true

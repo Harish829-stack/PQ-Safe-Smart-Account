@@ -5,8 +5,9 @@
 //   node mldsa.mjs sign <seed32> <hash32> -> signature
 //   node mldsa.mjs dishonest-key          -> a well-formed expanded key that belongs to nobody (A = 0, t1 = 0, tr = 0)
 //   node mldsa.mjs forge <hash32>         -> a signature under that key, made without any secret
-import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
+
 import { shake256 } from '@noble/hashes/sha3.js'
+import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
 import { bytesToHex, concatBytes, encodeAbiParameters, hexToBytes } from 'viem'
 import { publicKeyToBlob65 } from '../../../vendor/ETHDILITHIUM/js/mldsa65.js'
 
@@ -16,7 +17,10 @@ const keys = (seed) => ml_dsa65.keygen(hexToBytes(seed))
 const commands = {
   key(seed) {
     const { publicKey } = keys(seed)
-    return encodeAbiParameters([{ type: 'bytes' }, { type: 'bytes' }], [bytesToHex(publicKey), publicKeyToBlob65(publicKey)])
+    return encodeAbiParameters(
+      [{ type: 'bytes' }, { type: 'bytes' }],
+      [bytesToHex(publicKey), publicKeyToBlob65(publicKey)],
+    )
   },
   // Deterministic signing (no extra entropy), so that gas figures are reproducible.
   sign(seed, hash) {
@@ -25,7 +29,8 @@ const commands = {
   // Keeps the length words of an honest key, so that the verifier accepts its shape, and clears all key material.
   'dishonest-key'() {
     const blob = hexToBytes(publicKeyToBlob65(keys(`0x${'00'.repeat(32)}`).publicKey))
-    const POLYS = 36, POLY_BYTES = 32 + 32 * 32 // a length word, then 256 fields of 32 bits
+    const POLYS = 36,
+      POLY_BYTES = 32 + 32 * 32 // a length word, then 256 fields of 32 bits
     for (let i = 0; i < POLYS; i++) blob.fill(0, i * POLY_BYTES + 32, (i + 1) * POLY_BYTES)
     blob.fill(0, POLYS * POLY_BYTES + 32)
     return bytesToHex(blob)

@@ -79,8 +79,8 @@ These are accepted for this demo. The threat model and the app must state them.
 5. **Bytes the contract ignores.** ABI padding inside `userOp.signature` isn't checked, so a bundler can change it. The
    operation, its hash and both signatures stay the same.
 6. **Gas for a new recipient.** Alto 0.0.21 estimates too little `callGasLimit` for a transfer that creates an account
-   under Sepolia's current rules. The operation is then charged and its transfer fails. Clients must set a minimum of
-   300,000, which the bundler test uses.
+   under Sepolia's current rules. The operation is then charged and its transfer fails. `packages/signing` therefore
+   also asks the node for an estimate and uses the higher of the two, plus 20%.
 7. **No token hooks and no EIP-1271.** Plain ERC-20 transfers and ETH work. `safeTransferFrom` of an NFT to the vault is
    refused, and the vault can't sign messages for other contracts.
 8. **Only the vault's authorization is post-quantum.** The bundler's transaction and Ethereum's consensus are not.
