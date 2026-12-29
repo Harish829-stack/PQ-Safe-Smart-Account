@@ -1,7 +1,8 @@
 import { DialogType } from '@metamask/snaps-sdk'
-import { Banner, Box, Copyable, Heading, Row, Text } from '@metamask/snaps-sdk/jsx'
+import { Banner, Box, Copyable, Divider, Heading, Row, Text } from '@metamask/snaps-sdk/jsx'
 import { type AlgorithmName, getAlgorithm } from './algorithms'
 import type { StoredKey } from './keys'
+import type { CheckedMessage } from './typed-data'
 
 /** Resolves to true only if the user approves. */
 async function confirm(content: ReturnType<typeof Box>): Promise<boolean> {
@@ -53,6 +54,52 @@ export function confirmSignature(origin: string, key: StoredKey, hash: string) {
           alone doesn't show what it approves.
         </Text>
       </Banner>
+    </Box>,
+  )
+}
+
+const NETWORKS: Record<string, string> = { '1': 'Ethereum Mainnet', '11155111': 'Sepolia' }
+
+/** "newKeyId" becomes "New key id". */
+const toWords = (name: string) => {
+  const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** Shows every value of the message, so the user approves what they read. Long values get a line of their own. */
+export function confirmMessage(origin: string, key: StoredKey, message: CheckedMessage) {
+  return confirm(
+    <Box>
+      <Heading>{toWords(message.action)}</Heading>
+      {message.fields.map(({ name, value }) =>
+        value.length <= 32 ? (
+          <Row label={toWords(name)}>
+            <Text>{value}</Text>
+          </Row>
+        ) : (
+          <Box>
+            <Text>{toWords(name)}</Text>
+            <Copyable value={value} />
+          </Box>
+        ),
+      )}
+      <Divider />
+      <Row label="Website">
+        <Text>{origin}</Text>
+      </Row>
+      <Row label="For">
+        <Text>{message.app}</Text>
+      </Row>
+      <Row label="Network">
+        <Text>{NETWORKS[message.chainId] ?? `Chain ${message.chainId}`}</Text>
+      </Row>
+      <Text>Contract</Text>
+      <Copyable value={message.contract} />
+      <Row label="Sign with">
+        <Text>{`${key.label} (${key.algorithm})`}</Text>
+      </Row>
+      <Text>Key ID</Text>
+      <Copyable value={key.keyId} />
     </Box>,
   )
 }

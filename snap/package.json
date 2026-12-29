@@ -1,7 +1,7 @@
 {
   "name": "pq-signer-snap",
-  "version": "0.3.0",
-  "description": "MetaMask Flask Snap that keeps post-quantum keys and signs 32-byte hashes with them",
+  "version": "0.4.0",
+  "description": "MetaMask Flask Snap that keeps post-quantum keys and signs readable messages and hashes with them",
   "license": "MIT",
   "keywords": [
     "metamask",
@@ -42,7 +42,8 @@
   "dependencies": {
     "@metamask/snaps-sdk": "13.0.1",
     "@noble/hashes": "2.5.1",
-    "@noble/post-quantum": "0.8.1"
+    "@noble/post-quantum": "0.8.1",
+    "viem": "2.58.15"
   },
   "devDependencies": {
     "@fontsource-variable/ibm-plex-sans": "6.0.1",

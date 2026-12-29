@@ -43,7 +43,7 @@ NIST is still [changing the plan for
 FN-DSA](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/7z-y5qp-W2Y/m/a11CmUsuBQAJ), the standard that Falcon
 becomes. Expect today's Falcon signatures not to fit it.
 
-[Version 2 of the vault](https://github.com/Harish829-stack/PQ-Safe-Smart-Account/blob/main/docs/VERSION_2.md) takes keys from this Snap, for every algorithm except Falcon-1024. Version 1
+[Version 2 of the vault](https://github.com/Harish829-stack/PQ-Safe-Smart-Account/blob/main/docs/VERSION_2.md) and [version 3](https://github.com/Harish829-stack/PQ-Safe-Smart-Account/blob/main/docs/VERSION_3.md) take keys from this Snap, for every algorithm except Falcon-1024. Version 1
 uses ML-DSA-65 from another Snap and **does not accept these signatures.**
 
 ## Try it
@@ -77,10 +77,11 @@ sequenceDiagram
     participant M as MetaMask Flask
     participant S as PQ Signer
     participant U as You
-    W->>M: pq_signHash (key ID, hash)
+    W->>M: pq_signTypedData (key ID, message)
     M->>M: Is this website in allowedOrigins?
     M->>S: The request and the website's address
-    S->>U: Website, key and whole hash. Approve?
+    S->>S: Check the message and hash it
+    S->>U: Website, key and every value of the message. Approve?
     U->>S: Approve
     S->>M: snap_getEntropy
     M->>S: Secret for this Snap, from the recovery phrase
@@ -108,18 +109,25 @@ addresses, and the web app on Netlify, `localhost:3000` and `127.0.0.1:3000`. To
 | `pq_getAlgorithms` | none | The table of algorithms, as data | no |
 | `pq_listKeys` | none | `[{ keyId, algorithm, label, publicKey, createdAt }]` | no |
 | `pq_createKey` | `{ algorithm, label }` | The new key, in the same form | yes |
-| `pq_signHash` | `{ keyId, hash }` | `{ keyId, algorithm, hash, signature }` | yes |
+| `pq_signTypedData` | `{ keyId, typedData }` | `{ keyId, algorithm, hash, signature }` | yes, and shows every value |
+| `pq_signHash` | `{ keyId, hash }` | `{ keyId, algorithm, hash, signature }` | yes, but can only show the hash |
 
 ```js
 const { signature } = await provider.request({
   method: 'wallet_invokeSnap',
   params: {
     snapId: 'npm:pq-signer-snap',
-    request: { method: 'pq_signHash', params: { keyId, hash } },
+    request: { method: 'pq_signTypedData', params: { keyId, typedData } },
   },
 })
 ```
 
+- **Use `pq_signTypedData` whenever you can.** The user sees what they approve, such as "Amount: 0.01 ETH".
+- `typedData` is [EIP-712](https://eips.ethereum.org/EIPS/eip-712) typed data with `domain`, `types`, `primaryType` and
+  `message`. The Snap hashes it itself, and signs and returns that hash. It is strict, so that nothing stays hidden:
+  - The domain has exactly `name`, `version`, `chainId` and `verifyingContract`. `types` leaves out `EIP712Domain`.
+  - The message has exactly the fields of its type. Texts have 1 to 200 plain characters.
+  - Numbers are decimal strings, and only `uint` types are supported. `bytes` hold up to 4,096 bytes.
 - `hash` is exactly 32 bytes. They are signed as the message, with an empty context for ML-DSA and SLH-DSA.
 - Bytes are lowercase hex strings that start with `0x`. `keyId` is the first 16 bytes of the public key's SHA-256 hash.
 - A label has 1 to 32 plain letters, digits, spaces, dots, dashes or underscores, and starts and ends with a letter or
@@ -164,7 +172,10 @@ window created and signed nothing. A website that is not in `allowedOrigins` was
 also when it was refused first. For the npm version, a stand-in on our computer answered for npm with the package's files,
 and both websites came from our disk at their real addresses.
 
-**The tests notice mistakes.** We put 12 deliberate bugs into the Snap, such as signing without asking or accepting a
+**The new method** `pq_signTypedData` gives the hash of the example in EIP-712 itself. The tests use MetaMask's simulator.
+Its window was not seen in a real MetaMask Flask yet.
+
+**The tests notice mistakes.** Before version 0.4.0, we put 12 deliberate bugs into the Snap, such as signing without asking or accepting a
 31-byte hash. The tests caught all 12.
 
 **The security review** was done by an AI model that had not seen the reasoning behind the code. It is not an
@@ -185,7 +196,7 @@ MetaMask's build tools. The affected packages are not in the built Snap.
 
 **Unverified:**
 
-- Whether an on-chain verifier accepts Falcon-1024. The verifiers of the vault's version 2 accept the other four.
+- Whether an on-chain verifier accepts Falcon-1024. The verifiers of the vault's versions 2 and 3 accept the other four.
 - Safari, Firefox, Windows, and Macs with Apple chips. `pnpm test` compares the keys on your computer with known ones.
 - Resistance to timing attacks. noble says that it does not claim to run in constant time, and that Falcon is its
   weakest part in this respect.
@@ -194,8 +205,9 @@ MetaMask's build tools. The affected packages are not in the built Snap.
 
 - **It signs hashes, not transactions.** MetaMask still signs and sends the transaction with a normal key. A chain
   benefits from the second signature only if a contract or the chain itself checks it.
-- **The Snap can't see what a hash approves.** Its dialog shows the website, the key and the whole hash. A dishonest
-  website can show you one thing and send the hash of another, so sign only for websites that you trust.
+- **With `pq_signHash`, the Snap can't see what a hash approves.** Its dialog shows the website, the key and the whole
+  hash, and warns you. A dishonest website can show you one thing and send the hash of another, also the hash of a message
+  that `pq_signTypedData` would show. So sign hashes only for websites that you trust.
 - **Whatever runs on ports 3000 and 8316 of your own computer counts as one of our websites.** Another program there
   could list your public keys and open dialogs, but not sign without your approval.
 - **The same goes for every page on `harish829-stack.github.io`**, because a browser sees all GitHub Pages of one

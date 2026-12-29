@@ -81,8 +81,8 @@ type Snap = Awaited<ReturnType<typeof installSnap>>
 const responseOf = async (pending: PromiseLike<unknown>) => ((await pending) as { response: unknown }).response
 
 /** Sends a request that opens a dialog, answers it, and returns the dialog's content and the response. */
-async function answer(snap: Snap, method: string, params: Record<string, string>, approve = true) {
-  const pending = snap.request({ origin: SITE, method, params })
+async function answer(snap: Snap, method: string, params: Record<string, unknown>, approve = true) {
+  const pending = snap.request({ origin: SITE, method, params } as Parameters<Snap['request']>[0])
   const dialog = await pending.getInterface()
   if (dialog.type !== 'confirmation') throw new Error(`Unexpected dialog: ${dialog.type}`)
   await (approve ? dialog.ok() : dialog.cancel())
@@ -264,4 +264,162 @@ test.each(['pq_exportSecretKey', 'pq_deleteKey'])('has no method %s', async (met
   const { request } = await installSnap()
   const response = await request({ origin: SITE, method })
   expect(response).toRespondWithError(expect.objectContaining({ code: -32601 }))
+})
+
+// --- Typed data ---
+
+const VAULT = '0x80C8aE18e715fcf8531344b505646708FAb4C285'
+const RECIPIENT = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'
+
+const PAYMENT = {
+  domain: { name: 'PQ Vault', version: '3', chainId: 11155111, verifyingContract: VAULT },
+  types: {
+    Payment: [
+      { name: 'amount', type: 'string' },
+      { name: 'to', type: 'address' },
+      { name: 'maxFee', type: 'string' },
+      { name: 'keyVersion', type: 'uint256' },
+      { name: 'userOpHash', type: 'bytes32' },
+    ],
+  },
+  primaryType: 'Payment',
+  message: { amount: '0.01 ETH', to: RECIPIENT, maxFee: '0.005 ETH', keyVersion: '2', userOpHash: HASH },
+}
+
+/** The example in EIP-712 itself, with the hash that the EIP gives for it. */
+const MAIL = {
+  domain: {
+    name: 'Ether Mail',
+    version: '1',
+    chainId: 1,
+    verifyingContract: '0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC',
+  },
+  types: {
+    Person: [
+      { name: 'name', type: 'string' },
+      { name: 'wallet', type: 'address' },
+    ],
+    Mail: [
+      { name: 'from', type: 'Person' },
+      { name: 'to', type: 'Person' },
+      { name: 'contents', type: 'string' },
+    ],
+  },
+  primaryType: 'Mail',
+  message: {
+    from: { name: 'Cow', wallet: '0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826' },
+    to: { name: 'Bob', wallet: '0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB' },
+    contents: 'Hello, Bob!',
+  },
+}
+const MAIL_HASH = '0xbe609aee343fb3c4b28e1df9e632fca64fcfaede20f02e86244efddf30957bd2'
+
+test('shows typed data value by value, and signs its EIP-712 hash', async () => {
+  const snap = await installSnap()
+  const { keyId, publicKey } = await createKey(snap, 'ML-DSA-44', 'my vault')
+  const { content, response } = await answer(snap, 'pq_signTypedData', { keyId, typedData: MAIL })
+  for (const shown of ['Mail', 'Cow', 'Bob', 'Hello, Bob!', 'Ether Mail', 'Ethereum Mainnet', SITE, 'my vault', keyId])
+    expect(content).toContain(shown)
+  for (const { wallet } of [MAIL.message.from, MAIL.message.to]) expect(content).toContain(wallet)
+  expect(content).toContain(MAIL.domain.verifyingContract)
+
+  const result = resultOf(response)
+  expect(result).toMatchObject({ keyId, algorithm: 'ML-DSA-44', hash: MAIL_HASH })
+  expect(ml_dsa44.verify(bytes(result.signature), bytes(MAIL_HASH), bytes(publicKey))).toBe(true)
+})
+
+test('shows a payment in words, and no hash in its place', async () => {
+  const snap = await installSnap()
+  const { keyId } = await createKey(snap, 'Falcon-512')
+  const { content } = await answer(snap, 'pq_signTypedData', { keyId, typedData: PAYMENT })
+  for (const shown of [
+    '"Payment"',
+    '"Amount"',
+    '0.01 ETH',
+    '"To"',
+    RECIPIENT,
+    '"Max fee"',
+    '0.005 ETH',
+    'Sepolia',
+    VAULT,
+  ])
+    expect(content).toContain(shown)
+  expect(content.indexOf('0.01 ETH')).toBeLessThan(content.indexOf(HASH))
+  expect(content).not.toContain('what this approves') // the warning of pq_signHash
+})
+
+test('shows every call of a batch', async () => {
+  const snap = await installSnap()
+  const { keyId } = await createKey(snap, 'ML-DSA-44')
+  const typedData = {
+    ...PAYMENT,
+    types: {
+      Batch: [{ name: 'calls', type: 'Call[]' }],
+      Call: [
+        { name: 'to', type: 'address' },
+        { name: 'data', type: 'bytes' },
+      ],
+    },
+    primaryType: 'Batch',
+    message: {
+      calls: [
+        { to: RECIPIENT, data: '0x' },
+        { to: VAULT, data: '0xa9059cbb' },
+      ],
+    },
+  }
+  const { content, response } = await answer(snap, 'pq_signTypedData', { keyId, typedData })
+  for (const shown of ['Calls 1 to', 'Calls 2 to', RECIPIENT, '0xa9059cbb', 'none']) expect(content).toContain(shown)
+  expect(resultOf(response).hash).toMatch(/^0x[0-9a-f]{64}$/)
+})
+
+test('signs no typed data when the user refuses', async () => {
+  const snap = await installSnap()
+  const { keyId } = await createKey(snap, 'ML-DSA-44')
+  const { response } = await answer(snap, 'pq_signTypedData', { keyId, typedData: PAYMENT }, false)
+  expect(response).toEqual({ error: expect.objectContaining({ code: 4001 }) })
+})
+
+const { userOpHash: _, ...withoutHash } = PAYMENT.message
+const [amountField, ...otherFields] = PAYMENT.types.Payment
+test.each<[string, unknown]>([
+  ['no object', 'Payment'],
+  ['a value that no type names', { ...PAYMENT, message: { ...PAYMENT.message, note: 'pay twice' } }],
+  ['a missing value', { ...PAYMENT, message: withoutHash }],
+  ['an unknown field beside the message', { ...PAYMENT, note: 'x' }],
+  ['no chain', { ...PAYMENT, domain: { name: 'PQ Vault', version: '3', verifyingContract: VAULT } }],
+  ['an unknown field in the domain', { ...PAYMENT, domain: { ...PAYMENT.domain, salt: HASH } }],
+  ['a chain that is a string', { ...PAYMENT, domain: { ...PAYMENT.domain, chainId: '11155111' } }],
+  ['a line break in a text', { ...PAYMENT, message: { ...PAYMENT.message, amount: '0.01 ETH\nTo' } }],
+  ['a letter that looks like another', { ...PAYMENT, message: { ...PAYMENT.message, amount: '0.01 \u0395TH' } }],
+  ['a text that runs backwards', { ...PAYMENT, domain: { ...PAYMENT.domain, name: '\u202eVault' } }],
+  ['an address that is too short', { ...PAYMENT, message: { ...PAYMENT.message, to: '0x1234' } }],
+  [
+    'an address with a wrong checksum',
+    { ...PAYMENT, message: { ...PAYMENT.message, to: RECIPIENT.replace('C5', 'c5') } },
+  ],
+  ['a number that is not decimal', { ...PAYMENT, message: { ...PAYMENT.message, keyVersion: '0x2' } }],
+  ['a hash that is too short', { ...PAYMENT, message: { ...PAYMENT.message, userOpHash: '0x12' } }],
+  ['a primary type that is missing', { ...PAYMENT, primaryType: 'Transfer' }],
+  ['a primary type from the prototype', { ...PAYMENT, primaryType: 'toString' }],
+  ['a type that is unknown', { ...PAYMENT, types: { Payment: [{ ...amountField, type: 'text' }, ...otherFields] } }],
+  ['the same field twice', { ...PAYMENT, types: { Payment: [amountField, ...PAYMENT.types.Payment] } }],
+  ['a name with a space', { ...PAYMENT, types: { Payment: [{ name: 'the amount', type: 'string' }, ...otherFields] } }],
+  [
+    'a type that hides a basic one',
+    { ...PAYMENT, types: { ...PAYMENT.types, address: [{ name: 'x', type: 'string' }] } },
+  ],
+  [
+    'a type that contains itself',
+    { ...PAYMENT, types: { Payment: [{ name: 'next', type: 'Payment[]' }] }, message: { next: [] } },
+  ],
+])('refuses typed data with %s', async (_, typedData) => {
+  const snap = await installSnap()
+  const { keyId } = await createKey(snap, 'ML-DSA-44')
+  const response = await responseOf(
+    snap.request({ origin: SITE, method: 'pq_signTypedData', params: { keyId, typedData } } as Parameters<
+      Snap['request']
+    >[0]),
+  )
+  expect(response).toEqual({ error: expect.objectContaining({ code: -32602 }) })
 })

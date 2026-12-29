@@ -33,3 +33,10 @@ export function signHashParams(params: unknown): { keyId: string; hash: string }
   }
   return { keyId, hash }
 }
+
+/** `typedData` is checked in typed-data.ts. */
+export function signTypedDataParams(params: unknown): { keyId: string; typedData: unknown } {
+  const { keyId, typedData } = fields(params, ['keyId', 'typedData'])
+  if (typeof keyId !== 'string') throw new InvalidParamsError('keyId must be a string')
+  return { keyId, typedData }
+}

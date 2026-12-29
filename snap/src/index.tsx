@@ -6,9 +6,10 @@ import {
 } from '@metamask/snaps-sdk'
 import { hexToBytes } from '@noble/hashes/utils.js'
 import { ALGORITHMS, type AlgorithmName, lengthsOf } from './algorithms'
-import { confirmNewKey, confirmSignature } from './dialogs'
+import { confirmMessage, confirmNewKey, confirmSignature } from './dialogs'
 import { createKey, listKeys, type StoredKey, signHash, toHex } from './keys'
-import { createKeyParams, signHashParams } from './params'
+import { createKeyParams, signHashParams, signTypedDataParams } from './params'
+import { checkTypedData } from './typed-data'
 
 /** What a website gets to know about a key. */
 const describeKey = ({ keyId, algorithm, label, publicKey, createdAt }: StoredKey) => ({
@@ -18,6 +19,12 @@ const describeKey = ({ keyId, algorithm, label, publicKey, createdAt }: StoredKe
   publicKey,
   createdAt,
 })
+
+async function findKey(keyId: string): Promise<StoredKey> {
+  const key = (await listKeys()).find((stored) => stored.keyId === keyId)
+  if (!key) throw new InvalidParamsError('The Snap has no key with this keyId')
+  return key
+}
 
 export const onRpcRequest: OnRpcRequestHandler = async ({ origin, request }) => {
   switch (request.method) {
@@ -42,11 +49,19 @@ export const onRpcRequest: OnRpcRequestHandler = async ({ origin, request }) => 
 
     case 'pq_signHash': {
       const { keyId, hash } = signHashParams(request.params)
-      const key = (await listKeys()).find((stored) => stored.keyId === keyId)
-      if (!key) throw new InvalidParamsError('The Snap has no key with this keyId')
+      const key = await findKey(keyId)
       if (!(await confirmSignature(origin, key, hash))) throw new UserRejectedRequestError()
       const signature = await signHash(key, hexToBytes(hash.slice(2)))
       return { keyId, algorithm: key.algorithm, hash, signature: toHex(signature) }
+    }
+
+    case 'pq_signTypedData': {
+      const { keyId, typedData } = signTypedDataParams(request.params)
+      const message = checkTypedData(typedData)
+      const key = await findKey(keyId)
+      if (!(await confirmMessage(origin, key, message))) throw new UserRejectedRequestError()
+      const signature = await signHash(key, hexToBytes(message.hash.slice(2)))
+      return { keyId, algorithm: key.algorithm, hash: message.hash, signature: toHex(signature) }
     }
 
     // There is deliberately no method that exports or deletes a key.
