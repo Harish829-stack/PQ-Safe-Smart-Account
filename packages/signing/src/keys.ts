@@ -1,12 +1,11 @@
-/// <reference path="./ethdilithium-js.d.ts" />
-import { publicKeyToBlob65 } from 'ethdilithium-js/mldsa65.js'
-import { type Hash, type Hex, hexToBytes, isHex, keccak256, size } from 'viem'
-import { EXPANDED_KEY_BYTES, MLDSA65_PUBLIC_KEY_BYTES } from './constants.ts'
+import { bytesToHex, type Hash, type Hex, hexToBytes, isHex, keccak256, size } from 'viem'
+import { ALGORITHMS, type AlgorithmName } from './algorithms.ts'
 import { VaultError } from './errors.ts'
 
-/** An ML-DSA-65 public key in the three forms that the vault needs. All of it is public data. */
+/** A post-quantum public key in the three forms that the vault needs. All of it is public data. */
 export interface PqKey {
-  /** The FIPS 204 encoding, as the Snap returns it. */
+  readonly algorithm: AlgorithmName
+  /** The encoding of its standard, as the Snap returns it. */
   readonly raw: Hex
   /** The form that the on-chain verifier reads. It travels in every operation. */
   readonly expanded: Hex
@@ -14,26 +13,27 @@ export interface PqKey {
   readonly id: Hash
 }
 
-const cache = new Map<Hash, PqKey>()
+const cache = new Map<string, PqKey>()
 
 /**
- * Expands a raw public key with ZKNox's own tool.
+ * Brings a raw public key into the form that the on-chain verifier reads. For ML-DSA it uses ZKNox's own tool.
  *
  * Always derive `id` like this, and never take it from someone else. The verifier can't tell an honest key from one
  * for which anybody can forge signatures.
  */
-export function expandKey(raw: Hex): PqKey {
-  if (!isHex(raw) || size(raw) !== MLDSA65_PUBLIC_KEY_BYTES)
-    throw new VaultError('INVALID_PUBLIC_KEY', `An ML-DSA-65 public key has ${MLDSA65_PUBLIC_KEY_BYTES} bytes.`)
+export function expandKey(raw: Hex, algorithm: AlgorithmName = 'ML-DSA-65'): PqKey {
+  const { publicKeyBytes, keyBytes, toVerifierKey } = ALGORITHMS[algorithm]
+  if (!isHex(raw) || size(raw) !== publicKeyBytes)
+    throw new VaultError('INVALID_PUBLIC_KEY', `An ${algorithm} public key has ${publicKeyBytes} bytes.`)
   const normalized = raw.toLowerCase() as Hex
-  const rawHash = keccak256(normalized)
-  let key = cache.get(rawHash)
+  const cacheKey = `${algorithm} ${keccak256(normalized)}`
+  let key = cache.get(cacheKey)
   if (!key) {
-    const expanded = publicKeyToBlob65(hexToBytes(normalized))
-    if (size(expanded) !== EXPANDED_KEY_BYTES)
-      throw new VaultError('INVALID_PUBLIC_KEY', 'The expanded ML-DSA-65 key has an unexpected size.')
-    key = Object.freeze({ raw: normalized, expanded, id: keccak256(expanded) })
-    cache.set(rawHash, key)
+    const expanded = bytesToHex(toVerifierKey(hexToBytes(normalized)))
+    if (size(expanded) !== keyBytes)
+      throw new VaultError('INVALID_PUBLIC_KEY', `The expanded ${algorithm} key has an unexpected size.`)
+    key = Object.freeze({ algorithm, raw: normalized, expanded, id: keccak256(expanded) })
+    cache.set(cacheKey, key)
   }
   return key
 }

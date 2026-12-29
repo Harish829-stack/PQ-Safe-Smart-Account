@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { installSnap } from '@metamask/snaps-jest'
 import { falcon512padded, falcon1024padded } from '@noble/post-quantum/falcon.js'
-import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js'
+import { ml_dsa44, ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js'
 import manifest from '../snap.manifest.json'
 
@@ -40,6 +40,14 @@ const CASES = [
     noble: ml_dsa44,
     liboqs: 'createMLDSA44',
     keyId: '0x02a4eb56c8b466fbd786ca2c79ab0602',
+  },
+  {
+    algorithm: 'ML-DSA-65',
+    publicKeyBytes: 1952,
+    signatureBytes: 3309,
+    noble: ml_dsa65,
+    liboqs: 'createMLDSA65',
+    keyId: '0xd477ca115aa78c561fa62860c9130a41',
   },
   {
     algorithm: 'SLH-DSA-SHA2-128s',
@@ -240,9 +248,9 @@ test('signs nothing with a key that the wallet no longer derives', async () => {
 })
 
 // Flask refuses every other website. The simulator does not, so this only guards the list.
-test('allows the test page at its two addresses and no other website', () => {
+test('allows the test page and the local web app, and no other website', () => {
   expect(manifest.initialPermissions['endowment:rpc']).toEqual({
-    allowedOrigins: [SITE, 'https://harish829-stack.github.io'],
+    allowedOrigins: [SITE, 'https://harish829-stack.github.io', 'http://localhost:3000', 'http://127.0.0.1:3000'],
   })
 })
 

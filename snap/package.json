@@ -1,6 +1,6 @@
 {
   "name": "@pq-vault/snap",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MetaMask Flask Snap that keeps post-quantum keys and signs 32-byte hashes with them",
   "license": "MIT",
   "private": true,

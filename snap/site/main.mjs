@@ -6,6 +6,7 @@ if (window.top !== window) throw new Error('This page does not work in a frame')
 
 const HINTS = {
   'ML-DSA-44': 'A good first choice. Final NIST standard.',
+  'ML-DSA-65': 'Larger, and one category stronger. Final NIST standard.',
   'SLH-DSA-SHA2-128s': 'Relies only on a hash function. Final NIST standard, largest signature.',
   'Falcon-512': 'The smallest signature. Its standard isn’t final yet.',
   'Falcon-1024': 'The highest security category. Its standard isn’t final yet.',

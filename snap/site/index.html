@@ -36,7 +36,7 @@
   <section class="hero">
     <div class="page-head">
       <h1>Post-quantum signatures, inside MetaMask</h1>
-      <p class="lede">Quantum computers may one day forge the signatures that wallets use today. PQ Signer adds four kinds
+      <p class="lede">Quantum computers may one day forge the signatures that wallets use today. PQ Signer adds five kinds
         of signature that are designed to resist them. Sign a message, watch it being checked, then try to break it.</p>
       <div class="actions">
         <a class="button primary" href="#demo">Try the demo</a>
@@ -145,7 +145,7 @@ pnpm install &amp;&amp; pnpm start</code></pre>
   </section>
 
   <section id="algorithms" aria-labelledby="algorithms-title">
-    <h2 id="algorithms-title" class="title">Four algorithms, four trade-offs</h2>
+    <h2 id="algorithms-title" class="title">Five algorithms, five trade-offs</h2>
     <table>
       <thead>
         <tr><th scope="col">Algorithm</th><th scope="col">Choose it for</th><th scope="col">Standard</th>
@@ -159,6 +159,12 @@ pnpm install &amp;&amp; pnpm start</code></pre>
           <td data-label="Strength">Category 2</td>
           <td data-label="Public key" class="number">1,312 bytes</td>
           <td data-label="Signature" class="number">2,420 bytes</td></tr>
+        <tr><th scope="row">ML-DSA-65</th>
+          <td data-label="Choose it for">More strength than ML-DSA-44, for larger sizes</td>
+          <td data-label="Standard"><a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a>, final</td>
+          <td data-label="Strength">Category 3</td>
+          <td data-label="Public key" class="number">1,952 bytes</td>
+          <td data-label="Signature" class="number">3,309 bytes</td></tr>
         <tr><th scope="row">SLH-DSA-SHA2-128s</th>
           <td data-label="Choose it for">The fewest assumptions: it relies only on a hash function</td>
           <td data-label="Standard"><a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205</a>, final</td>

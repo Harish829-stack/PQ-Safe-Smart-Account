@@ -1,11 +1,17 @@
 'use client'
 import {
+  ALGORITHMS,
+  type AlgorithmName,
   type Check,
   decodeCalls,
+  decodeChange,
   type ForgeryAttempt,
+  hasAlgorithm,
   type KnownContracts,
+  type KnownContractsV2,
   type Proof,
   proveOperation,
+  proveOperationV2,
   type ReportedOperation,
   type ReportedTransaction,
   readTransaction,
@@ -15,7 +21,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import type { Hash } from 'viem'
+import type { Address, Hash } from 'viem'
 import { formatBytes, formatEth, formatExactEth, formatGas, short } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 import { AddressValue, Button, ErrorNotice, Notice, TransactionLink, Value } from './ui.tsx'
@@ -24,10 +30,17 @@ const STATUS = { pass: 'Passed', fail: 'Failed', 'not-run': 'Did not run' } as c
 
 const count = (checks: readonly Check[], status: Check['status']) => checks.filter((c) => c.status === status).length
 
-function useKnownContracts(): KnownContracts {
-  const { factory, verifier, verifierCodeHash, fromBlock } = useSession().deployment
-  return { factory, verifier, verifierCodeHash, fromBlock: BigInt(fromBlock) }
+type Contracts = { version: 1; known: KnownContracts } | { version: 2; known: KnownContractsV2 }
+
+/** The recorded contracts of the vault's version. */
+function useKnownContracts(isV2: boolean): Contracts {
+  const { factory, verifier, verifierCodeHash, fromBlock, v2 } = useSession().deployment
+  return isV2
+    ? { version: 2, known: { ...v2, fromBlock: BigInt(v2.fromBlock) } }
+    : { version: 1, known: { factory, verifier, verifierCodeHash, fromBlock: BigInt(fromBlock) } }
 }
+
+const isStandard = (algorithm: AlgorithmName) => algorithm !== 'Falcon-512'
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <div>
@@ -36,13 +49,17 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 )
 
-function Verdict({ checks, isProven }: Proof) {
-  if (isProven)
+function Verdict({ proof: { checks, isProven, key }, isChange }: { proof: Proof; isChange: boolean }) {
+  if (isProven && key)
     return (
       <Notice kind="success">
         <p>
-          This transfer was approved by two signatures: ECDSA and ML-DSA-65, a NIST post-quantum standard. The vault
-          checked both on-chain before moving funds.
+          This {isChange ? 'change of the key' : 'transfer'} was approved by two signatures: ECDSA and {key.algorithm},
+          a{' '}
+          {isStandard(key.algorithm)
+            ? 'NIST post-quantum standard'
+            : 'post-quantum algorithm that is not a final standard yet'}
+          . The vault checked both on-chain before {isChange ? 'it took the new key' : 'moving funds'}.
         </p>
         <p>Your browser just repeated the checks. All {checks.length} passed.</p>
       </Notice>
@@ -84,14 +101,12 @@ function Checks({ checks }: { checks: readonly Check[] }) {
   )
 }
 
-const ASKED = { verifier: 'The ML-DSA verifier', vault: 'The vault' } as const
-
-function AttemptRow({ askedContract, isForged, isAccepted, answer }: ForgeryAttempt) {
+function AttemptRow({ short, askedContract, isForged, isAccepted, answer }: ForgeryAttempt & { short: string }) {
   return (
     <tr>
-      <td>{ASKED[askedContract]}</td>
+      <td>{askedContract === 'vault' ? 'The vault' : `The ${short} verifier`}</td>
       <td data-label="ECDSA signature">{askedContract === 'vault' ? 'Valid' : 'Not part of this call'}</td>
-      <td data-label="ML-DSA signature">{isForged ? 'Changed' : 'Real'}</td>
+      <td data-label={`${short} signature`}>{isForged ? 'Changed' : 'Real'}</td>
       <td data-label="Answer">
         <strong>{isAccepted ? 'Accepted' : 'Refused'}</strong> <span className="mono">{answer}</span>
       </td>
@@ -99,16 +114,24 @@ function AttemptRow({ askedContract, isForged, isAccepted, answer }: ForgeryAtte
   )
 }
 
-function Forgery({ operation }: { operation: ReportedOperation }) {
+function Forgery({
+  operation,
+  algorithm,
+  verifier,
+}: {
+  operation: ReportedOperation
+  algorithm: AlgorithmName
+  verifier: Address
+}) {
+  const short = algorithm.replace(/^ML-DSA-65$/, 'ML-DSA')
   const { client } = useSession()
-  const contracts = useKnownContracts()
-  const forgery = useMutation({ mutationFn: () => tryToForge(client, contracts, operation) })
+  const forgery = useMutation({ mutationFn: () => tryToForge(client, { verifier }, operation) })
   const { data } = forgery
   return (
     <section aria-labelledby={`forge-${operation.hash}`}>
       <h2 id={`forge-${operation.hash}`}>Try to forge it</h2>
       <p>
-        This changes one byte of the ML-DSA signature, picked at random, and asks the live contracts on Sepolia again.
+        This changes one byte of the {short} signature, picked at random, and asks the live contracts on Sepolia again.
         The calls only read, so nothing is sent.
       </p>
       <Button
@@ -126,23 +149,25 @@ function Forgery({ operation }: { operation: ReportedOperation }) {
               <tr>
                 <th scope="col">Asked</th>
                 <th scope="col">ECDSA signature</th>
-                <th scope="col">ML-DSA signature</th>
+                <th scope="col">{short} signature</th>
                 <th scope="col">Answer</th>
               </tr>
             </thead>
             <tbody>
               {data.attempts.map((attempt) => (
-                <AttemptRow key={`${attempt.askedContract}-${attempt.isForged}`} {...attempt} />
+                <AttemptRow key={`${attempt.askedContract}-${attempt.isForged}`} short={short} {...attempt} />
               ))}
             </tbody>
           </table>
           {data.isAsExpected ? (
             <Notice kind="success">
               <p>
-                Byte {(data.position + 1).toLocaleString('en-US')} of 3,309 was changed from{' '}
-                <span className="mono">{data.before}</span> to <span className="mono">{data.after}</span>, and both
-                contracts refused it. The last row is what somebody gets who can already forge ECDSA signatures: without
-                the ML-DSA key, the vault still does not pay.
+                Byte {(data.position + 1).toLocaleString('en-US')} of {data.size.toLocaleString('en-US')} was changed
+                from <span className="mono">{data.before}</span> to <span className="mono">{data.after}</span>, and{' '}
+                {data.hasNewKey ? 'the verifier' : 'both contracts'} refused it.{' '}
+                {data.hasNewKey
+                  ? 'The vault was not asked, because it uses another key now.'
+                  : `The last row is what somebody gets who can already forge ECDSA signatures: without the ${short} key, the vault still does not pay.`}
               </p>
             </Notice>
           ) : (
@@ -162,18 +187,23 @@ function Forgery({ operation }: { operation: ReportedOperation }) {
 function Evidence({
   transaction,
   operation: { packed, hash, vaultReports, entryPointReport },
-  proof: { signature, creation },
+  proof: { signature, key },
+  contracts,
 }: {
   transaction: ReportedTransaction
   operation: ReportedOperation
   proof: Proof
+  contracts: Contracts
 }) {
   const { client } = useSession()
-  const contracts = useKnownContracts()
+  const algorithm = key?.algorithm ?? 'post-quantum'
+  const verifier =
+    contracts.version === 1 ? contracts.known.verifier : key && contracts.known.verifiers[key.algorithm].address
   const profile = useQuery({
     queryKey: ['profile', packed.sender],
     queryFn: () => client.readContract({ address: packed.sender, abi: vaultAbi, functionName: 'securityProfile' }),
     staleTime: Number.POSITIVE_INFINITY,
+    enabled: contracts.version === 1,
   })
   const [report] = vaultReports
   return (
@@ -181,32 +211,37 @@ function Evidence({
       <h2 id={`evidence-${hash}`}>Technical evidence</h2>
       <dl className="record">
         <Row label="Post-quantum scheme">
-          {profile.data
-            ? `${profile.data[1]}, ${profile.data[2]}, category ${profile.data[3]}`
-            : profile.error
-              ? 'The vault did not answer'
-              : 'Reading the vault…'}
+          {contracts.version === 2
+            ? key
+              ? `${key.algorithm}, ${ALGORITHMS[key.algorithm].standard}, category ${ALGORITHMS[key.algorithm].category}`
+              : 'Unknown'
+            : profile.data
+              ? `${profile.data[1]}, ${profile.data[2]}, category ${profile.data[3]}`
+              : profile.error
+                ? 'The vault did not answer'
+                : 'Reading the vault…'}
         </Row>
-        <Row label="ML-DSA verifier">
-          <AddressValue address={contracts.verifier} label="verifier address" full />
-        </Row>
+        {verifier && (
+          <Row label={contracts.version === 1 ? 'ML-DSA verifier' : `${algorithm} verifier`}>
+            <AddressValue address={verifier} label="verifier address" full />
+          </Row>
+        )}
         <Row label="Vault factory">
-          <AddressValue address={contracts.factory} label="factory address" full />
+          <AddressValue address={contracts.known.factory} label="factory address" full />
         </Row>
         {signature && (
           <>
             <Row label="ECDSA signature">
               <Value value={signature.ecdsa} label="ECDSA signature" /> {formatBytes(signature.ecdsa)}
             </Row>
-            <Row label="ML-DSA-65 signature">
-              <Value value={signature.mldsa} label="ML-DSA-65 signature" /> {formatBytes(signature.mldsa)}
+            <Row label={`${algorithm} signature`}>
+              <Value value={signature.mldsa} label={`${algorithm} signature`} /> {formatBytes(signature.mldsa)}
             </Row>
           </>
         )}
-        {creation && (
-          <Row label="ML-DSA-65 public key">
-            <Value value={creation.mldsaPublicKey} label="ML-DSA-65 public key" />{' '}
-            {formatBytes(creation.mldsaPublicKey)}
+        {key && (
+          <Row label={`${algorithm} public key`}>
+            <Value value={key.publicKey} label={`${algorithm} public key`} /> {formatBytes(key.publicKey)}
             {signature && `, sent to the contract in a form of ${formatBytes(signature.expandedKey)}`}
           </Row>
         )}
@@ -265,22 +300,44 @@ function Evidence({
   )
 }
 
-function OperationProof({
+/** Finds out which version the vault has. It changes only what the checks compare with, and they run in any case. */
+function OperationProof(props: { transaction: ReportedTransaction; operation: ReportedOperation }) {
+  const { client } = useSession()
+  const { sender } = props.operation.packed
+  const isV2 = useQuery({
+    queryKey: ['is-v2', sender],
+    queryFn: () => hasAlgorithm(client, sender),
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+  if (isV2.data === undefined && !isV2.error) return <p role="status">Reading the vault…</p>
+  return <VersionedProof {...props} isV2={isV2.data ?? false} />
+}
+
+function VersionedProof({
   transaction,
   operation,
+  isV2,
 }: {
   transaction: ReportedTransaction
   operation: ReportedOperation
+  isV2: boolean
 }) {
   const { client } = useSession()
-  const contracts = useKnownContracts()
+  const contracts = useKnownContracts(isV2)
   const { packed, hash } = operation
   const proof = useQuery({
-    queryKey: ['proof', contracts.factory, transaction.hash, hash],
-    queryFn: () => proveOperation(client, contracts, transaction, operation),
+    queryKey: ['proof', contracts.known.factory, transaction.hash, hash],
+    queryFn: () =>
+      contracts.version === 1
+        ? proveOperation(client, contracts.known, transaction, operation)
+        : proveOperationV2(client, contracts.known, transaction, operation),
     staleTime: Number.POSITIVE_INFINITY,
   })
   const calls = decodeCalls(packed.callData)
+  const changedTo = decodeChange(packed.callData)
+  const key = proof.data?.key
+  const verifier =
+    contracts.version === 1 ? contracts.known.verifier : key && contracts.known.verifiers[key.algorithm].address
   return (
     <>
       {proof.isFetching ? (
@@ -288,7 +345,7 @@ function OperationProof({
           <p>Checking both signatures in your browser…</p>
         </Notice>
       ) : (
-        proof.data && <Verdict {...proof.data} />
+        proof.data && <Verdict proof={proof.data} isChange={changedTo !== undefined} />
       )}
       <ErrorNotice error={proof.error} />
       <dl className="record">
@@ -300,7 +357,8 @@ function OperationProof({
             {data !== '0x' && ` with ${formatBytes(data)} of data for that contract`}
           </Row>
         ))}
-        <Row label="From the vault">
+        {changedTo && <Row label="Change of the key">The vault now uses a new {changedTo} key</Row>}
+        <Row label={changedTo ? 'Vault' : 'From the vault'}>
           <AddressValue address={packed.sender} label="vault address" full />
         </Row>
         <Row label="Transaction">
@@ -331,8 +389,10 @@ function OperationProof({
               Run the checks again
             </Button>
           </section>
-          {proof.data.isProven && <Forgery operation={operation} />}
-          <Evidence transaction={transaction} operation={operation} proof={proof.data} />
+          {proof.data.isProven && key && verifier && (
+            <Forgery operation={operation} algorithm={key.algorithm} verifier={verifier} />
+          )}
+          <Evidence transaction={transaction} operation={operation} proof={proof.data} contracts={contracts} />
         </>
       )}
     </>
@@ -348,7 +408,7 @@ function Scope({ hash }: { hash: Hash }) {
           Only the vault’s approval is post-quantum. The bundler’s transaction around it and Ethereum’s consensus still
           use classical cryptography.
         </li>
-        <li>The on-chain ML-DSA verifier is unaudited, and its authors say that it is not for production.</li>
+        <li>The on-chain verifiers are unaudited, and not for production.</li>
         <li>
           The data comes from the Sepolia node behind this website. To use your own node and your own copy of the
           checks, run <code>pnpm verify:tx {hash}</code> in the project’s folder.

@@ -21,7 +21,7 @@ export function useFunds(vault: Vault | undefined) {
   })
 }
 
-function Deposit({ vault }: { vault: Vault }) {
+export function Deposit({ vault }: { vault: Vault }) {
   const { client, provider } = useSession()
   const queryClient = useQueryClient()
   const [amount, setAmount] = useState('')
@@ -84,11 +84,11 @@ const outcome = ({ success, bothVerified }: PastOperation) => {
   return success ? 'Sent' : 'Failed, fee paid'
 }
 
-function History({ vault }: { vault: Vault }) {
-  const { client, deployment } = useSession()
+export function History({ vault, fromBlock }: { vault: Vault; fromBlock: number }) {
+  const { client } = useSession()
   const history = useQuery({
     queryKey: vaultQueryKey(vault, 'history'),
-    queryFn: () => getHistory(client, vault.address, { fromBlock: BigInt(deployment.fromBlock) }),
+    queryFn: () => getHistory(client, vault.address, { fromBlock: BigInt(fromBlock) }),
   })
   return (
     <section aria-labelledby="history">
@@ -100,9 +100,7 @@ function History({ vault }: { vault: Vault }) {
       </ErrorNotice>
       {history.isPending && <p role="status">Reading the vault’s events…</p>}
       {history.data?.operations.length === 0 && (
-        <p>
-          No payments yet. <Link href="/send">Send the first one</Link>
-        </p>
+        <p>No payments yet. {vault.version === 1 && <Link href="/send">Send the first one</Link>}</p>
       )}
       {history.data && history.data.operations.length > 0 && (
         <table>
@@ -141,7 +139,7 @@ function History({ vault }: { vault: Vault }) {
           </tbody>
         </table>
       )}
-      {history.data && history.data.searchedFrom > BigInt(deployment.fromBlock) && (
+      {history.data && history.data.searchedFrom > BigInt(fromBlock) && (
         <p className="muted">
           This shows payments since block {history.data.searchedFrom.toString()}. The node no longer has older events.
         </p>
@@ -197,7 +195,7 @@ function VaultDetails({ vault }: { vault: Vault }) {
         </div>
       </dl>
       <Deposit vault={vault} />
-      <History vault={vault} />
+      <History vault={vault} fromBlock={deployment.fromBlock} />
     </>
   )
 }

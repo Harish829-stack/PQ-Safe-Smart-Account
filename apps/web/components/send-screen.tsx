@@ -25,7 +25,7 @@ import { useSession } from '@/lib/session.tsx'
 import { AddressValue, Button, ErrorNotice, Notice, Requires, StepHeading, TransactionLink, Value } from './ui.tsx'
 import { useFunds, vaultQueryKey } from './vault-screen.tsx'
 
-interface Payment {
+export interface Payment {
   to: Address
   value: bigint
 }
@@ -44,7 +44,7 @@ interface Signer {
   provider: WalletProvider
 }
 
-function PaymentForm({
+export function PaymentForm({
   vault,
   payment,
   pending,
@@ -154,7 +154,7 @@ function PaymentRecord({
   )
 }
 
-function SignatureLine({
+export function SignatureLine({
   position,
   scheme,
   signer,

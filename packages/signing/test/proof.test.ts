@@ -133,7 +133,7 @@ describe('the real payment', () => {
       expect(values.length).toBeGreaterThanOrEqual(2)
       expect(reason).toBeUndefined()
     }
-    expect(expandKey(creation?.mldsaPublicKey ?? '0x').id).toBe(REAL_KEY_ID)
+    expect(expandKey(creation?.publicKey ?? '0x').id).toBe(REAL_KEY_ID)
   })
 })
 

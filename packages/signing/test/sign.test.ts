@@ -24,7 +24,7 @@ let vault: Vault
 beforeEach(async () => {
   provider = new MockMetaMask(owner)
   const { publicKey } = await createSnapKey(provider, 'test vault')
-  vault = { address: vectors.vault, owner: owner.address, key: expandKey(publicKey) }
+  vault = { address: vectors.vault, owner: owner.address, key: expandKey(publicKey), version: 1 }
   provider.calls.length = 0
 })
 

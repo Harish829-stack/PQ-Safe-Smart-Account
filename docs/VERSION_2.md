@@ -3,8 +3,29 @@
 Every operation still needs two signatures: ECDSA, and one post-quantum algorithm that the owner picks. Version 1 stays
 as it is, and its vaults can't be upgraded. **Testnet only: the verifiers and these contracts are unaudited.**
 
-**State:** the contracts, their tests and the deployment script are ready. The web app, the signing library and the Snap
-don't know version 2 yet.
+**State:** live on Sepolia since 29 December 2026, with the addresses in
+[`deployments/sepolia-v2.json`](../deployments/sepolia-v2.json). The signing library, the proof page and the web app's
+**V2** page support it. **Not tried yet:** a payment through Pimlico's hosted bundler, and the page in a real MetaMask
+Flask. The tests use Pimlico's open-source bundler on a local chain, and a mock wallet.
+
+## Use it
+
+You need MetaMask Flask, because our Snap, [PQ Signer](../snap/README.md), can't go into regular MetaMask. Turn regular
+MetaMask off in that browser profile. In two terminals:
+
+```sh
+cd snap && pnpm install && pnpm start
+```
+
+```sh
+pnpm install && pnpm app
+```
+
+Then open <http://127.0.0.1:3000/v2>, connect, install PQ Signer, choose an algorithm and create the vault. A different
+address for the web app, such as one on Netlify, has to be added to `allowedOrigins` in `snap/snap.manifest.json` first.
+Then run `pnpm build` in `snap` and install the Snap again.
+
+## The algorithms
 
 | Algorithm | Standard | Gas per payment | Verifier |
 |---|---|---|---|
@@ -17,6 +38,9 @@ Measured with `handleOps` on a local chain with Sepolia's rules (Amsterdam). The
 200,000 more.
 
 ## Changing the algorithm
+
+On the V2 page, **Change the algorithm** asks for four approvals: the new key, the new key's signature, ECDSA, and the
+current post-quantum key. A change used 1.2 to 5.5 million gas in the tests, and the vault was charged up to 6.1 million.
 
 `changeAlgorithm` is an operation like any other, with these rules:
 
@@ -40,6 +64,11 @@ If a transaction fails, run the deployment again. It skips what exists. The resu
 
 ## Notes
 
+- **The bundler doesn't estimate a change itself.** Alto runs an operation many times in one call to estimate it, and for
+  a change to a large key that goes over the gas limit of a transaction. So the library asks for the estimate of an empty
+  payment, and adds the call's gas from the node and 64 gas for each byte of extra data.
+- **A vault is found by its first key.** That key decided the address, so PQ Signer has to list it as well as the current
+  one. After removing the Snap, create the keys again in the same order.
 - **Falcon goes through our adapter, not solidity-pqc's `Falcon512Verifier`.** That one reads its own storage, which
   ERC-7562 forbids during validation. The adapter only rearranges bytes. A 666-byte signature is decoded to 1,064 bytes
   before it is sent.

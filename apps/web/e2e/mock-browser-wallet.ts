@@ -1,11 +1,13 @@
 // TEST ONLY. A MOCK of MetaMask in the browser. The page talks to it like to the real one (EIP-1193 and EIP-6963), and
 // it answers from this Node process with a local test key. The Snap behind it is the real published bundle, so the
 // ML-DSA-65 signatures are genuine. It approves everything unless a test says otherwise.
-import { listSnapKeys } from '@pq-vault/signing'
+
 import type { Page } from '@playwright/test'
+import { listSnapKeys, PQ_SIGNER_VERSION } from '@pq-vault/signing'
 import { type Address, createWalletClient, type Hex, hexToBigInt, http } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { sepolia } from 'viem/chains'
+import { MockFlask } from '../../../packages/signing/test/mock-flask.ts'
 import { MockMetaMask } from '../../../packages/signing/test/mock-wallet.ts'
 
 interface Transaction {
@@ -16,6 +18,8 @@ interface Transaction {
 
 export class MockBrowserWallet extends MockMetaMask {
   readonly rpcUrl: string
+  /** How the wallet announces itself. */
+  protected readonly rdns: string = 'io.metamask'
   isConnected = false
   /** What wallet_requestSnaps installs. */
   snapToInstall: string | undefined = this.snapVersion
@@ -90,7 +94,7 @@ export class MockBrowserWallet extends MockMetaMask {
         return { error: { code: code ?? -32603, message } }
       }
     })
-    await page.addInitScript(() => {
+    await page.addInitScript((rdns) => {
       type Listener = (value: unknown) => void
       const listeners = new Map<Listener, EventListener>()
       const provider = {
@@ -112,11 +116,28 @@ export class MockBrowserWallet extends MockMetaMask {
           if (wrapped) window.removeEventListener(`mock-wallet:${event}`, wrapped)
         },
       }
-      const info = { uuid: 'mock-wallet', name: 'Mock MetaMask', icon: 'data:,', rdns: 'io.metamask' }
+      const info = { uuid: 'mock-wallet', name: 'Mock MetaMask', icon: 'data:,', rdns }
       const announce = () =>
         window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail: Object.freeze({ info, provider }) }))
       window.addEventListener('eip6963:requestProvider', announce)
       announce()
-    })
+    }, this.rdns)
+  }
+}
+
+/** A MOCK of MetaMask Flask without PQ Signer, until the page installs it. */
+export class MockBrowserFlask extends MockBrowserWallet {
+  protected override readonly rdns = 'io.metamask.flask'
+  readonly flask = new MockFlask(this.account)
+
+  constructor(rpcUrl: string) {
+    super(rpcUrl)
+    this.flask.snapVersion = undefined
+  }
+
+  override async request(request: { method: string; params?: unknown }): Promise<unknown> {
+    if (!/^wallet_(getSnaps|requestSnaps|invokeSnap)$/.test(request.method)) return super.request(request)
+    if (request.method === 'wallet_requestSnaps') this.flask.snapVersion = PQ_SIGNER_VERSION
+    return this.flask.request(request)
   }
 }

@@ -55,6 +55,13 @@ describe('bundler route', () => {
     ])
   })
 
+  it('has room for a change of the key from ML-DSA-65 to ML-DSA-65, and for smaller signatures', async () => {
+    const change = { ...signed, callData: `0x${'ab'.repeat(43_748)}` }
+    const falcon = { ...signed, signature: `0x${'ab'.repeat(2_400)}` }
+    for (const request of [change, falcon])
+      expect((await post('bundler', rpc('eth_sendUserOperation', [request, ENTRY_POINT]))).status).toBe(200)
+  })
+
   it('uses the public bundler without a key', async () => {
     await post('bundler', rpc('pimlico_getUserOperationGasPrice', []))
     expect(upstreamCalls()[0]?.url).toBe('https://public.pimlico.io/v2/11155111/rpc')
@@ -79,8 +86,8 @@ describe('bundler route', () => {
     expect(mockUpstream).not.toHaveBeenCalled()
   })
 
-  it('refuses more than 128 KB, whatever the headers say', async () => {
-    const callData = `0x${'00'.repeat(70_000)}`
+  it('refuses more than 192 KB, whatever the headers say', async () => {
+    const callData = `0x${'00'.repeat(100_000)}`
     const { status } = await post('bundler', rpc('eth_sendUserOperation', [{ ...signed, callData }, ENTRY_POINT]))
     expect(status).toBe(413)
     expect(mockUpstream).not.toHaveBeenCalled()
@@ -156,7 +163,7 @@ describe('chain route', () => {
   })
 
   it('has room for a simulated operation', async () => {
-    const data = `0x${'ab'.repeat(43_000)}`
+    const data = `0x${'ab'.repeat(86_500)}`
     expect((await post('rpc', rpc('eth_call', [{ to: ENTRY_POINT, data }, 'latest']))).status).toBe(200)
   })
 

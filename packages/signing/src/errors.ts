@@ -11,6 +11,7 @@ export type VaultErrorCode =
   | 'INVALID_PUBLIC_KEY'
   | 'VAULT_NOT_FOUND'
   | 'VAULT_MISMATCH'
+  | 'SAME_KEY'
   // Operation and signatures
   | 'HASH_MISMATCH'
   | 'ECDSA_INVALID'

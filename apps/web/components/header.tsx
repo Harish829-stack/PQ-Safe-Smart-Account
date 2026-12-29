@@ -10,6 +10,7 @@ const PAGES = [
   ['/vault', 'Vault'],
   ['/send', 'Send'],
   ['/proof', 'Proof'],
+  ['/v2', 'V2'],
 ] as const
 
 export function Header() {

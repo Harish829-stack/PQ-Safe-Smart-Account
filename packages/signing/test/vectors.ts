@@ -18,7 +18,7 @@ export const vectors = {
   vault: json.vault as Address,
   factory: json.factory as Address,
   verifier: json.verifier as Address,
-  key: json.key as PqKey,
+  key: { algorithm: 'ML-DSA-65', ...json.key } as PqKey,
   valid: json.valid.map((v) => {
     const { sender, callData, ...numbers } = v.operation
     return {

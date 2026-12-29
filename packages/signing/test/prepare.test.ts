@@ -15,7 +15,7 @@ import { mockBundler, mockNode, rpcError } from './mock-network.ts'
 import { stranger } from './test-keys.ts'
 import { vectors } from './vectors.ts'
 
-const vault: Vault = { address: vectors.vault, owner: vectors.owner, key: vectors.key }
+const vault: Vault = { address: vectors.vault, owner: vectors.owner, key: vectors.key, version: 1 }
 const ONE_ETH: [Call] = [{ to: stranger.address, value: parseEther('1') }]
 const FEES: Fees = { maxFeePerGas: 10n, maxPriorityFeePerGas: 1n }
 

@@ -1,6 +1,18 @@
-import { type Address, type Hash, type Hex, isAddress, isAddressEqual, isHex, numberToHex } from 'viem'
-import { CHAIN_ID, SNAP_ID, SNAP_VERSION } from './constants.ts'
+import {
+  type Address,
+  bytesToHex,
+  type Hash,
+  type Hex,
+  hexToBytes,
+  isAddress,
+  isAddressEqual,
+  isHex,
+  numberToHex,
+} from 'viem'
+import { ALGORITHMS, type AlgorithmName, isAlgorithmName } from './algorithms.ts'
+import { CHAIN_ID, PQ_SIGNER_ID, PQ_SIGNER_VERSION, SNAP_ID, SNAP_VERSION } from './constants.ts'
 import { VaultError } from './errors.ts'
+import type { PqKey } from './keys.ts'
 import { type Operation, operationTypedData } from './operation.ts'
 import { parseSnapSignature } from './signature.ts'
 
@@ -137,4 +149,84 @@ export async function signWithSnap(
     ecdsaSignature: ecdsa,
   })
   return parseSnapSignature(result, ecdsa)
+}
+
+// --- PQ Signer, our own Snap for MetaMask Flask, which version 2 uses ---
+
+type PqSignerMethod = 'pq_listKeys' | 'pq_createKey' | 'pq_signHash'
+
+export interface PqSignerKey extends SnapKey {
+  readonly algorithm: AlgorithmName
+}
+
+const invokePqSigner = (provider: WalletProvider, method: PqSignerMethod, params?: Record<string, string>) =>
+  request(provider, 'wallet_invokeSnap', {
+    snapId: PQ_SIGNER_ID,
+    request: params ? { method, params } : { method },
+  })
+
+/** Refuses to go on unless exactly the expected version of PQ Signer is installed and connected. */
+export async function assertPqSigner(provider: WalletProvider): Promise<void> {
+  const snaps = (await request(provider, 'wallet_getSnaps')) as Record<string, { version?: string }> | null
+  const version = snaps?.[PQ_SIGNER_ID]?.version
+  if (version !== PQ_SIGNER_VERSION)
+    throw new VaultError('SNAP_MISSING', `PQ Signer ${PQ_SIGNER_VERSION} is needed. Found: ${version ?? 'none'}.`)
+}
+
+/**
+ * Asks the user to install and connect PQ Signer. Flask installs a local Snap anew on each request, and refusing that
+ * removes the Snap with its list of keys. So this asks only when the right version isn't there.
+ */
+export async function connectPqSigner(provider: WalletProvider): Promise<void> {
+  if (
+    await assertPqSigner(provider).then(
+      () => true,
+      () => false,
+    )
+  )
+    return
+  await request(provider, 'wallet_requestSnaps', { [PQ_SIGNER_ID]: {} })
+  await assertPqSigner(provider)
+}
+
+function readPqSignerKey(key: unknown): PqSignerKey {
+  const { keyId, publicKey, algorithm, label } = (key ?? {}) as Record<string, unknown>
+  if (typeof keyId !== 'string' || !isHex(publicKey) || typeof algorithm !== 'string') throw badKey()
+  return { keyId, publicKey, algorithm: algorithm as AlgorithmName, label: String(label ?? '') }
+}
+
+/** The keys that a vault can use. The Snap also has Falcon-1024 keys, which no vault accepts. */
+export async function listPqSignerKeys(provider: WalletProvider): Promise<PqSignerKey[]> {
+  const keys = await invokePqSigner(provider, 'pq_listKeys')
+  if (!Array.isArray(keys)) throw badKey()
+  return keys.map(readPqSignerKey).filter(({ algorithm }) => isAlgorithmName(algorithm))
+}
+
+/** Creates a key inside the Snap. The recovery phrase restores it, if the keys are created again in the same order. */
+export async function createPqSignerKey(
+  provider: WalletProvider,
+  algorithm: AlgorithmName,
+  label: string,
+): Promise<PqSignerKey> {
+  const key = readPqSignerKey(await invokePqSigner(provider, 'pq_createKey', { algorithm, label }))
+  if (key.algorithm !== algorithm) throw badKey()
+  return key
+}
+
+/** The post-quantum signature, in the form that the on-chain verifier reads. Finds the Snap's key by its public half. */
+export async function signWithPqSigner(
+  provider: WalletProvider,
+  { hash, key }: { hash: Hash; key: PqKey },
+): Promise<Hex> {
+  const keys = await listPqSignerKeys(provider)
+  const own = keys.find((k) => k.algorithm === key.algorithm && k.publicKey.toLowerCase() === key.raw)
+  if (!own) throw new VaultError('SNAP_KEY_MISSING', `PQ Signer does not have this ${key.algorithm} key.`)
+  const answer = (await invokePqSigner(provider, 'pq_signHash', { keyId: own.keyId, hash })) as { signature?: unknown }
+  if (!isHex(answer?.signature))
+    throw new VaultError('SNAP_BAD_RESPONSE', 'Unexpected answer from the Snap: no signature.')
+  try {
+    return bytesToHex(ALGORITHMS[key.algorithm].toVerifierSignature(hexToBytes(answer.signature)))
+  } catch (cause) {
+    throw new VaultError('SNAP_BAD_RESPONSE', 'Unexpected answer from the Snap: a malformed signature.', cause)
+  }
 }

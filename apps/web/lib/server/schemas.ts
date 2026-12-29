@@ -1,4 +1,4 @@
-import { ENTRY_POINT } from '@pq-vault/signing'
+import { ALGORITHM_NAMES, ENTRY_POINT, operationSignatureBytes } from '@pq-vault/signing'
 import { z } from 'zod'
 import type { RpcRequest } from './json-rpc.ts'
 
@@ -23,20 +23,22 @@ const optionalParams = z
 
 // --- Bundler ---
 
-/** abi.encode(65-byte ECDSA signature, 3,309-byte ML-DSA-65 signature, 38,112-byte key) */
-const SIGNATURE_BYTES = 41_728
+/** abi.encode(65-byte ECDSA signature, post-quantum signature, key). Each algorithm has one size: 41,728 for ML-DSA-65. */
+const signature = z.union(ALGORITHM_NAMES.map((algorithm) => fixed(operationSignatureBytes(algorithm))))
+/** A change to ML-DSA-65 carries both forms of the new key and a signature, about 43,700 bytes. */
+const MAX_CALL_DATA_BYTES = 44 * 1024
 /** Strict: a vault never has a factory or a paymaster in its operation. */
 const operation = z.strictObject({
   sender: address,
   nonce: quantity,
-  callData: hex(8_192),
-  signature: fixed(SIGNATURE_BYTES),
+  callData: hex(MAX_CALL_DATA_BYTES),
+  signature,
   maxFeePerGas: quantity,
   maxPriorityFeePerGas: quantity,
 })
 const gasLimits = { callGasLimit: quantity, verificationGasLimit: quantity, preVerificationGas: quantity }
 
-export const MAX_BUNDLER_REQUEST_BYTES = 128 * 1024
+export const MAX_BUNDLER_REQUEST_BYTES = 192 * 1024
 export const bundlerRequest: z.ZodType<RpcRequest> = z.discriminatedUnion('method', [
   call('pimlico_getUserOperationGasPrice', optionalParams),
   call('eth_estimateUserOperationGas', z.tuple([operation, entryPoint])),
@@ -47,7 +49,7 @@ export const bundlerRequest: z.ZodType<RpcRequest> = z.discriminatedUnion('metho
 // --- Chain, read-only ---
 
 /** Room for a simulated operation in one call. */
-const MAX_CALL_BYTES = 64 * 1024
+const MAX_CALL_BYTES = 96 * 1024
 const transaction = z.strictObject({
   from: address.optional(),
   to: address,
@@ -65,7 +67,7 @@ const filter = z.strictObject({
   toBlock: block,
 })
 
-export const MAX_CHAIN_REQUEST_BYTES = 160 * 1024
+export const MAX_CHAIN_REQUEST_BYTES = 224 * 1024
 export const chainRequest: z.ZodType<RpcRequest> = z.discriminatedUnion('method', [
   call('eth_chainId', optionalParams),
   call('eth_blockNumber', optionalParams),

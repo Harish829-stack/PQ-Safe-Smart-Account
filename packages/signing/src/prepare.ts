@@ -1,6 +1,6 @@
-import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
-import { bytesToHex, concatHex, type Hash, type Hex, hexToBigInt, type PublicClient, toHex } from 'viem'
+import { bytesToHex, concatHex, type Hash, type Hex, hexToBigInt, type PublicClient, size, toHex } from 'viem'
 import type { BundlerClient } from 'viem/account-abstraction'
+import { ALGORITHMS, type AlgorithmName } from './algorithms.ts'
 import { ENTRY_POINT } from './constants.ts'
 import { VaultError } from './errors.ts'
 import { type Call, checkHash, encodeCalls, type Operation } from './operation.ts'
@@ -23,20 +23,21 @@ export interface PreparedOperation {
 }
 
 /** Never sign with less, whatever the bundler says. See test/integration/gas.test.ts for the measurement. */
-export const MIN_VERIFICATION_GAS = 1_700_000n
+export const MIN_VERIFICATION_GAS = ALGORITHMS['ML-DSA-65'].minVerificationGas
 
 const withMargin = (gas: bigint) => (gas * 12n) / 10n
 const max = (a: bigint, b: bigint) => (a > b ? a : b)
 
 /**
- * A signature for gas estimates. It has the vault's real key and a real ML-DSA-65 signature by a throwaway key, so the
+ * A signature for gas estimates. It has the vault's real key and a real post-quantum signature by a throwaway key, so the
  * verifier does all of its work. Random bytes would fail early and give an estimate that is far too low.
  */
-export function sampleSignature(expandedKey: Hex): Hex {
-  const { secretKey } = ml_dsa65.keygen()
+export function sampleSignature(expandedKey: Hex, algorithm: AlgorithmName = 'ML-DSA-65'): Hex {
+  const { signer, toVerifierSignature } = ALGORITHMS[algorithm]
+  const { secretKey } = signer.keygen()
   return encodeSignature({
     ecdsa: concatHex([toHex(1n, { size: 32 }), toHex(1n, { size: 32 }), '0x1b']), // well-formed, by nobody
-    mldsa: bytesToHex(ml_dsa65.sign(new Uint8Array(32), secretKey)),
+    mldsa: bytesToHex(toVerifierSignature(signer.sign(new Uint8Array(32), secretKey))),
     expandedKey,
   })
 }
@@ -59,22 +60,35 @@ const withHeadroom = (fees: Fees): Fees => ({ ...fees, maxFeePerGas: withMargin(
 export const maxFee = (o: Operation): bigint =>
   (o.callGasLimit + o.verificationGasLimit + o.preVerificationGas) * o.maxFeePerGas
 
+/** What each byte of a transaction's data costs at least under the Amsterdam rules (EIP-7976). */
+const DATA_BYTE_GAS = 64n
+
+/**
+ * A change of the key carries two large keys and checks two signatures. The bundler estimates by running an operation
+ * many times inside one call, and for a change that needs more gas than a transaction may use. So the bundler estimates
+ * an empty payment, and the size of the change's data is added here.
+ */
+const STAND_IN = encodeCalls([{ to: '0x000000000000000000000000000000000000dEaD', value: 0n }])
+
 /** Builds an operation, fixes its gas and checks that it can work. Nothing may change after this, or it needs new signatures. */
 export async function prepareOperation({
   client,
   bundler,
   vault,
-  calls,
   fees,
+  ...what
 }: {
   client: PublicClient
   bundler: BundlerClient
   vault: Vault
-  calls: readonly [Call, ...Call[]]
   fees?: Fees
-}): Promise<PreparedOperation> {
-  const callData = encodeCalls(calls)
-  const value = calls.reduce((sum, call) => sum + (call.value ?? 0n), 0n)
+} & (
+  | { calls: readonly [Call, ...Call[]] }
+  /** A call of the vault's own functions instead, from `encodeChange`. It moves no ETH. */
+  | { callData: Hex }
+)): Promise<PreparedOperation> {
+  const callData = 'calls' in what ? encodeCalls(what.calls) : what.callData
+  const value = 'calls' in what ? what.calls.reduce((sum, call) => sum + (call.value ?? 0n), 0n) : 0n
   const [nonce, funds, { maxFeePerGas, maxPriorityFeePerGas }] = await Promise.all([
     getNonce(client, vault.address),
     getFunds(client, vault.address),
@@ -93,14 +107,23 @@ export async function prepareOperation({
     maxFeePerGas,
     maxPriorityFeePerGas,
   }
-  const estimate = await estimateWithBundler(bundler, draft, sampleSignature(vault.key.expanded))
+  const isPayment = 'calls' in what
+  const estimate = await estimateWithBundler(
+    bundler,
+    isPayment ? draft : { ...draft, callData: STAND_IN },
+    sampleSignature(vault.key.expanded, vault.key.algorithm),
+  )
+  const extraBytes = isPayment ? 0 : size(callData) - size(STAND_IN)
   const operation: Operation = {
     ...draft,
     // Alto 0.0.21 leaves out the cost of creating the recipient's account, which the node includes.
     callGasLimit: withMargin(max(estimate.callGasLimit, callGas)),
-    verificationGasLimit: max(withMargin(estimate.verificationGasLimit), MIN_VERIFICATION_GAS),
+    verificationGasLimit: max(
+      withMargin(estimate.verificationGasLimit),
+      ALGORITHMS[vault.key.algorithm].minVerificationGas,
+    ),
     // Charged in full whether it is needed or not, and the bundler checks it with the same formula: no margin.
-    preVerificationGas: estimate.preVerificationGas,
+    preVerificationGas: estimate.preVerificationGas + DATA_BYTE_GAS * BigInt(extraBytes),
   }
 
   const fee = maxFee(operation)

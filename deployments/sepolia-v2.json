@@ -1,0 +1,44 @@
+{
+  "chainId": 11155111,
+  "entryPoint": "0x433709009B8330FDa32311DF1C2AFA402eD8D009",
+  "keccakHelper": "0x305407fA59519Eb3fF6C4D9800A5b09645F1cD72",
+  "mldsa65Verifier": "0xC0172AdfDdE513115804a6a59dA0C133DD90FeC3",
+  "commit": "6b1d2150c8e79692310dbd6f570cfd5590ef7417",
+  "compiler": {
+    "solc": "0.8.39",
+    "viaIR": true,
+    "optimizerRuns": 200,
+    "evmVersion": "osaka"
+  },
+  "mldsa44Verifier": {
+    "address": "0x29CdE77B1aACB927DBD9bfD88E89ec3AE9f87C32",
+    "codeHash": "0x18c26c606c39e576eaf274168f0751144b28a6f0d79d254b13e5107b88dbe5dd",
+    "tx": "0x150903c2c68f36bc446c196c85b4c344458bec9cd35a5f38b27f940c67f70594"
+  },
+  "slhdsaVerifier": {
+    "address": "0xe4162E524eD287cAAb4e5a78Eb2aC5c279018ca5",
+    "codeHash": "0xdd5833af7ae42b0a91c722d7f566c84f48cf295d68c70a3ee440567e72f59b15",
+    "tx": "0xbb5cbc2a5b4d05f0db3012d57f01d7697d368035fe2b0e03f0179f69a5ab82bb"
+  },
+  "falconKeccakHelper": {
+    "address": "0x6B8018dAE8396021C6B38C417b3C1903DA26B1A2",
+    "codeHash": "0x00f497d8e04ceac8ae4430fb0b09a92b890b5bd49526c3d11510987d9c7beeab",
+    "tx": "0x2bae58dc93692ad8ce3bf23d281928355e0547caed27183cc5f13075ce493d13"
+  },
+  "falconCore": {
+    "address": "0xfdC99c58aC1CD989f24Ac7060b14C9b4b73513A6",
+    "codeHash": "0xba1e806c4969b452e2b5b29bfcb10ebfb3f4e1c619421e2db1f627be41622b81",
+    "tx": "0x6f04db7f92c767ba7aac0fa8791099b3ede67b449324c69b4ad7e6bc9137b959"
+  },
+  "falconAdapter": {
+    "address": "0x0cfd978067CA3FaD04258c47dDf4b5783De29D09",
+    "codeHash": "0x52d602583e3440104e1a6b1958c1a6f4af3a2d302ba42b118ab63aa6ed0f7298",
+    "tx": "0x3ac20ce0e236b8cb7d6bbfaad3f1f6b861152535e32200debfafa86b2026108c"
+  },
+  "factory": {
+    "address": "0x1b021eAeAa91D23551D9697C811C4eba2F0e979A",
+    "codeHash": "0x23c63ae16636864389c772c4746cce7f73cebae3bbd27ec8685fd9139f6c14c6",
+    "tx": "0x69c02639e0849fdc017702ca83ce1c2fde577ddef5b6b546001d733783569a31",
+    "block": 12435876
+  }
+}

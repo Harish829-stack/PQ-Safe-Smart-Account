@@ -52,7 +52,7 @@ function ConnectWallet() {
   )
 }
 
-function SwitchNetwork() {
+export function SwitchNetwork() {
   const { mutate: switchChain, isPending, error } = useSwitchChain()
   return (
     <>

@@ -27,7 +27,7 @@ const open = (changed: Record<string, unknown> = {}, code = '0x6001') =>
 
 describe('opening a vault', () => {
   test('returns it when everything matches', async () => {
-    expect(await open()).toEqual({ address: vectors.vault, owner: vectors.owner, key: vectors.key })
+    expect(await open()).toEqual({ address: vectors.vault, owner: vectors.owner, key: vectors.key, version: 1 })
   })
 
   test('says when it does not exist yet', async () => {

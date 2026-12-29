@@ -33,6 +33,7 @@ async function acvp(file: string, algorithm: AlgorithmName): Promise<Test[]> {
 
 for (const [algorithm, family, fips] of [
   ['ML-DSA-44', 'ML-DSA', 'FIPS204'],
+  ['ML-DSA-65', 'ML-DSA', 'FIPS204'],
   ['SLH-DSA-SHA2-128s', 'SLH-DSA', 'FIPS205'],
 ] as const) {
   const { signer } = ALGORITHMS[algorithm]
@@ -70,6 +71,7 @@ for (const [algorithm, family, fips] of [
 
 const LIBOQS = {
   'ML-DSA-44': liboqs.createMLDSA44,
+  'ML-DSA-65': liboqs.createMLDSA65,
   'SLH-DSA-SHA2-128s': liboqs.createSlhDsaSha2128s,
   'Falcon-512': liboqs.createFalconPadded512,
   'Falcon-1024': liboqs.createFalconPadded1024,

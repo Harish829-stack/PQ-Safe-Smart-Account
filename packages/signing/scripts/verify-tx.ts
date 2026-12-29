@@ -1,28 +1,30 @@
 // Proves from Sepolia's data that a vault checked both signatures of a payment. Same checks as the proof page.
 //
-//   pnpm verify:tx <transaction hash>            the eight checks, then an attempt to forge the ML-DSA signature
-//   pnpm verify:tx <transaction hash> --tamper   changes one byte of the downloaded ML-DSA signature before the checks,
+//   pnpm verify:tx <transaction hash>            the eight checks, then an attempt to forge the post-quantum signature
+//   pnpm verify:tx <transaction hash> --tamper   changes one byte of the downloaded post-quantum signature before the checks,
 //                                                to show that they notice it
 //
 // Exit code 0 means proven, 1 not proven, 2 that the transaction could not be read. It sends no transaction.
 // Uses SEPOLIA_RPC_URL from .env.local, .env or the shell, and a public node when that one fails.
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { type BaseError, createPublicClient, fallback, formatEther, http, isHash } from 'viem'
+import { type Address, type BaseError, createPublicClient, fallback, formatEther, http, isHash } from 'viem'
 import { sepolia } from 'viem/chains'
 import {
   decodeCalls,
   decodeSignature,
   encodeSignature,
+  hasAlgorithm,
   invertByte,
-  type KnownContracts,
   proveOperation,
+  proveOperationV2,
   type ReportedOperation,
   type ReportedTransaction,
   readTransaction,
   tryToForge,
   VaultError,
 } from '../src/index.ts'
+import { readContracts, readContractsV2 } from './deployments.ts'
 
 const ROOT = new URL('../../../', import.meta.url)
 const PUBLIC_RPC = 'https://ethereum-sepolia-rpc.publicnode.com'
@@ -30,28 +32,20 @@ const TAMPERED_BYTE = 1000
 
 for (const file of ['.env.local', '.env']) if (existsSync(new URL(file, ROOT))) process.loadEnvFile(new URL(file, ROOT))
 
-function readContracts(): KnownContracts {
-  const file = process.env.DEPLOYMENT_FILE ?? new URL('deployments/sepolia.json', ROOT)
-  const { factory, mldsa65Verifier } = JSON.parse(readFileSync(file, 'utf8'))
-  return {
-    factory: factory.address,
-    fromBlock: BigInt(factory.block),
-    verifier: mldsa65Verifier.address,
-    verifierCodeHash: mldsa65Verifier.codeHash,
-  }
-}
-
 const LABELS = { pass: 'PASS', fail: 'FAIL', 'not-run': 'NOT RUN' }
 const line = (label: string, text: string) => console.log(`${label.padEnd(8)} ${text}`)
 
 function tamper(operation: ReportedOperation): ReportedOperation {
   const parts = decodeSignature(operation.packed.signature)
   const { changed, before, after } = invertByte(parts.mldsa, TAMPERED_BYTE)
-  console.log(`\nTAMPERED INPUT: byte ${TAMPERED_BYTE + 1} of the ML-DSA signature changed from ${before} to ${after}`)
+  console.log(
+    `\nTAMPERED INPUT: byte ${TAMPERED_BYTE + 1} of the post-quantum signature changed from ${before} to ${after}`,
+  )
   return { ...operation, packed: { ...operation.packed, signature: encodeSignature({ ...parts, mldsa: changed }) } }
 }
 
-async function prove(transaction: ReportedTransaction, operation: ReportedOperation): Promise<boolean> {
+/** Returns the verifier that the vault used if every check passed. */
+async function prove(transaction: ReportedTransaction, operation: ReportedOperation): Promise<Address | undefined> {
   console.log(`\nOperation ${operation.hash}`)
   console.log(`Vault     ${operation.packed.sender}`)
   for (const { to, value } of decodeCalls(operation.packed.callData) ?? [])
@@ -59,7 +53,12 @@ async function prove(transaction: ReportedTransaction, operation: ReportedOperat
   if (operation.entryPointReport)
     console.log(`Gas       ${operation.entryPointReport.actualGasUsed} charged to the vault`)
 
-  const { checks, isProven } = await proveOperation(client, contracts, transaction, operation)
+  const isV2 = await hasAlgorithm(client, operation.packed.sender)
+  const contractsV2 = readContractsV2()
+  const { checks, isProven, key } = isV2
+    ? await proveOperationV2(client, contractsV2, transaction, operation)
+    : await proveOperation(client, contracts, transaction, operation)
+  if (key) console.log(`Algorithm ${key.algorithm}, vault version ${isV2 ? 2 : 1}`)
   for (const [index, { title, status, values, reason }] of checks.entries()) {
     console.log()
     line(LABELS[status], `${index + 1}. ${title}`)
@@ -67,20 +66,28 @@ async function prove(transaction: ReportedTransaction, operation: ReportedOperat
     for (const [source, value] of values) line('', `${source.padEnd(width)}  ${value}`)
     if (reason) line('', reason)
   }
-  return isProven
+  if (!isProven || !key) return undefined
+  return isV2 ? contractsV2.verifiers[key.algorithm].address : contracts.verifier
 }
 
-async function forge(operation: ReportedOperation): Promise<boolean> {
-  const { position, before, after, attempts, isAsExpected } = await tryToForge(client, contracts, operation)
-  console.log(`\nTry to forge it: byte ${position + 1} of the ML-DSA signature changed from ${before} to ${after}`)
+async function forge(verifier: Address, operation: ReportedOperation): Promise<boolean> {
+  const { position, before, after, attempts, hasNewKey, isAsExpected } = await tryToForge(
+    client,
+    { verifier },
+    operation,
+  )
+  console.log(
+    `\nTry to forge it: byte ${position + 1} of the post-quantum signature changed from ${before} to ${after}`,
+  )
   for (const { askedContract, isForged, isAccepted, answer } of attempts) {
-    const signature = isForged ? 'the forged ML-DSA signature' : 'the real ML-DSA signature'
+    const signature = isForged ? 'the forged post-quantum signature' : 'the real post-quantum signature'
     const sent = askedContract === 'vault' ? `the valid ECDSA signature with ${signature}` : signature
     line(
       isForged === isAccepted ? 'FAIL' : 'PASS',
       `The ${askedContract} ${isAccepted ? 'accepts' : 'refuses'} ${sent} (${answer})`,
     )
   }
+  if (hasNewKey) line('', 'The vault has another key now, so only the verifier was asked.')
   return isAsExpected
 }
 
@@ -109,8 +116,8 @@ try {
   if (!isProven) console.log('\nNo vault operation in this transaction, so there is nothing to prove.')
   for (const original of transaction.operations) {
     const operation = options.tamper ? tamper(original) : original
-    if (!(await prove(transaction, operation))) isProven = false
-    else if (!(await forge(operation))) isProven = false
+    const verifier = await prove(transaction, operation)
+    if (!verifier || !(await forge(verifier, operation))) isProven = false
   }
   console.log(isProven ? '\nPROVEN: the vault checked both signatures on-chain.' : '\nNOT PROVEN')
   process.exitCode = isProven ? 0 : 1

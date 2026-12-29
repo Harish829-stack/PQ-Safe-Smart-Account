@@ -30,6 +30,8 @@ function walletCode(error: unknown): unknown {
 }
 
 export function messageOf(error: unknown): string {
+  // Version 2 has another Snap, and its own messages say what to do.
+  if (error instanceof VaultError && error.message.startsWith('PQ Signer')) return error.message
   if (error instanceof VaultError) return MESSAGES[error.code] ?? error.message
   const code = walletCode(error)
   if (code === 4001) return MESSAGES.USER_REJECTED as string

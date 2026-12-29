@@ -25,3 +25,23 @@ export const factoryAbi = parseAbi([
 ])
 
 export const verifierAbi = parseAbi(['function verify(bytes pk, bytes32 m, bytes signature) view returns (bytes4)'])
+
+// Version 2. Its HybridSignatureVerified event is the one of version 1.
+
+export const vaultV2Abi = parseAbi([
+  'function changeAlgorithm(uint8 newAlgorithm, bytes publicKey, bytes newKey, bytes newKeySignature)',
+  'function changeHash(uint8 newAlgorithm, bytes32 newKeyId) view returns (bytes32)',
+  'function algorithm() view returns (uint8)',
+  'function changeCount() view returns (uint64)',
+  'function ecdsaOwner() view returns (address)',
+  'function pqKeyId() view returns (bytes32)',
+  'function pqVerifier() view returns (address)',
+  'function entryPoint() view returns (address)',
+  'event AlgorithmChanged(uint8 indexed previousAlgorithm, uint8 indexed newAlgorithm, bytes32 indexed newKeyId, bytes publicKey)',
+])
+
+export const factoryV2Abi = parseAbi([
+  'function createVault(address ecdsaOwner, uint8 algorithm, bytes32 pqKeyId, bytes publicKey) returns (address vault)',
+  'function predictVault(address ecdsaOwner, uint8 algorithm, bytes32 pqKeyId, bytes publicKey) view returns (address)',
+  'event VaultCreated(address indexed vault, address indexed ecdsaOwner, bytes32 indexed pqKeyId, uint8 algorithm, bytes publicKey)',
+])

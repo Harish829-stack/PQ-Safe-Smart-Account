@@ -4,7 +4,12 @@ import { spawn } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { startLocalNetwork, VERIFIER, VERIFIER_CODE_HASH } from '../../../contracts/test/integration/local-network.ts'
+import {
+  readJson,
+  startLocalNetwork,
+  VERIFIER,
+  VERIFIER_CODE_HASH,
+} from '../../../contracts/test/integration/local-network.ts'
 
 const PORT = '3199'
 const WEB = join(import.meta.dirname, '..')
@@ -18,8 +23,13 @@ export default async function setup() {
     mldsa65Verifier: { address: VERIFIER, codeHash: VERIFIER_CODE_HASH },
   }
   await network.node.setIntervalMining({ interval: 1 }) // like a real chain, new blocks also come without transactions
-  const file = join(mkdtempSync(join(tmpdir(), 'pq-vault-e2e-')), 'deployment.json')
+  const folder = mkdtempSync(join(tmpdir(), 'pq-vault-e2e-'))
+  const file = join(folder, 'deployment.json')
   writeFileSync(file, JSON.stringify(deployment))
+  // Version 2 is the live one. Its searches start at the fork, because no vault here is older.
+  const liveV2 = readJson('deployments/sepolia-v2.json')
+  const fileV2 = join(folder, 'deployment-v2.json')
+  writeFileSync(fileV2, JSON.stringify({ ...liveV2, factory: { ...liveV2.factory, block: deployment.factory.block } }))
   process.env.E2E_RPC_URL = network.rpcUrl
   process.env.E2E_BUNDLER_URL = network.bundlerUrl
   process.env.E2E_FACTORY = factory.address
@@ -31,6 +41,7 @@ export default async function setup() {
     env: {
       ...process.env,
       DEPLOYMENT_FILE: file,
+      DEPLOYMENT_V2_FILE: fileV2,
       SEPOLIA_RPC_URL: network.rpcUrl,
       SEPOLIA_RPC_FALLBACK_URL: network.rpcUrl,
       BUNDLER_URL: network.bundlerUrl,

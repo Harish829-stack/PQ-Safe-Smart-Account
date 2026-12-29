@@ -1,7 +1,7 @@
 # PQ Signer
 
 A Snap for [MetaMask Flask](https://docs.metamask.com/snaps/get-started/install-flask/), the developer version of
-MetaMask. It adds post-quantum keys to the wallet and signs 32-byte hashes with them. It is **one Snap with four
+MetaMask. It adds post-quantum keys to the wallet and signs 32-byte hashes with them. It is **one Snap with five
 algorithms**, and you pick the algorithm for each key.
 
 > [!WARNING]
@@ -9,7 +9,7 @@ algorithms**, and you pick the algorithm for each key.
 > cryptography. The [checks below](#what-was-checked) found no way to sign without your approval, but no check can prove
 > that there are no vulnerabilities. Use a Flask wallet whose recovery phrase holds nothing of value.
 
-- [The four algorithms](#the-four-algorithms)
+- [The five algorithms](#the-five-algorithms)
 - [Try it](#try-it)
 - [How it works](#how-it-works)
 - [Use it from a website](#use-it-from-a-website)
@@ -18,11 +18,12 @@ algorithms**, and you pick the algorithm for each key.
 - [Limits](#limits)
 - [Develop](#develop)
 
-## The four algorithms
+## The five algorithms
 
 | Algorithm | Standard | NIST category | Public key | Signature |
 |---|---|---|---|---|
 | ML-DSA-44 | [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final), final | 2 | 1,312 bytes | 2,420 bytes |
+| ML-DSA-65 | [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final), final | 3 | 1,952 bytes | 3,309 bytes |
 | SLH-DSA-SHA2-128s | [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final), final | 1 | 32 bytes | 7,856 bytes |
 | Falcon-512, padded | Falcon Round 3, not final | 1 | 897 bytes | 666 bytes |
 | Falcon-1024, padded | Falcon Round 3, not final | 5 | 1,793 bytes | 1,280 bytes |
@@ -30,6 +31,7 @@ algorithms**, and you pick the algorithm for each key.
 NIST's categories go from 1 (as hard to break as AES-128) to 5 (AES-256). Which one to try is our judgment:
 
 - **ML-DSA-44** is the one to start with. Its standard is final, and its sizes are moderate.
+- **ML-DSA-65** is the same algorithm with larger sizes and one category more.
 - **SLH-DSA-SHA2-128s** relies only on a hash function, SHA-256, so it needs the fewest assumptions. Its signatures are
   the largest.
 - **Falcon-512** has the smallest signatures, which matters where data is expensive, as on Ethereum. It is the hardest
@@ -40,8 +42,8 @@ NIST is still [changing the plan for
 FN-DSA](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/7z-y5qp-W2Y/m/a11CmUsuBQAJ), the standard that Falcon
 becomes. Expect today's Falcon signatures not to fit it.
 
-The vault in this repository uses ML-DSA-65 from another Snap. This Snap leaves ML-DSA-65 out, and **the vault does not
-accept its signatures.**
+[Version 2 of the vault](../docs/VERSION_2.md) takes keys from this Snap, for every algorithm except Falcon-1024. Version 1
+uses ML-DSA-65 from another Snap and **does not accept these signatures.**
 
 ## Try it
 
@@ -110,7 +112,7 @@ sequenceDiagram
 ## Use it from a website
 
 Only the addresses in `allowedOrigins` in `snap.manifest.json` can call the Snap. Today those are the test page's two
-addresses, so add your site's address there first.
+addresses, and the web app on `localhost:3000` and `127.0.0.1:3000`. So add your site's address there first.
 
 | Method | Parameters | Returns | Asks the user |
 |---|---|---|---|
@@ -160,6 +162,7 @@ On 29 December 2026, on the code in this folder.
 | Algorithm | NIST test data: keys, signing, verifying | noble and liboqs accept each other's signatures |
 |---|---|---|
 | ML-DSA-44 | 25 of 25, 30 of 30, 15 of 15 | 200 of 200 each way |
+| ML-DSA-65 | 25 of 25, 30 of 30, 15 of 15 | 200 of 200 each way |
 | SLH-DSA-SHA2-128s | 10 of 10, 14 of 14, 14 of 14 | 10 of 10 each way |
 | Falcon-512 | None used, since the standard isn't final | 200 of 200 each way |
 | Falcon-1024 | None used, since the standard isn't final | 200 of 200 each way |
@@ -167,8 +170,8 @@ On 29 December 2026, on the code in this folder.
 The NIST data comes from its [ACVP server](https://github.com/usnistgov/ACVP-Server).
 [liboqs](https://github.com/open-quantum-safe/liboqs) is a separate library, written in C.
 
-**It works in a real wallet.** In MetaMask Flask 13.61.1, with Chromium on Linux and a throwaway wallet, all four
-algorithms created a key and signed. Each signature was valid and was refused after one bit was changed. A refused
+**It works in a real wallet.** In MetaMask Flask 13.61.1, with Chromium on Linux and a throwaway wallet, the four
+algorithms of version 0.1.0 created a key and signed. Each signature was valid and was refused after one bit was changed. A refused
 window created and signed nothing. A website that is not in `allowedOrigins` was turned away. We repeated this with the
 online page's files at its GitHub address, in a test browser that got them from our disk.
 
@@ -193,7 +196,8 @@ MetaMask's build tools. The affected packages are not in the built Snap.
 
 **Unverified:**
 
-- Whether any on-chain verifier accepts these signatures. Falcon verifiers also differ in the version that they expect.
+- ML-DSA-65 in a real MetaMask Flask. The other checks above include it.
+- Whether an on-chain verifier accepts Falcon-1024. The verifiers of the vault's version 2 accept the other four.
 - Safari, Firefox, Windows, and Macs with Apple chips. `pnpm test` compares the keys on your computer with known ones.
 - Resistance to timing attacks. noble says that it does not claim to run in constant time, and that Falcon is its
   weakest part in this respect.
@@ -219,7 +223,7 @@ MetaMask's build tools. The affected packages are not in the built Snap.
 |---|---|
 | `pnpm start` | Builds the Snap, and serves it on port 8317 and the test page on port 8316 |
 | `pnpm build:page` | Puts the test page into `dist-page` as plain files |
-| `pnpm test` | Builds the Snap and runs 29 tests in MetaMask's simulator |
+| `pnpm test` | Builds the Snap and runs 31 tests in MetaMask's simulator |
 | `pnpm validate` | Checks the algorithms against NIST's data and liboqs. Downloads about 85 MB |
 | `pnpm typecheck` | Checks the types |
 
@@ -227,7 +231,7 @@ MetaMask's build tools. The affected packages are not in the built Snap.
 src/index.tsx       The four methods
 src/params.ts       Refuses every parameter that is not exactly as expected
 src/keys.ts         Derives keys, signs and stores the list
-src/algorithms.ts   The four algorithms, from @noble/post-quantum
+src/algorithms.ts   The five algorithms, from @noble/post-quantum
 src/dialogs.tsx     What the user sees before approving
 site                The test page, in the vault app's style
 scripts             The test page's server and build, and the validation

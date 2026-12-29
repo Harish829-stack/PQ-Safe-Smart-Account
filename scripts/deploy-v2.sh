@@ -80,8 +80,10 @@ for i in "${!NAMES[@]}"; do
   if [ "$TODO" -gt 0 ]; then
     tx=$(jq -c --arg a "$a" '[.transactions[] | select((.contractAddress // "" | ascii_downcase) == ($a | ascii_downcase)) | .hash][0]' "$RUN")
   fi
-  NEW=$(jq --arg n "${NAMES[$i]}" --arg a "$a" --arg h "$hash" --argjson t "$tx" \
-    '.[$n] = {address:$a,codeHash:$h,tx:($t // .[$n].tx)}' <<<"$NEW")
+  block=null
+  if [ "$tx" != null ]; then block=$(cast receipt "$(jq -r . <<<"$tx")" blockNumber -r "$RPC"); fi
+  NEW=$(jq --argjson b "$block" --arg n "${NAMES[$i]}" --arg a "$a" --arg h "$hash" --argjson t "$tx" \
+    '.[$n] = {address:$a,codeHash:$h,tx:($t // .[$n].tx),block:($b // .[$n].block)}' <<<"$NEW")
 done
 printf '%s\n' "$NEW" > "$OUT"
 echo; echo "Recorded in $OUT:"

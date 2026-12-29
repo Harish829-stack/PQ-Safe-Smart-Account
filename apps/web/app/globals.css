@@ -297,6 +297,7 @@ legend {
   font-weight: 400;
 }
 
+.choice.wide,
 fieldset:has([type="checkbox"]) .choice {
   flex-wrap: nowrap;
 }

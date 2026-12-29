@@ -16,7 +16,7 @@ import { mockBundler, mockNode, rpcError } from './mock-network.ts'
 import { flipBit } from './test-keys.ts'
 import { vectors } from './vectors.ts'
 
-const vault: Vault = { address: vectors.vault, owner: vectors.owner, key: vectors.key }
+const vault: Vault = { address: vectors.vault, owner: vectors.owner, key: vectors.key, version: 1 }
 const { operation, hash, ecdsa, mldsa } = vectors.valid[1]
 const signed: SignedOperation = {
   operation,

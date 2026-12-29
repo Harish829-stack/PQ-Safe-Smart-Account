@@ -17,11 +17,14 @@ export interface VaultKeys {
   readonly publicKey: Hex
 }
 
-/** A vault that {@link openVault} has checked. */
+/** A vault that {@link openVault} or `openVaultV2` has checked. */
 export interface Vault {
   readonly address: Address
   readonly owner: Address
+  /** The post-quantum key that it uses now. */
   readonly key: PqKey
+  /** Version 1 has one fixed ML-DSA-65 key. Version 2 can change its algorithm and key. */
+  readonly version: 1 | 2
 }
 
 /** The arguments that both factory functions take. `pqKeyId` is always derived here from the raw key. */
@@ -70,7 +73,7 @@ export async function openVault(client: PublicClient, deployment: Deployment, ke
     isAddressEqual(verifier, deployment.verifier) &&
     isAddressEqual(entryPoint, ENTRY_POINT)
   if (!matches) throw new VaultError('VAULT_MISMATCH', `The vault at ${address} does not match. Do not deposit.`)
-  return { address, owner, key }
+  return { address, owner, key, version: 1 }
 }
 
 export interface VaultFunds {

@@ -2,13 +2,14 @@
 
 import { sha256 } from '@noble/hashes/sha2.js'
 import { falcon512padded, falcon1024padded } from '@noble/post-quantum/falcon.js'
-import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js'
+import { ml_dsa44, ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js'
 
 export const SNAP_ID = 'local:http://localhost:8317'
 
 export const SCHEMES = {
   'ML-DSA-44': ml_dsa44,
+  'ML-DSA-65': ml_dsa65,
   'SLH-DSA-SHA2-128s': slh_dsa_sha2_128s,
   'Falcon-512': falcon512padded,
   'Falcon-1024': falcon1024padded,

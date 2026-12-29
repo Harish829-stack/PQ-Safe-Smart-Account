@@ -2,9 +2,21 @@ import type { Hex, PublicClient } from 'viem'
 import { VaultError } from './errors.ts'
 import { checkHash, type SignedOperation } from './operation.ts'
 import type { PreparedOperation } from './prepare.ts'
-import { encodeSignature, verifyEcdsa, verifyMldsa } from './signature.ts'
+import { encodeSignature, verifyEcdsa, verifyPq } from './signature.ts'
 import type { Vault } from './vault.ts'
-import { assertSnap, assertWallet, signWithMetaMask, signWithSnap, type WalletProvider } from './wallet.ts'
+import {
+  assertPqSigner,
+  assertSnap,
+  assertWallet,
+  signWithMetaMask,
+  signWithPqSigner,
+  signWithSnap,
+  type WalletProvider,
+} from './wallet.ts'
+
+/** Version 1 uses the QuantumShield Snap, and version 2 our own. */
+const assertSnapOf = ({ version }: Vault, provider: WalletProvider) =>
+  version === 1 ? assertSnap(provider) : assertPqSigner(provider)
 
 /** Approval 1 of 2. Returns MetaMask's signature after checking it. */
 export async function approveWithMetaMask({
@@ -19,7 +31,7 @@ export async function approveWithMetaMask({
   prepared: PreparedOperation
 }): Promise<Hex> {
   await assertWallet(provider, vault.owner)
-  await assertSnap(provider) // or the first approval would be for nothing
+  await assertSnapOf(vault, provider) // or the first approval would be for nothing
   // The caller shows `hash` to the user, so it has to be the hash of what gets signed.
   if ((await checkHash(client, operation)) !== hash)
     throw new VaultError('HASH_MISMATCH', 'The operation changed after it was prepared.')
@@ -43,9 +55,12 @@ export async function approveWithSnap({
   ecdsa: Hex
 }): Promise<SignedOperation> {
   await assertWallet(provider, vault.owner)
-  await assertSnap(provider)
-  const mldsa = await signWithSnap(provider, { hash, ecdsa, publicKey: vault.key.raw })
-  if (!verifyMldsa(hash, mldsa, vault.key.raw))
+  await assertSnapOf(vault, provider)
+  const mldsa =
+    vault.version === 1
+      ? await signWithSnap(provider, { hash, ecdsa, publicKey: vault.key.raw })
+      : await signWithPqSigner(provider, { hash, key: vault.key })
+  if (!verifyPq(vault.key.algorithm, hash, mldsa, vault.key.raw))
     throw new VaultError('MLDSA_INVALID', 'The signature from the Snap is not valid for this operation.')
   return { operation, hash, signature: encodeSignature({ ecdsa, mldsa, expandedKey: vault.key.expanded }) }
 }

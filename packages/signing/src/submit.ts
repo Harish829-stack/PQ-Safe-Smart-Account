@@ -28,7 +28,11 @@ export async function submitOperation({
   const { operation, hash, signature } = signed
   if (hashOperation(operation) !== hash)
     throw new VaultError('HASH_MISMATCH', 'The operation changed after it was signed. Sign it again.')
-  await assertSignature(hash, signature, { owner: vault.owner, publicKey: vault.key.raw })
+  await assertSignature(hash, signature, {
+    owner: vault.owner,
+    publicKey: vault.key.raw,
+    algorithm: vault.key.algorithm,
+  })
   await simulateOperation(client, signed)
 
   let returned: Hash

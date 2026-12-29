@@ -1,4 +1,3 @@
-import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
 import {
   type Address,
   decodeAbiParameters,
@@ -18,6 +17,7 @@ import {
   toFunctionSelector,
 } from 'viem'
 import { verifierAbi } from './abi.ts'
+import { ALGORITHMS, type AlgorithmName } from './algorithms.ts'
 import { ECDSA_SIGNATURE_BYTES, MLDSA65_SIGNATURE_BYTES } from './constants.ts'
 import { VaultError } from './errors.ts'
 import { expandKey, type PqKey } from './keys.ts'
@@ -31,6 +31,7 @@ export const VERIFIER_ACCEPTS = toFunctionSelector(verifierAbi[0])
 
 export interface SignatureParts {
   readonly ecdsa: Hex
+  /** The post-quantum signature, of whichever algorithm the vault uses, as the on-chain verifier reads it. */
   readonly mldsa: Hex
   readonly expandedKey: Hex
 }
@@ -80,11 +81,16 @@ export async function verifyEcdsa(hash: Hash, signature: Hex, owner: Address): P
   return signer !== undefined && isAddressEqual(signer, owner)
 }
 
-/** Checks with `@noble/post-quantum`, which shares no code with the contracts. */
-export function verifyMldsa(hash: Hash, signature: Hex, rawPublicKey: Hex): boolean {
-  if (size(signature) !== MLDSA65_SIGNATURE_BYTES) return false
-  return ml_dsa65.verify(hexToBytes(signature), hexToBytes(hash), hexToBytes(rawPublicKey))
+/** Checks a signature in the on-chain form with `@noble/post-quantum`, which shares no code with the contracts. */
+export function verifyPq(algorithm: AlgorithmName, hash: Hash, signature: Hex, rawPublicKey: Hex): boolean {
+  const { signatureBytes, fromVerifierSignature, signer } = ALGORITHMS[algorithm]
+  if (size(signature) !== signatureBytes) return false
+  const standard = fromVerifierSignature(hexToBytes(signature))
+  return standard !== undefined && signer.verify(standard, hexToBytes(hash), hexToBytes(rawPublicKey))
 }
+
+export const verifyMldsa = (hash: Hash, signature: Hex, rawPublicKey: Hex): boolean =>
+  verifyPq('ML-DSA-65', hash, signature, rawPublicKey)
 
 /** Asks the on-chain verifier, with an `eth_call`. Only {@link VERIFIER_ACCEPTS} means that the signature is valid. */
 export const askVerifier = (
@@ -106,29 +112,37 @@ export interface SignatureChecks {
   readonly mldsa: boolean
 }
 
+/** Who has to have signed. Without an algorithm it is ML-DSA-65, as in version 1. */
+export interface Signers {
+  readonly owner: Address
+  readonly publicKey: Hex
+  readonly algorithm?: AlgorithmName
+}
+
 /** Makes the vault's three checks here, each on its own, so that a caller can show which one failed. */
 export async function checkSignature(
   hash: Hash,
   signature: Hex,
-  { owner, publicKey }: { owner: Address; publicKey: Hex },
+  { owner, publicKey, algorithm = 'ML-DSA-65' }: Signers,
 ): Promise<SignatureChecks> {
   const { ecdsa, mldsa, expandedKey } = decodeSignature(signature)
-  const { raw, id }: PqKey = expandKey(publicKey)
+  const { raw, id }: PqKey = expandKey(publicKey, algorithm)
   return {
     key: keccak256(expandedKey) === id,
     ecdsa: await verifyEcdsa(hash, ecdsa, owner),
-    mldsa: verifyMldsa(hash, mldsa, raw),
+    mldsa: verifyPq(algorithm, hash, mldsa, raw),
   }
 }
 
 /** Throws unless the vault would accept this signature. */
-export async function assertSignature(
-  hash: Hash,
-  signature: Hex,
-  signers: { owner: Address; publicKey: Hex },
-): Promise<void> {
+export async function assertSignature(hash: Hash, signature: Hex, signers: Signers): Promise<void> {
   const checks = await checkSignature(hash, signature, signers)
-  if (!checks.key) throw new VaultError('KEY_MISMATCH', 'The ML-DSA key in the signature is not the key of this vault.')
+  if (!checks.key)
+    throw new VaultError('KEY_MISMATCH', 'The post-quantum key in the signature is not the key of this vault.')
   if (!checks.ecdsa) throw new VaultError('ECDSA_INVALID', 'The ECDSA signature is not a valid signature by the owner.')
-  if (!checks.mldsa) throw new VaultError('MLDSA_INVALID', 'The ML-DSA-65 signature is not valid for this operation.')
+  if (!checks.mldsa)
+    throw new VaultError(
+      'MLDSA_INVALID',
+      `The ${signers.algorithm ?? 'ML-DSA-65'} signature is not valid for this operation.`,
+    )
 }
