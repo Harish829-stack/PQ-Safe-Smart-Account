@@ -45,8 +45,12 @@ accept its signatures.**
 
 ## Try it
 
-You need Node.js 22.18 or newer, pnpm 10, and Chrome with MetaMask Flask. Turn regular MetaMask off in that Chrome
-profile, because the two get in each other's way.
+**Without installing anything:** open <https://harish829-stack.github.io/PQ-Safe-Smart-Account/> and press **Use a
+temporary key**. The page then makes real keys and signatures itself. It doesn't use the Snap, and it forgets the keys
+when you reload.
+
+**With the Snap in MetaMask Flask:** you need Node.js 22.18 or newer, pnpm 10, and Chrome with MetaMask Flask. Turn
+regular MetaMask off in that Chrome profile, because the two get in each other's way.
 
 ```sh
 cd snap
@@ -54,23 +58,24 @@ pnpm install
 pnpm start
 ```
 
-Leave it running and open <http://localhost:8316> in the profile with Flask:
+Leave it running and open <http://localhost:8316>, or the online page above, in the profile with Flask:
 
 1. Press **Connect MetaMask Flask** and approve the connection and the permissions.
-2. Choose an algorithm and a label, press **Create key**, and approve it in Flask.
-3. Press **Sign**, compare the hash in Flask with the one on the page, and approve it.
+2. Choose an algorithm, press **Create the key**, and approve it in Flask.
+3. Write a message and press **Sign the message**. Approve it if Flask shows the same hash as the page.
 
-The page then checks the signature itself, and checks that it is refused after one bit is changed.
+The page checks the signature itself and draws it, one square for each byte. Click a square to change one bit, and the
+page checks it again and refuses it.
 
-The same page is at <https://harish829-stack.github.io/PQ-Safe-Smart-Account/>. You still need `pnpm start` to install the
-Snap or change it, because Flask loads it from your computer. Once it is installed, the online page works without that.
+Flask loads the Snap from your computer, so you need `pnpm start` to install or change it. Once it is installed, the
+online page works without that.
 
 | Problem | What to do |
 |---|---|
-| "no MetaMask Flask in this browser profile" | Turn Flask on in `chrome://extensions`, then reload the page |
-| "Failed to fetch snap" | Check that `pnpm start` still runs, and that nothing else uses port 8316 or 8317 |
-| "not permitted to handle requests" | Your Snap is older than the online page. Pull, run `pnpm start`, and install it again |
-| Your code change doesn't show | Restart `pnpm start`, then press **Install again after a code change** and confirm |
+| "This browser doesn't have MetaMask Flask" | Turn Flask on in `chrome://extensions`, then reload the page |
+| "MetaMask couldn't load the Snap" | Check that `pnpm start` still runs, and that nothing else uses port 8316 or 8317 |
+| "Your Snap is older than this page" | Pull, run `pnpm start`, and install it again |
+| Your code change doesn't show | Restart `pnpm start`, then press **Install the Snap again** at the bottom of the page and confirm |
 | The Snap or its keys are gone | Connect, then create the keys again in the same order. You get the same keys |
 
 ## How it works
@@ -200,8 +205,8 @@ MetaMask's build tools. The affected packages are not in the built Snap.
   website can show you one thing and send the hash of another, so sign only for websites that you trust.
 - **Whatever runs on `localhost:8316` counts as the test page.** Another program there could list your public keys and
   open dialogs, but not sign without your approval.
-- **The same goes for every page on `harish829-stack.github.io`**, because a browser sees all GitHub Pages of one account
-  as one website.
+- **The same goes for every page on `harish829-stack.github.io`**, because a browser sees all GitHub Pages of one
+  account as one website.
 - **Others on your network can download the Snap** while `pnpm start` runs. They get only the code, manifest and icon.
 - **JavaScript can't reliably erase a secret from memory** after signing.
 - **It can't go into regular MetaMask for now.** A Snap that derives keys needs MetaMask's approval, and MetaMask has
@@ -223,13 +228,13 @@ src/params.ts       Refuses every parameter that is not exactly as expected
 src/keys.ts         Derives keys, signs and stores the list
 src/algorithms.ts   The four algorithms, from @noble/post-quantum
 src/dialogs.tsx     What the user sees before approving
-site                The test page
+site                The test page, in the vault app's style
 scripts             The test page's server and build, and the validation
 test                The tests
 ```
 
-`.github/workflows/pages.yml` publishes the test page after each change to `snap/` on `main`. It needs **GitHub Actions**
-as the source under **Settings > Pages** in the repository.
+`.github/workflows/pages.yml` publishes the test page after each change to `snap/` on `main`. It needs **GitHub
+Actions** as the source under **Settings > Pages** in the repository.
 
 The tests pin the first keys that a public test phrase gives, so that a library update can't silently change anyone's
 keys. The simulator does not enforce `allowedOrigins`, so check that list in Flask after changing it.

@@ -18,6 +18,12 @@ importers:
         specifier: 0.8.1
         version: 0.8.1
     devDependencies:
+      '@fontsource-variable/ibm-plex-sans':
+        specifier: 6.0.1
+        version: 6.0.1
+      '@fontsource/ibm-plex-mono':
+        specifier: 6.0.1
+        version: 6.0.1
       '@metamask/snaps-cli':
         specifier: 8.4.1
         version: 8.4.1(@babel/runtime@7.29.20)(typescript@7.1.2)(webextension-polyfill@0.12.0)
@@ -318,6 +324,12 @@ packages:
 
   '@ethersproject/web@5.8.0':
     resolution: {integrity: sha512-j7+Ksi/9KfGviws6Qtf9Q7KCqRhpwrYKQPs+JBA/rKVFF/yaWLHJEH3zfVP2plVu+eys0d2DlFmhoQJayFewcw==}
+
+  '@fontsource-variable/ibm-plex-sans@6.0.1':
+    resolution: {integrity: sha512-1JKylNcfUTqACAuvHqRrbdDrBOzDWximB7Ja8hkjTccIbOTi71I98LIet5qVmV0UO7HZ7D3r+lc7Yyy+Wo0WCQ==}
+
+  '@fontsource/ibm-plex-mono@6.0.1':
+    resolution: {integrity: sha512-toZqdB27XPNgxVFgI9Tb+plJW+bYpppIKFObbFZCG31Vf5RC3e5xvRK1n7vxTTVGf3Z7qfHvFmTZ/GaawWpY5w==}
 
   '@istanbuljs/load-nyc-config@1.1.0':
     resolution: {integrity: sha512-VjeHSlIzpv/NyD3N0YuHfXOPDIixcA1q2ZV98wsMqcYlPmv2n3Yb2lYP9XMElnaFVXg5A7YLTeLu6V84uQDjmQ==}
@@ -3535,6 +3547,10 @@ snapshots:
       '@ethersproject/logger': 5.8.0
       '@ethersproject/properties': 5.8.0
       '@ethersproject/strings': 5.8.0
+
+  '@fontsource-variable/ibm-plex-sans@6.0.1': {}
+
+  '@fontsource/ibm-plex-mono@6.0.1': {}
 
   '@istanbuljs/load-nyc-config@1.1.0':
     dependencies:

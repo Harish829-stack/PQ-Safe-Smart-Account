@@ -20,7 +20,7 @@
     "snap.manifest.json"
   ],
   "scripts": {
-    "start": "mm-snap build && pnpm run '/^serve:/'",
+    "start": "mm-snap build && pnpm run build:page && pnpm run '/^serve:/'",
     "serve:snap": "mm-snap serve",
     "serve:page": "node scripts/serve-page.ts",
     "build": "mm-snap build",
@@ -35,6 +35,8 @@
     "@noble/post-quantum": "0.8.1"
   },
   "devDependencies": {
+    "@fontsource-variable/ibm-plex-sans": "6.0.1",
+    "@fontsource/ibm-plex-mono": "6.0.1",
     "@metamask/snaps-cli": "8.4.1",
     "@metamask/snaps-jest": "10.2.4",
     "@oqs/liboqs-js": "0.15.1",

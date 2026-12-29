@@ -38,7 +38,8 @@ talks to the official deployment.
 | [colinhacks/zod](https://github.com/colinhacks/zod) | 4.6.7 | MIT |
 | [IBM Plex Sans and Mono](https://github.com/IBM/plex), packaged by [Fontsource](https://github.com/fontsource/font-files) | 6.0.1 | OFL-1.1 |
 
-The app serves the font files unchanged from its own server. Their licence text is in each `@fontsource` package.
+The app and the Snap's test page serve the font files unchanged from their own server. Their licence text is in each
+`@fontsource` package.
 
 ## Used for tests and development only
 
