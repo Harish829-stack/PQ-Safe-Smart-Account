@@ -1,4 +1,5 @@
 import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js'
+import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js'
 import type { Signer } from '@noble/post-quantum/utils.js'
 
 interface Algorithm {
@@ -11,6 +12,7 @@ interface Algorithm {
 
 export const ALGORITHMS = {
   'ML-DSA-44': { signer: ml_dsa44, standard: 'NIST FIPS 204', category: 2 },
+  'SLH-DSA-SHA2-128s': { signer: slh_dsa_sha2_128s, standard: 'NIST FIPS 205', category: 1 },
 } satisfies Record<string, Algorithm>
 
 export type AlgorithmName = keyof typeof ALGORITHMS

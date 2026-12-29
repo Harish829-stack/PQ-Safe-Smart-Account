@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { installSnap } from '@metamask/snaps-jest'
 import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js'
+import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js'
 
 const SITE = 'http://localhost:8000'
 const HASH = `0x${'5a'.repeat(32)}`
@@ -34,6 +35,14 @@ const CASES = [
     noble: ml_dsa44,
     liboqs: 'createMLDSA44',
     keyId: '0x02a4eb56c8b466fbd786ca2c79ab0602',
+  },
+  {
+    algorithm: 'SLH-DSA-SHA2-128s',
+    publicKeyBytes: 32,
+    signatureBytes: 7856,
+    noble: slh_dsa_sha2_128s,
+    liboqs: 'createSlhDsaSha2128s',
+    keyId: '0x19583159ae3425df3d0a177aaf6b072a',
   },
 ]
 
