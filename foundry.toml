@@ -22,6 +22,10 @@ fs_permissions = [
   { access = "read", path = "out" },
   { access = "read", path = "vendor/ETHDILITHIUM/out/ZKNOX_dilithium65.sol/ZKNOX_dilithium65.json" },
   { access = "read", path = "vendor/ETHDILITHIUM/test/f1600_170.hex" },
+  { access = "read", path = "vendor/ETHDILITHIUM/out/ZKNOX_dilithium44.sol/ZKNOX_dilithium44.json" },
+  { access = "read", path = "vendor/slh-dsa-sha2-128s-evm/out/SlhDsaSha2_128sVerifier.yul/SlhDsaSha2_128sVerifier.json" },
+  { access = "read", path = "vendor/solidity-pqc/out/ZKNOX_falcon8.sol/ZKNOX_falcon8.json" },
+  { access = "read", path = "vendor/solidity-pqc/helpers/f1600_zknox.hex" },
   { access = "read", path = "deployments" },
   { access = "read", path = "test-vectors" },
 ]
