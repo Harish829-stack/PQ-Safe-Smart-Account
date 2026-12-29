@@ -1,7 +1,15 @@
 # @pq-vault/web
 
-The web app for PQVault: set up both keys, create a vault, deposit, and send ETH with two approvals. Its proof page lets
-anyone check a payment, without a wallet. **Sepolia testnet only.** The ML-DSA verifier is unaudited.
+The web app for PQVault. **Sepolia testnet only.** Nothing here is audited.
+
+| Page | What it is for |
+|---|---|
+| `/` | The overview for clients: the attack in one click, NIST's dates, the video, our work and the limits. No wallet needed |
+| `/vault` | One flow from connecting MetaMask Flask to the first payment. It uses [version 2](../../docs/VERSION_2.md) |
+| `/proof` | Lets anyone check a payment, without a wallet |
+| `/v1` | The first version, for regular MetaMask and for existing vaults |
+
+Every page says the plain result first. The exact values are one click away, under **Technical details**.
 
 ## Run it
 
@@ -16,9 +24,12 @@ Until `scripts/deploy.sh` has recorded a factory in `deployments/sepolia.json`, 
 ## How it is built
 
 - **Every decision about keys and signatures is in [`@pq-vault/signing`](../../packages/signing).** The app shows it.
-- **`lib/session.tsx`** knows how far the user is: wallet, network, Snap, key, vault. The key hash check in `openVault`
+- **`components/landing/break-it.tsx`** attacks a recorded real payment. The browser checks its ECDSA signature, and the
+  live contracts answer for the second one. It shows a result only if every answer is the expected one.
+- **`components/vault/`** is the main flow. `journey.tsx` shows the next step until the first payment.
+- **`lib/session.tsx`** knows how far the user of version 1 is: wallet, network, Snap, key, vault. The key hash check in `openVault`
   has to pass before any screen shows a deposit form.
-- **`components/send-screen.tsx`** goes through one payment: form, review, approval 1, approval 2, submit, result. If the
+- **`components/v1/send-screen.tsx`** goes through one payment: form, review, approval 1, approval 2, submit, result. If the
   nonce or the fee changes, it prepares the payment again and collects both signatures again.
 - **`components/proof-screen.tsx`** is the public page `/proof/<transaction hash>`. The browser runs the eight checks of
   `@pq-vault/signing` with data from the chain. Nothing on this server says whether a payment is genuine.
@@ -55,3 +66,8 @@ Until `scripts/deploy.sh` has recorded a factory in `deployments/sepolia.json`, 
 
 `pnpm test:e2e` needs Foundry, the built contracts and a browser. Run `pnpm run build` and
 `pnpm --filter @pq-vault/web exec playwright install chromium` once.
+
+## The video
+
+`media/flow.html` draws every moment of the video from its time alone. Change its text there, look at it in a browser,
+then run `node media/render.mjs`. It needs ffmpeg, and writes `public/how-it-works.mp4` and its first picture.

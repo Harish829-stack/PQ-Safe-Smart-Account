@@ -26,7 +26,10 @@ flowchart LR
 ## Try it
 
 You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22.18 or newer, and Chrome with
-[MetaMask](https://metamask.io/download/). On Windows, use WSL. You don't need an API key.
+[MetaMask Flask](https://docs.metamask.com/snaps/get-started/install-flask/), MetaMask's version for developers. Turn
+regular MetaMask off in that browser profile. On Windows, use WSL. You don't need an API key.
+
+The overview, the one-click attack and the proof page work without any wallet.
 
 **1. Get Sepolia ETH** for your MetaMask account from a [faucet](https://ethereum.org/developers/docs/networks/#sepolia).
 0.05 ETH is enough for a vault and many payments.
@@ -43,14 +46,18 @@ pnpm run app
 
 `setup` downloads the pinned sources and packages. `app` builds the app and serves it at <http://localhost:3000>.
 
-**3. Make your first payment** at <http://localhost:3000>:
+**3. Make your first payment.** Open the vault at <http://localhost:3000/vault>. It guides you through these steps:
 
 | Step | What you do |
 |---|---|
-| Set up | Connect MetaMask, switch to Sepolia, install the Snap, and create an ML-DSA-65 key |
-| Create | Confirm the three risks and create the vault. This is a normal MetaMask transaction |
-| Deposit | Send some Sepolia ETH to the vault. The app offers this only after it has checked the vault's keys |
-| Send | Enter an address and an amount, then approve once in MetaMask and once in the Snap |
+| Connect | Connect MetaMask Flask, and switch to Sepolia |
+| Add the signer | Install our Snap, [PQ Signer](snap/README.md) |
+| Create the vault | Confirm the risk. PQ Signer makes the post-quantum key, and a normal MetaMask transaction creates the vault |
+| Add test ETH | Send some Sepolia ETH to the vault. The app offers this only after it has checked the vault's keys |
+| Send a payment | Enter an address and an amount, then approve once in MetaMask and once in PQ Signer |
+
+**With regular MetaMask,** use the [first version](http://localhost:3000/v1) of the vault. It works with the QuantumShield
+Snap and ML-DSA-65 only. Its existing vaults stay available there.
 
 **4. Prove it.** Open the payment's proof page from the result, or run this with your transaction hash. It works without
 a wallet, and the hash below is a real payment:
@@ -66,7 +73,7 @@ than a few days, set `SEPOLIA_RPC_URL` to [a node that keeps old events](docs/AR
 
 | Problem | What to do |
 |---|---|
-| MetaMask was not found | Use Chrome, install MetaMask, and load the page again |
+| MetaMask Flask was not found | Use Chrome, install Flask, turn regular MetaMask off, and load the page again |
 | The bundler refuses the payment | [Run your own bundler](docs/BUNDLER.md) |
 | Requests are slow or refused | Copy `.env.example` to `.env` and add your own Sepolia node |
 

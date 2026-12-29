@@ -35,6 +35,7 @@ Never add a wallet key. The app and its server never need one.
 
 ## Check the live site
 
+- Open the overview and click **Break the first signature**. The vault must refuse.
 - Open `/proof/<transaction hash>` for a payment from [the evidence](EVIDENCE.md). All eight checks must pass, without a
   wallet.
 - `pnpm verify:tx <transaction hash>` gives the same answer without the site.
