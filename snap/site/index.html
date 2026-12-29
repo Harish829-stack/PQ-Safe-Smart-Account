@@ -26,13 +26,16 @@
   <section>
     <h2>1. Add the Snap</h2>
     <button id="connect" type="button">Connect MetaMask Flask</button>
+    <button id="install-again" type="button">Install again after a code change</button>
+    <p>If you refuse to install it again, MetaMask removes the Snap and its key list. Connect and create the keys again in
+      the same order: you get the same keys.</p>
   </section>
 
   <section>
     <h2>2. Create a key</h2>
     <form id="create">
       <label>Algorithm <select id="algorithm" required></select></label>
-      <label>Label <input id="label" value="test key" maxlength="32" required></label>
+      <label>Label <input id="label" value="key 1" maxlength="32" required></label>
       <button disabled>Create key</button>
     </form>
   </section>

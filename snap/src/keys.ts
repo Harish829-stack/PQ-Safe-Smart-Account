@@ -1,3 +1,4 @@
+import { InternalError } from '@metamask/snaps-sdk'
 import { hkdf } from '@noble/hashes/hkdf.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js'
@@ -67,10 +68,10 @@ export async function signHash(key: StoredKey, hash: Uint8Array): Promise<Uint8A
   const { publicKey, secretKey } = await deriveKeyPair(key.algorithm, key.index)
   try {
     // Another recovery phrase, or a library update that derives keys differently, would give another key.
-    if (toHex(publicKey) !== key.publicKey) throw new Error('This wallet no longer derives this key')
+    if (toHex(publicKey) !== key.publicKey) throw new InternalError('This wallet no longer derives this key')
     const signature = signer.sign(hash, secretKey)
     // A faulty signature can leak a lattice key, so check it before it leaves the Snap.
-    if (!signer.verify(signature, hash, publicKey)) throw new Error('The new signature did not verify')
+    if (!signer.verify(signature, hash, publicKey)) throw new InternalError('The new signature did not verify')
     return signature
   } finally {
     secretKey.fill(0)

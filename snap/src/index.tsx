@@ -32,6 +32,10 @@ export const onRpcRequest: OnRpcRequestHandler = async ({ origin, request }) => 
 
     case 'pq_createKey': {
       const { algorithm, label } = createKeyParams(request.params)
+      // The dialogs show the label, so two keys must not share one.
+      if ((await listKeys()).some((key) => key.label === label)) {
+        throw new InvalidParamsError('Another key already has this label')
+      }
       if (!(await confirmNewKey(origin, algorithm, label))) throw new UserRejectedRequestError()
       return describeKey(await createKey(algorithm, label))
     }

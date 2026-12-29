@@ -16,9 +16,11 @@ export function createKeyParams(params: unknown): { algorithm: AlgorithmName; la
   if (!isAlgorithmName(algorithm)) {
     throw new InvalidParamsError(`algorithm must be one of: ${Object.keys(ALGORITHMS).join(', ')}`)
   }
-  // The website chooses the label and MetaMask shows it, so it can't hold line breaks or look like a long message.
-  if (typeof label !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,31}$/u.test(label)) {
-    throw new InvalidParamsError('label must be 1 to 32 letters, digits, spaces, dots, dashes or underscores')
+  // The website chooses the label and MetaMask shows it. Only plain letters, or a label could look empty or like another.
+  if (typeof label !== 'string' || !/^[a-zA-Z0-9](?:[a-zA-Z0-9 ._-]{0,30}[a-zA-Z0-9])?$/.test(label)) {
+    throw new InvalidParamsError(
+      'label must be 1 to 32 plain letters, digits, spaces, dots, dashes or underscores, and start and end with a letter or digit',
+    )
   }
   return { algorithm, label }
 }

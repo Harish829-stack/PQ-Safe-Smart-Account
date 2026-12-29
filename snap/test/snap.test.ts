@@ -7,11 +7,14 @@ import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js'
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js'
 import manifest from '../snap.manifest.json'
 
-const SITE = 'http://localhost:8000'
+const SITE = 'http://localhost:8316'
 const HASH = `0x${'5a'.repeat(32)}`
 
 /** The well-known test phrase of the Ethereum tools. It holds nothing. */
 const TEST_PHRASE = 'test test test test test test test test test test test junk'
+
+/** Another public test phrase, from the BIP-39 test vectors. */
+const OTHER_PHRASE = 'legal winner thank year wave sausage worth useful legal winner thank yellow'
 
 const bytes = (hex: string) => Uint8Array.from(Buffer.from(hex.slice(2), 'hex'))
 
@@ -130,13 +133,12 @@ describe.each(CASES)('$algorithm', ({ algorithm, publicKeyBytes, signatureBytes,
   test('derives its keys from the recovery phrase', async () => {
     const twoKeys = async (secretRecoveryPhrase: string) => {
       const snap = await installSnap({ options: { secretRecoveryPhrase } })
-      return [(await createKey(snap, algorithm)).keyId, (await createKey(snap, algorithm)).keyId]
+      return [(await createKey(snap, algorithm, 'one')).keyId, (await createKey(snap, algorithm, 'two')).keyId]
     }
     const [first, second] = await twoKeys(TEST_PHRASE)
     expect(first).toBe(keyId)
     expect(second).not.toBe(first)
-    // Another public test phrase, from the BIP-39 test vectors.
-    const others = await twoKeys('legal winner thank year wave sausage worth useful legal winner thank yellow')
+    const others = await twoKeys(OTHER_PHRASE)
     expect(others).not.toContain(first)
     expect(others).not.toContain(second)
   })
@@ -166,16 +168,16 @@ test('creates and signs nothing when the user refuses', async () => {
 
 test('gives a key that is approved while another is being made its own index', async () => {
   const snap = await installSnap()
-  const approve = async () => {
+  const approve = async (label: string) => {
     const pending = snap.request({
       origin: SITE,
       method: 'pq_createKey',
-      params: { algorithm: 'ML-DSA-44', label: 'twin' },
+      params: { algorithm: 'ML-DSA-44', label },
     })
     await ((await pending.getInterface()) as { ok(): Promise<void> }).ok()
     return { pending }
   }
-  const requests = [await approve(), await approve()]
+  const requests = [await approve('one'), await approve('two')]
   const [first, second] = await Promise.all(requests.map(async ({ pending }) => resultOf(await responseOf(pending))))
   expect(first.publicKey).not.toBe(second.publicKey)
   expect(await listKeys(snap)).toHaveLength(2)
@@ -187,15 +189,54 @@ test.each([
   ['pq_createKey', { algorithm: 'ML-DSA-44' }],
   ['pq_createKey', { algorithm: 'ML-DSA-44', label: 'line\nbreak' }],
   ['pq_createKey', { algorithm: 'ML-DSA-44', label: 'a'.repeat(33) }],
+  ['pq_createKey', { algorithm: 'ML-DSA-44', label: 'vault ' }],
+  ['pq_createKey', { algorithm: 'ML-DSA-44', label: '\u3164' }], // a letter that is invisible
+  ['pq_createKey', { algorithm: 'ML-DSA-44', label: 'v\u0430ult' }], // a Cyrillic letter that looks like an a
+  ['pq_createKey', { algorithm: ['ML-DSA-44'], label: 'a' }],
   ['pq_createKey', { algorithm: 'ML-DSA-44', label: 'a', extra: 1 }],
   ['pq_signHash', { keyId: '0x00', hash: HASH }],
-  ['pq_signHash', { keyId: '0x00', hash: '0x5a' }],
-  ['pq_signHash', { keyId: '0x00', hash: 'hello' }],
   ['pq_signHash', []],
 ])('refuses %s with %j before it asks the user', async (method, params) => {
   const { request } = await installSnap()
   const response = await request({ origin: SITE, method, params })
   expect(response).toRespondWithError(expect.objectContaining({ code: -32602 }))
+})
+
+test('signs nothing but exactly 32 bytes', async () => {
+  const snap = await installSnap()
+  const { keyId } = await createKey(snap, 'ML-DSA-44')
+  const wrong = [
+    'hello',
+    '0x',
+    '0x5a',
+    HASH.slice(2),
+    HASH.slice(0, -2),
+    `${HASH}00`,
+    `${HASH}\n`,
+    HASH.toUpperCase(),
+    7,
+  ]
+  for (const hash of wrong) {
+    const response = await snap.request({ origin: SITE, method: 'pq_signHash', params: { keyId, hash } })
+    expect(response).toRespondWithError(expect.objectContaining({ code: -32602 }))
+  }
+})
+
+test('refuses a second key with the same label', async () => {
+  const snap = await installSnap()
+  await createKey(snap, 'ML-DSA-44', 'my vault')
+  const params = { algorithm: 'SLH-DSA-SHA2-128s', label: 'my vault' }
+  const response = await snap.request({ origin: SITE, method: 'pq_createKey', params })
+  expect(response).toRespondWithError(expect.objectContaining({ code: -32602 }))
+})
+
+test('signs nothing with a key that the wallet no longer derives', async () => {
+  const key = await createKey(await installSnap({ options: { secretRecoveryPhrase: OTHER_PHRASE } }), 'ML-DSA-44')
+  const state = { keys: [{ ...key, index: 0 }] }
+  const snap = await installSnap({ options: { secretRecoveryPhrase: TEST_PHRASE, state } })
+  const { response } = await answer(snap, 'pq_signHash', { keyId: key.keyId, hash: HASH })
+  expect(response).toEqual({ error: expect.objectContaining({ code: -32603 }) })
+  expect(JSON.stringify(response)).toContain('no longer derives this key')
 })
 
 // Flask refuses every other website. The simulator does not, so this only guards the list.

@@ -2,7 +2,7 @@ import { falcon512padded, falcon1024padded } from '@noble/post-quantum/falcon.js
 import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js'
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js'
 
-const SNAP_ID = 'local:http://localhost:8080'
+const SNAP_ID = 'local:http://localhost:8317'
 
 const VERIFIERS = {
   'ML-DSA-44': ml_dsa44,
@@ -54,6 +54,7 @@ async function refreshKeys(selected) {
     keys.map(({ keyId, algorithm, label }) => [keyId, `${label}, ${algorithm}, ${keyId.slice(0, 10)}…`]),
   )
   if (selected) $('key').value = selected
+  $('label').value = `key ${keys.length + 1}` // each key needs its own label
   $('sign').querySelector('button:not([type])').disabled = keys.length === 0
 }
 
@@ -71,11 +72,18 @@ async function run(button, waiting, action) {
   }
 }
 
-$('connect').addEventListener('click', ({ target }) =>
-  run(target, 'Approve the Snap in MetaMask Flask.', async () => {
+/** MetaMask installs a local Snap anew on every request, and refusing that removes the Snap. So ask only when needed. */
+const connect = (button, installAgain) =>
+  run(button, 'Approve the Snap in MetaMask Flask.', async () => {
     if (!flask)
       throw new Error('no MetaMask Flask in this browser profile. Install or enable it, then reload the page.')
-    const installed = await flask.request({ method: 'wallet_requestSnaps', params: { [SNAP_ID]: {} } })
+    // Until the Snap answers below, nothing here can be used: a refused installation leaves no Snap and no keys.
+    fill($('key'), [])
+    for (const form of ['create', 'sign']) $(form).querySelector('button:not([type])').disabled = true
+    let installed = await flask.request({ method: 'wallet_getSnaps' })
+    if (installAgain || !installed[SNAP_ID]) {
+      installed = await flask.request({ method: 'wallet_requestSnaps', params: { [SNAP_ID]: {} } })
+    }
     const algorithms = await callSnap('pq_getAlgorithms')
     fill(
       $('algorithm'),
@@ -84,11 +92,13 @@ $('connect').addEventListener('click', ({ target }) =>
         `${algorithm} (${standard}, category ${category})`,
       ]),
     )
-    $('create').querySelector('button').disabled = false
+    $('create').querySelector('button:not([type])').disabled = false
     await refreshKeys()
     return `PQ Signer ${installed[SNAP_ID].version} is ready.`
-  }),
-)
+  })
+
+$('connect').addEventListener('click', ({ target }) => connect(target, false))
+$('install-again').addEventListener('click', ({ target }) => connect(target, true))
 
 $('create').addEventListener('submit', (event) => {
   event.preventDefault()

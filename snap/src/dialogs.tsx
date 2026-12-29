@@ -47,8 +47,11 @@ export function confirmSignature(origin: string, key: StoredKey, hash: string) {
       <Copyable value={key.keyId} />
       <Text>Hash to sign</Text>
       <Copyable value={hash} />
-      <Banner title="Compare the whole hash" severity="warning">
-        <Text>The Snap can't see what this hash approves. Sign only if the website shows the same one.</Text>
+      <Banner title="The Snap can't see what this approves" severity="warning">
+        <Text>
+          Sign only if you trust this website, asked for this yourself, and see the same hash there. A matching hash
+          alone doesn't show what it approves.
+        </Text>
       </Banner>
     </Box>,
   )
