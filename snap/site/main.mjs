@@ -78,7 +78,7 @@ function explain(error) {
   if (/failed to fetch/i.test(error.message)) {
     return 'MetaMask couldn’t load the Snap from this computer. Start it with “pnpm start” in the snap folder, then try again.'
   }
-  if (/not permitted to handle requests/.test(error.message)) {
+  if (/not permitted to handle requests|algorithm must be one of/.test(error.message)) {
     return 'Your Snap is older than this page. Update the code, run “pnpm start”, then install the Snap again at the bottom of this page.'
   }
   return error.message

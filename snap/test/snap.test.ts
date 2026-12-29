@@ -248,9 +248,15 @@ test('signs nothing with a key that the wallet no longer derives', async () => {
 })
 
 // Flask refuses every other website. The simulator does not, so this only guards the list.
-test('allows the test page and the local web app, and no other website', () => {
+test('allows the test page and the web app, and no other website', () => {
   expect(manifest.initialPermissions['endowment:rpc']).toEqual({
-    allowedOrigins: [SITE, 'https://harish829-stack.github.io', 'http://localhost:3000', 'http://127.0.0.1:3000'],
+    allowedOrigins: [
+      SITE,
+      'https://harish829-stack.github.io',
+      'https://pq-safe-smart-account-web.netlify.app',
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+    ],
   })
 })
 

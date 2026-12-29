@@ -5,8 +5,9 @@ as it is, and its vaults can't be upgraded. **Testnet only: the verifiers and th
 
 **State:** live on Sepolia since 29 December 2026, with the addresses in
 [`deployments/sepolia-v2.json`](../deployments/sepolia-v2.json). The signing library, the proof page and the web app's
-**V2** page support it. **Not tried yet:** a payment through Pimlico's hosted bundler, and the page in a real MetaMask
-Flask. The tests use Pimlico's open-source bundler on a local chain, and a mock wallet.
+**V2** page support it. In a real MetaMask Flask, the page was tried up to the
+step that creates a vault. **Not tried yet:** that step and payments in Flask, and a payment through Pimlico's hosted
+bundler. The tests use Pimlico's open-source bundler on a local chain, and a mock wallet.
 
 ## Use it
 
@@ -21,9 +22,10 @@ cd snap && pnpm install && pnpm start
 pnpm install && pnpm app
 ```
 
-Then open <http://127.0.0.1:3000/v2>, connect, install PQ Signer, choose an algorithm and create the vault. A different
-address for the web app, such as one on Netlify, has to be added to `allowedOrigins` in `snap/snap.manifest.json` first.
-Then run `pnpm build` in `snap` and install the Snap again.
+Then open <http://127.0.0.1:3000/v2>, connect, install PQ Signer, choose an algorithm and create the vault. The Snap
+also accepts <https://pq-safe-smart-account-web.netlify.app/v2>. It still comes from your computer, so the first command
+has to run while you install it there. For any other address, see [the Snap's
+README](../snap/README.md#use-it-from-a-website).
 
 ## The algorithms
 

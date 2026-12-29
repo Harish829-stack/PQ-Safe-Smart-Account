@@ -112,7 +112,9 @@ sequenceDiagram
 ## Use it from a website
 
 Only the addresses in `allowedOrigins` in `snap.manifest.json` can call the Snap. Today those are the test page's two
-addresses, and the web app on `localhost:3000` and `127.0.0.1:3000`. So add your site's address there first.
+addresses, and the web app on Netlify, `localhost:3000` and `127.0.0.1:3000`. To add your site, put its address there and
+raise the version in `snap.manifest.json`, `package.json` and `PQ_SIGNER_VERSION` in `packages/signing`. Otherwise the web
+app doesn't notice that the installed Snap is out of date.
 
 | Method | Parameters | Returns | Asks the user |
 |---|---|---|---|
@@ -170,10 +172,11 @@ On 29 December 2026, on the code in this folder.
 The NIST data comes from its [ACVP server](https://github.com/usnistgov/ACVP-Server).
 [liboqs](https://github.com/open-quantum-safe/liboqs) is a separate library, written in C.
 
-**It works in a real wallet.** In MetaMask Flask 13.61.1, with Chromium on Linux and a throwaway wallet, the four
-algorithms of version 0.1.0 created a key and signed. Each signature was valid and was refused after one bit was changed. A refused
-window created and signed nothing. A website that is not in `allowedOrigins` was turned away. We repeated this with the
-online page's files at its GitHub address, in a test browser that got them from our disk.
+**It works in a real wallet.** In MetaMask Flask 13.61.1, with Chromium on Linux and a throwaway wallet, all five
+algorithms created a key and signed on the online test page. Each signature was valid and was refused after one bit was
+changed. A refused window created and signed nothing. A website that is not in `allowedOrigins` was turned away. The
+update from version 0.1.0 kept the keys. The web app's V2 page also installed the Snap and read its keys, at its Netlify
+address in a test browser that got the page from our own computer.
 
 **The tests notice mistakes.** We put 12 deliberate bugs into the Snap, such as signing without asking or accepting a
 31-byte hash. The tests caught all 12.
@@ -196,7 +199,6 @@ MetaMask's build tools. The affected packages are not in the built Snap.
 
 **Unverified:**
 
-- ML-DSA-65 in a real MetaMask Flask. The other checks above include it.
 - Whether an on-chain verifier accepts Falcon-1024. The verifiers of the vault's version 2 accept the other four.
 - Safari, Firefox, Windows, and Macs with Apple chips. `pnpm test` compares the keys on your computer with known ones.
 - Resistance to timing attacks. noble says that it does not claim to run in constant time, and that Falcon is its
