@@ -1,0 +1,6 @@
+# The Snap is its own project with its own lockfile, so that MetaMask's build tools stay out of the app's install.
+packages:
+  - .
+# No dependency needs an install script.
+ignoredBuiltDependencies:
+  - '@swc/core'
