@@ -110,6 +110,8 @@ jobs:
     name: PQ Signer Snap
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      SEPOLIA_RPC_URL: '' # not needed here, so the Snap's build tools don't get to see it
     defaults:
       run:
         working-directory: snap
@@ -126,8 +128,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
       - run: pnpm run test
+      - run: pnpm run validate
       - run: git diff --exit-code snap.manifest.json # the build corrects a checksum that is out of date
-      - run: pnpm audit --prod --audit-level high
+      - run: pnpm audit --audit-level high
 
   secrets:
     name: Secret scan over the whole history

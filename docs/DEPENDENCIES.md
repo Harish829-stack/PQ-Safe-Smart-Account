@@ -36,6 +36,12 @@ It runs in our tests, on a local fork with throwaway keys. It also runs on your 
 The 10 moderate and low advisories come through the same package. They concern availability, Fastify schemas, spoofed
 host headers, and database drivers and job queues that this setup does not use.
 
+### The PQ Signer Snap, `snap/`
+
+The Snap has its own lockfile, which `audit:deps` does not read. Its CI job runs `pnpm audit --audit-level high` on the
+whole tree, with the build and test tools. On 29 December 2026 that found no high or critical advisory, 6 moderate and 1
+low. All 7 are in MetaMask's packages, and none of the affected code is in the built Snap.
+
 ### ZKNox's JavaScript tools in `vendor/ETHDILITHIUM/js`
 
 The script expands ML-DSA public keys, in the browser and in our tests. It imports `ethers` for one hex conversion.
