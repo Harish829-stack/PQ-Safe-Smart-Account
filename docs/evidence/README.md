@@ -11,6 +11,7 @@ Records of real runs, kept as they were written. [`docs/EVIDENCE.md`](../EVIDENC
 | `phase1-bundler.json` | The production contracts with Pimlico's open-source bundler | Local fork of Sepolia, with a test key |
 | `phase3-sepolia.json` | Independent checks of the first payment through the app | Sepolia, read only |
 | `phase4-proof.md` | `pnpm verify:tx` on that payment, and on a tampered copy | Sepolia, read only |
+| `2026-12-29-proofs.md` | `pnpm verify:tx` on the second payment of version 1, and on all six operations of the first version 2 vault | Sepolia, read only |
 
 The Phase 0 files belong to a prototype whose factory (`0x977D3dBDcD94016512bBA9728D978A4a1CE6cD4e`) was replaced. Its
 code was removed from the repository and stays in the git history. Its verifier and Keccak helper are the ones in use.

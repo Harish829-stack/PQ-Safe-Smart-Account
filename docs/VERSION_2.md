@@ -5,9 +5,9 @@ as it is, and its vaults can't be upgraded. **Testnet only: the verifiers and th
 
 **State:** live on Sepolia since 29 December 2026, with the addresses in
 [`deployments/sepolia-v2.json`](../deployments/sepolia-v2.json). The signing library, the proof page and the web app's
-**V2** page support it. In a real MetaMask Flask, the page was tried up to the
-step that creates a vault. **Not tried yet:** that step and payments in Flask, and a payment through Pimlico's hosted
-bundler. The tests use Pimlico's open-source bundler on a local chain, and a mock wallet.
+**V2** page support it. A first real vault has made three payments and changed its algorithm three times. The transactions
+and their costs are in [the evidence](EVIDENCE.md#version-2-one-vault-all-four-algorithms). The automated tests use
+Pimlico's open-source bundler on a local chain, and a mock wallet.
 
 ## Use it
 
@@ -38,6 +38,7 @@ Measured with `handleOps` on a local chain with Sepolia's rules (Amsterdam). The
 
 On the V2 page, **Change the algorithm** asks for four approvals: the new key, the new key's signature, ECDSA, and the
 current post-quantum key. A change used 1.2 to 5.5 million gas in the tests, and the vault was charged up to 6.1 million.
+On Sepolia, the first three used 1.1 to 3.0 million.
 
 `changeAlgorithm` is an operation like any other, with these rules:
 
