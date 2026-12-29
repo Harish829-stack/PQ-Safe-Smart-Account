@@ -1,12 +1,12 @@
 'use client'
 import { ALGORITHM_NAMES, ALGORITHMS, type AlgorithmName } from '@pq-vault/signing'
 
-/** Gas is measured with one operation in a bundle, on a local chain with Sepolia's rules. See docs/VERSION_2.md. */
+/** Gas is measured with one operation in a bundle, on a local chain with Sepolia's rules. See docs/VERSION_2.md and docs/VERSION_3.md. */
 const ABOUT: Record<AlgorithmName, { gas: string; text: string }> = {
   'ML-DSA-44': { gas: '1.6 million', text: 'Lattices. The smaller size of the main standard.' },
   'ML-DSA-65': { gas: '2.7 million', text: 'Lattices. The strongest one here, and the one of version 1.' },
-  'SLH-DSA-SHA2-128s': { gas: '0.75 to 0.95 million', text: 'Hashes only, so it needs the fewest assumptions.' },
-  'Falcon-512': { gas: '0.46 to 0.65 million', text: 'Lattices. The cheapest, but its standard is not final.' },
+  'SLH-DSA-SHA2-128s': { gas: '0.75 to 1 million', text: 'Hashes only, so it needs the fewest assumptions.' },
+  'Falcon-512': { gas: '0.46 to 0.68 million', text: 'Lattices. The cheapest, but its standard is not final.' },
 }
 
 export function AlgorithmChoice({

@@ -84,7 +84,7 @@ test('one vault with every algorithm', async ({ page }) => {
     ).toBeVisible()
     await expect(page.getByText('The vault now uses a new ML-DSA-65 key')).toBeVisible()
     await button(page, 'Change one byte and ask again').click()
-    await expect(page.getByText('it uses another key now')).toBeVisible()
+    await expect(page.getByText('it has changed a key since')).toBeVisible()
   })
 
   await test.step('without the current key', async () => {

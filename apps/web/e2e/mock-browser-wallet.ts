@@ -21,6 +21,8 @@ export class MockBrowserWallet extends MockMetaMask {
   /** How the wallet announces itself. */
   protected readonly rdns: string = 'io.metamask'
   isConnected = false
+  /** The accounts that the page may use once it is connected. The first one is selected. */
+  allowed = () => [this.account]
   /** What wallet_requestSnaps installs. */
   snapToInstall: string | undefined = this.snapVersion
   private page: Page | undefined
@@ -33,10 +35,13 @@ export class MockBrowserWallet extends MockMetaMask {
   override async request(request: { method: string; params?: unknown }): Promise<unknown> {
     const { method, params } = request
     const own: Record<string, () => unknown> = {
-      eth_accounts: () => (this.isConnected ? [this.account.address.toLowerCase()] : []),
-      wallet_requestPermissions: () => {
+      eth_accounts: () => (this.isConnected ? this.allowed().map(({ address }) => address.toLowerCase()) : []),
+      wallet_requestPermissions: async () => {
+        const wasConnected = this.isConnected
         this.isConnected = true
-        return [{ caveats: [{ value: [this.account.address] }] }]
+        const value = this.allowed().map(({ address }) => address)
+        if (wasConnected) await this.emit('accountsChanged', value)
+        return [{ caveats: [{ type: 'restrictReturnedAccounts', value }] }]
       },
       wallet_revokePermissions: () => {
         this.isConnected = false
@@ -129,6 +134,7 @@ export class MockBrowserWallet extends MockMetaMask {
 export class MockBrowserFlask extends MockBrowserWallet {
   protected override readonly rdns = 'io.metamask.flask'
   readonly flask = new MockFlask(this.account)
+  override allowed = () => this.flask.accounts
 
   constructor(rpcUrl: string) {
     super(rpcUrl)
@@ -136,7 +142,8 @@ export class MockBrowserFlask extends MockBrowserWallet {
   }
 
   override async request(request: { method: string; params?: unknown }): Promise<unknown> {
-    if (!/^wallet_(getSnaps|requestSnaps|invokeSnap)$/.test(request.method)) return super.request(request)
+    const isOfFlask = /^(?:wallet_(?:getSnaps|requestSnaps|invokeSnap)|eth_signTypedData_v4)$/.test(request.method)
+    if (!isOfFlask) return super.request(request)
     if (request.method === 'wallet_requestSnaps') this.flask.snapVersion = PQ_SIGNER_VERSION
     return this.flask.request(request)
   }

@@ -3,6 +3,7 @@ import {
   approveWithMetaMask,
   approveWithSnap,
   isCurrent,
+  messageToSign,
   type OperationResult,
   type PreparedOperation,
   type SignedOperation,
@@ -20,6 +21,7 @@ import { formatEth, formatGas } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 import { SignatureLine } from '../payment-parts.tsx'
 import { Button, ErrorNotice, Notice, StepHeading, Value } from '../ui.tsx'
+import { MessageRows } from '../v3/message.tsx'
 import { vaultQueryKey } from '../vault-parts.tsx'
 
 type Step =
@@ -40,8 +42,8 @@ export function OperationFlow({
   onClose,
 }: {
   title: string
-  /** What the user approves, as rows of a record. */
-  summary: ReactNode
+  /** What the user approves, as rows of a record. Version 3 shows the signed message itself instead. */
+  summary?: ReactNode
   done: string
   vault: Vault
   provider: WalletProvider
@@ -106,22 +108,33 @@ export function OperationFlow({
   if (step.name === 'approve') {
     const { ecdsa } = step
     const { algorithm } = vault.key
+    const isReadable = vault.version === 3
     return (
       <div className="stack">
         <StepHeading key={ecdsa ? 2 : 1}>{title}</StepHeading>
-        <p className="lede">Two approvals, one after the other. Both sign exactly these details.</p>
+        <p className="lede">
+          {isReadable
+            ? 'Two approvals, one after the other. Both wallets show exactly this message.'
+            : 'Two approvals, one after the other. Both sign exactly these details.'}
+        </p>
         <dl className="record">
-          {summary}
-          <div>
-            <dt>Maximum fee</dt>
-            <dd>{formatEth(prepared.maxFee, 'up')}</dd>
-          </div>
-          <div>
-            <dt>Operation hash</dt>
-            <dd>
-              <Value value={prepared.hash} label="operation hash" full />
-            </dd>
-          </div>
+          {isReadable ? (
+            <MessageRows message={messageToSign(vault, prepared.operation)} />
+          ) : (
+            <>
+              {summary}
+              <div>
+                <dt>Maximum fee</dt>
+                <dd>{formatEth(prepared.maxFee, 'up')}</dd>
+              </div>
+              <div>
+                <dt>Operation hash</dt>
+                <dd>
+                  <Value value={prepared.hash} label="operation hash" full />
+                </dd>
+              </div>
+            </>
+          )}
         </dl>
         <ol className="signatures">
           <SignatureLine position={1} scheme="ECDSA" signer="MetaMask Flask" signature={ecdsa} isNext={!ecdsa}>
@@ -144,7 +157,11 @@ export function OperationFlow({
             </Button>
           </SignatureLine>
           <SignatureLine position={2} scheme={algorithm} signer="PQ Signer" isNext={Boolean(ecdsa)}>
-            <p>PQ Signer shows a hash. Approve it only if it is the operation hash above.</p>
+            <p>
+              {isReadable
+                ? 'PQ Signer shows the message above. Approve it only if every value is the same.'
+                : 'PQ Signer shows a hash. Approve it only if it is the operation hash above.'}
+            </p>
             <Button
               pending={isPending && 'Waiting for PQ Signer…'}
               onClick={() =>

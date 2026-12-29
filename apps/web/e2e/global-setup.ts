@@ -30,6 +30,10 @@ export default async function setup() {
   const liveV2 = readJson('deployments/sepolia-v2.json')
   const fileV2 = join(folder, 'deployment-v2.json')
   writeFileSync(fileV2, JSON.stringify({ ...liveV2, factory: { ...liveV2.factory, block: deployment.factory.block } }))
+  const factoryV3 = await network.deployFactoryV3(account)
+  const fileV3 = join(folder, 'deployment-v3.json')
+  const blockV3 = Number(await network.client.getBlockNumber())
+  writeFileSync(fileV3, JSON.stringify({ factory: { address: factoryV3.address, block: blockV3 } }))
   process.env.E2E_RPC_URL = network.rpcUrl
   process.env.E2E_BUNDLER_URL = network.bundlerUrl
   process.env.E2E_FACTORY = factory.address
@@ -42,6 +46,7 @@ export default async function setup() {
       ...process.env,
       DEPLOYMENT_FILE: file,
       DEPLOYMENT_V2_FILE: fileV2,
+      DEPLOYMENT_V3_FILE: fileV3,
       SEPOLIA_RPC_URL: network.rpcUrl,
       SEPOLIA_RPC_FALLBACK_URL: network.rpcUrl,
       BUNDLER_URL: network.bundlerUrl,

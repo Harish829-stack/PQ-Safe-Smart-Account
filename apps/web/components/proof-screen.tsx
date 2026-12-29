@@ -5,16 +5,18 @@ import {
   type Check,
   decodeCalls,
   decodeChange,
+  decodeVaultChange,
   type ForgeryAttempt,
-  hasAlgorithm,
   type KnownContracts,
   type KnownContractsV2,
   type Proof,
   proveOperation,
   proveOperationV2,
+  proveOperationV3,
   type ReportedOperation,
   type ReportedTransaction,
   readTransaction,
+  readVaultVersion,
   tryToForge,
   vaultAbi,
 } from '@pq-vault/signing'
@@ -25,18 +27,24 @@ import type { Address, Hash } from 'viem'
 import { formatBytes, formatEth, formatExactEth, formatGas, short } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 import { AddressValue, Button, ErrorNotice, Notice, Technical, TransactionLink, Value } from './ui.tsx'
+import { MessageRows, toWords } from './v3/message.tsx'
+
+/** Where the vaults of each version are. */
+const VAULT_PAGE = { 1: '/v1', 2: '/vault', 3: '/v3' } as const
 
 const STATUS = { pass: 'Passed', fail: 'Failed', 'not-run': 'Did not run' } as const
 
 const count = (checks: readonly Check[], status: Check['status']) => checks.filter((c) => c.status === status).length
 
-type Contracts = { version: 1; known: KnownContracts } | { version: 2; known: KnownContractsV2 }
+type Contracts = { version: 1; known: KnownContracts } | { version: 2 | 3; known: KnownContractsV2 }
 
 /** The recorded contracts of the vault's version. */
-function useKnownContracts(isV2: boolean): Contracts {
-  const { factory, verifier, verifierCodeHash, fromBlock, v2 } = useSession().deployment
-  return isV2
-    ? { version: 2, known: { ...v2, fromBlock: BigInt(v2.fromBlock) } }
+function useKnownContracts(version: 1 | 2 | 3): Contracts {
+  const { factory, verifier, verifierCodeHash, fromBlock, v2, v3 } = useSession().deployment
+  // Without a recorded version 3, no account can be one of its vaults. Then the last check fails, as it should.
+  const later = version === 3 && v3 ? v3 : v2
+  return version !== 1
+    ? { version, known: { ...later, fromBlock: BigInt(later.fromBlock) } }
     : { version: 1, known: { factory, verifier, verifierCodeHash, fromBlock: BigInt(fromBlock) } }
 }
 
@@ -49,17 +57,17 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 )
 
-function Verdict({ proof: { checks, isProven, key }, isChange }: { proof: Proof; isChange: boolean }) {
+function Verdict({ proof: { checks, isProven, key }, change }: { proof: Proof; change: 'key' | 'owner' | undefined }) {
   if (isProven && key)
     return (
       <Notice kind="success">
         <p>
-          This {isChange ? 'change of the key' : 'transfer'} was approved by two signatures: ECDSA and {key.algorithm},
-          a{' '}
+          This {change ? `change of the ${change}` : 'transfer'} was approved by two signatures: ECDSA and{' '}
+          {key.algorithm}, a{' '}
           {isStandard(key.algorithm)
             ? 'NIST post-quantum standard'
             : 'post-quantum algorithm that is not a final standard yet'}
-          . The vault checked both on-chain before {isChange ? 'it took the new key' : 'moving funds'}.
+          . The vault checked both on-chain before {change ? `it took the new ${change}` : 'moving funds'}.
         </p>
         <p>Your browser just repeated the checks. All {checks.length} passed.</p>
       </Notice>
@@ -118,14 +126,16 @@ function Forgery({
   operation,
   algorithm,
   verifier,
+  signedHash,
 }: {
   operation: ReportedOperation
   algorithm: AlgorithmName
   verifier: Address
+  signedHash: Hash | undefined
 }) {
   const short = algorithm.replace(/^ML-DSA-65$/, 'ML-DSA')
   const { client } = useSession()
-  const forgery = useMutation({ mutationFn: () => tryToForge(client, { verifier }, operation) })
+  const forgery = useMutation({ mutationFn: () => tryToForge(client, { verifier, signedHash }, operation) })
   const { data } = forgery
   return (
     <section aria-labelledby={`forge-${operation.hash}`}>
@@ -166,7 +176,7 @@ function Forgery({
                 from <span className="mono">{data.before}</span> to <span className="mono">{data.after}</span>, and{' '}
                 {data.hasNewKey ? 'the verifier' : 'both contracts'} refused it.{' '}
                 {data.hasNewKey
-                  ? 'The vault was not asked, because it uses another key now.'
+                  ? 'The vault was not asked, because it has changed a key since.'
                   : `The last row is what somebody gets who can already forge ECDSA signatures: without the ${short} key, the vault still does not pay.`}
               </p>
             </Notice>
@@ -211,7 +221,7 @@ function Evidence({
       <h2 id={`evidence-${hash}`}>Technical evidence</h2>
       <dl className="record">
         <Row label="Post-quantum scheme">
-          {contracts.version === 2
+          {contracts.version !== 1
             ? key
               ? `${key.algorithm}, ${ALGORITHMS[key.algorithm].standard}, category ${ALGORITHMS[key.algorithm].category}`
               : 'Unknown'
@@ -304,37 +314,46 @@ function Evidence({
 function OperationProof(props: { transaction: ReportedTransaction; operation: ReportedOperation }) {
   const { client } = useSession()
   const { sender } = props.operation.packed
-  const isV2 = useQuery({
-    queryKey: ['is-v2', sender],
-    queryFn: () => hasAlgorithm(client, sender),
+  const version = useQuery({
+    queryKey: ['version', sender],
+    queryFn: () => readVaultVersion(client, sender),
     staleTime: Number.POSITIVE_INFINITY,
   })
-  if (isV2.data === undefined && !isV2.error) return <p role="status">Reading the vault…</p>
-  return <VersionedProof {...props} isV2={isV2.data ?? false} />
+  if (version.data === undefined && !version.error) return <p role="status">Reading the vault…</p>
+  return <VersionedProof {...props} version={version.data ?? 1} />
 }
 
 function VersionedProof({
   transaction,
   operation,
-  isV2,
+  version,
 }: {
   transaction: ReportedTransaction
   operation: ReportedOperation
-  isV2: boolean
+  version: 1 | 2 | 3
 }) {
   const { client } = useSession()
-  const contracts = useKnownContracts(isV2)
+  const contracts = useKnownContracts(version)
   const { packed, hash } = operation
   const proof = useQuery({
     queryKey: ['proof', contracts.known.factory, transaction.hash, hash],
     queryFn: () =>
       contracts.version === 1
         ? proveOperation(client, contracts.known, transaction, operation)
-        : proveOperationV2(client, contracts.known, transaction, operation),
+        : (contracts.version === 2 ? proveOperationV2 : proveOperationV3)(
+            client,
+            contracts.known,
+            transaction,
+            operation,
+          ),
     staleTime: Number.POSITIVE_INFINITY,
   })
   const calls = decodeCalls(packed.callData)
-  const changedTo = decodeChange(packed.callData)
+  const v3Change = decodeVaultChange(packed.callData)
+  const newOwner = v3Change && 'newOwner' in v3Change ? v3Change.newOwner : undefined
+  const changedTo = v3Change && 'algorithm' in v3Change ? v3Change.algorithm : decodeChange(packed.callData)
+  const change = newOwner ? 'owner' : changedTo ? 'key' : undefined
+  const message = proof.data?.message
   const key = proof.data?.key
   const verifier =
     contracts.version === 1 ? contracts.known.verifier : key && contracts.known.verifiers[key.algorithm].address
@@ -345,7 +364,7 @@ function VersionedProof({
           <p>Checking both signatures in your browser…</p>
         </Notice>
       ) : (
-        proof.data && <Verdict proof={proof.data} isChange={changedTo !== undefined} />
+        proof.data && <Verdict proof={proof.data} change={change} />
       )}
       <ErrorNotice error={proof.error} />
       <dl className="record">
@@ -358,7 +377,12 @@ function VersionedProof({
           </Row>
         ))}
         {changedTo && <Row label="Change of the key">The vault now uses a new {changedTo} key</Row>}
-        <Row label={changedTo ? 'Vault' : 'From the vault'}>
+        {newOwner && (
+          <Row label="Change of the owner">
+            The vault’s new ECDSA owner is <AddressValue address={newOwner} label="new owner address" full />
+          </Row>
+        )}
+        <Row label={change ? 'Vault' : 'From the vault'}>
           <AddressValue address={packed.sender} label="vault address" full />
         </Row>
         <Row label="Transaction">
@@ -372,10 +396,27 @@ function VersionedProof({
           <Value value={hash} label="operation hash" full />
         </Row>
       </dl>
+      {message && (
+        <section aria-labelledby={`message-${hash}`}>
+          <h2 id={`message-${hash}`}>What both keys signed</h2>
+          <p>
+            A message of the type {toWords(message.primaryType)}. Your browser built it again from the transaction, and
+            the checks below compare the signatures with it.
+          </p>
+          <dl className="record">
+            <MessageRows message={message} />
+          </dl>
+        </section>
+      )}
       {proof.data && (
         <>
           {proof.data.isProven && key && verifier && (
-            <Forgery operation={operation} algorithm={key.algorithm} verifier={verifier} />
+            <Forgery
+              operation={operation}
+              algorithm={key.algorithm}
+              verifier={verifier}
+              signedHash={proof.data.signedHash}
+            />
           )}
           <section aria-labelledby={`checks-${hash}`}>
             <h2 id={`checks-${hash}`}>The checks</h2>
@@ -400,7 +441,7 @@ function VersionedProof({
           <Technical title="Contracts, signatures, gas and events">
             <Evidence transaction={transaction} operation={operation} proof={proof.data} contracts={contracts} />
           </Technical>
-          <Link className="button secondary" href={isV2 ? '/vault' : '/v1'}>
+          <Link className="button secondary" href={VAULT_PAGE[version]}>
             Go to the vault
           </Link>
         </>

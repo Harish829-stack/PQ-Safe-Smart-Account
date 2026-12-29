@@ -1,5 +1,5 @@
 /** What the vault protects and what it does not. The README states the same limits. */
-export function Limits({ version }: { version: 1 | 2 }) {
+export function Limits({ version }: { version: 1 | 2 | 3 }) {
   return (
     <section aria-labelledby="limits" className="limits">
       <h2 id="limits">What this does and does not protect</h2>
@@ -33,7 +33,8 @@ export function Limits({ version }: { version: 1 | 2 }) {
         ) : (
           <>
             <li>
-              <strong>Losing either key locks the vault.</strong> The algorithm can be changed, but that needs both
+              <strong>Losing either key locks the vault.</strong>{' '}
+              {version === 3 ? 'Both keys can be replaced' : 'The algorithm can be changed'}, but that needs both
               current keys.
             </li>
             <li>

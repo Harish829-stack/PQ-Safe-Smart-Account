@@ -1,4 +1,4 @@
-import type { Vaults } from './use-vaults.ts'
+import type { Stage } from './use-vaults.ts'
 
 const STEPS = ['Connect', 'Add the signer', 'Create the vault', 'Add test ETH', 'Send a payment'] as const
 
@@ -9,7 +9,7 @@ export function Journey({
   hasFunds,
   hasPaid,
 }: {
-  stage: Vaults['stage']
+  stage: Stage
   hasVault: boolean
   hasFunds: boolean | undefined
   hasPaid: boolean | undefined

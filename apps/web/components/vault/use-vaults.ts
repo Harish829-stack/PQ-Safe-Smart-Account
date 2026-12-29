@@ -10,6 +10,7 @@ import {
   type OwnedVault,
   openVaultV2,
   type PqSignerKey,
+  type PublicPqKey,
   type Vault,
   VaultError,
   type WalletProvider,
@@ -18,12 +19,42 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { sepolia } from 'viem/chains'
 import { useConnection } from 'wagmi'
+import type { DeploymentV2Info } from '@/lib/deployment.ts'
 import { useSession } from '@/lib/session.tsx'
 
 export const FLASK_ID = 'io.metamask.flask'
 
+/** The first thing that is still missing. */
+export type Stage = 'loading' | 'connect' | 'flask' | 'network' | 'snap' | 'ready'
+
+/** Whether MetaMask Flask is connected on Sepolia. If not, `stage` says what is missing. */
+export function useFlask(): { isUsable: boolean; stage?: Stage } {
+  const { provider, owner, connect } = useSession()
+  const { status, chainId, connector } = useConnection()
+  if (connect.isPending || status === 'disconnected') return { isUsable: false, stage: 'connect' }
+  if (status !== 'connected') return { isUsable: false, stage: 'loading' }
+  if (connector?.id !== FLASK_ID) return { isUsable: false, stage: 'flask' }
+  if (chainId !== sepolia.id) return { isUsable: false, stage: 'network' }
+  return { isUsable: Boolean(provider && owner) }
+}
+
+/** `null` means that PQ Signer is missing, and `undefined` that it was not read yet. */
+export const snapStage = (wallet: unknown): Stage =>
+  wallet === undefined ? 'loading' : wallet === null ? 'snap' : 'ready'
+
+/** The keys in PQ Signer, or null if it is not installed in the right version. */
+export async function readPqKeys(provider: WalletProvider): Promise<PqSignerKey[] | null> {
+  try {
+    await assertPqSigner(provider)
+  } catch (error) {
+    if (error instanceof VaultError && error.code === 'SNAP_MISSING') return null
+    throw error
+  }
+  return listPqSignerKeys(provider)
+}
+
 export interface Vaults {
-  stage: 'loading' | 'connect' | 'flask' | 'network' | 'snap' | 'ready'
+  stage: Stage
   deployment: DeploymentV2
   keys: readonly PqSignerKey[]
   vaults: readonly OwnedVault[]
@@ -34,35 +65,30 @@ export interface Vaults {
   refresh: () => Promise<void>
 }
 
+export const addressesOf = ({ factory, verifiers }: DeploymentV2Info): DeploymentV2 => ({
+  factory,
+  verifiers: {
+    'ML-DSA-44': verifiers['ML-DSA-44'].address,
+    'ML-DSA-65': verifiers['ML-DSA-65'].address,
+    'SLH-DSA-SHA2-128s': verifiers['SLH-DSA-SHA2-128s'].address,
+    'Falcon-512': verifiers['Falcon-512'].address,
+  },
+})
+
 /** What version 2 needs from the wallet and the chain. The connection itself is shared with version 1. */
 export function useVaults(): Vaults {
-  const { client, provider, owner, deployment: recorded, connect } = useSession()
-  const { status, chainId, connector } = useConnection()
+  const { client, provider, owner, deployment: recorded } = useSession()
   const queryClient = useQueryClient()
   const [chosen, setChosen] = useState<string>()
-  const { factory, verifiers } = recorded.v2
-  const deployment: DeploymentV2 = {
-    factory,
-    verifiers: {
-      'ML-DSA-44': verifiers['ML-DSA-44'].address,
-      'ML-DSA-65': verifiers['ML-DSA-65'].address,
-      'SLH-DSA-SHA2-128s': verifiers['SLH-DSA-SHA2-128s'].address,
-      'Falcon-512': verifiers['Falcon-512'].address,
-    },
-  }
-  const isFlask = connector?.id === FLASK_ID
-  const isUsable = status === 'connected' && isFlask && chainId === sepolia.id && Boolean(provider && owner)
+  const deployment = addressesOf(recorded.v2)
+  const { factory } = deployment
+  const { isUsable, stage: walletStage } = useFlask()
 
   const wallet = useQuery({
     queryKey: ['v2', 'wallet', factory, owner],
     queryFn: async () => {
-      try {
-        await assertPqSigner(provider as WalletProvider)
-      } catch (error) {
-        if (error instanceof VaultError && error.code === 'SNAP_MISSING') return null
-        throw error
-      }
-      const keys = await listPqSignerKeys(provider as WalletProvider)
+      const keys = await readPqKeys(provider as WalletProvider)
+      if (!keys) return null
       if (!owner) throw new Error('no account')
       return { keys, vaults: await findVaultsV2(client, deployment, owner, keys) }
     },
@@ -81,16 +107,8 @@ export function useVaults(): Vaults {
     enabled: isUsable && selected !== undefined,
   })
 
-  let stage: Vaults['stage'] = 'ready'
-  if (connect.isPending || status === 'disconnected') stage = 'connect'
-  else if (status !== 'connected') stage = 'loading'
-  else if (!isFlask) stage = 'flask'
-  else if (chainId !== sepolia.id) stage = 'network'
-  else if (wallet.data === undefined) stage = 'loading'
-  else if (wallet.data === null) stage = 'snap'
-
   return {
-    stage,
+    stage: walletStage ?? snapStage(wallet.data),
     deployment,
     keys,
     vaults,
@@ -109,14 +127,14 @@ export function useVaults(): Vaults {
 export async function unusedKey(
   provider: WalletProvider,
   algorithm: AlgorithmName,
-  vaults: readonly OwnedVault[],
+  vaults: readonly { readonly firstKey?: PublicPqKey }[],
   current?: Vault,
 ): Promise<PqSignerKey> {
   const keys = await listPqSignerKeys(provider)
   const label = (n: number) => `${algorithm} ${n}`
   const isFree = (key: PqSignerKey) =>
     key.algorithm === algorithm &&
-    !vaults.some(({ firstKey }) => firstKey.publicKey === key.publicKey) &&
+    !vaults.some(({ firstKey }) => firstKey?.publicKey === key.publicKey) &&
     expandKey(key.publicKey, algorithm).id !== current?.key.id
   const newest = keys.at(-1)
   // Only the newest one. An older one can be a former key of a vault.

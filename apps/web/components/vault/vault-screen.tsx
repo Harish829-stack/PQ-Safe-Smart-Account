@@ -60,7 +60,7 @@ const Alternatives = () => (
   </>
 )
 
-function Connect() {
+export function Connect() {
   const flask = useConnectors().find(({ id }) => id === FLASK_ID)
   const { mutate, isPending, error } = useSession().connect
   if (!flask)
@@ -84,11 +84,11 @@ function Connect() {
   )
 }
 
-function InstallPqSigner({ v2 }: { v2: Vaults }) {
+export function InstallPqSigner({ onDone }: { onDone: () => Promise<void> }) {
   const { provider } = useSession()
   const install = useMutation({
     mutationFn: async () => provider && connectPqSigner(provider),
-    onSuccess: v2.refresh,
+    onSuccess: onDone,
   })
   return (
     <>
@@ -171,7 +171,7 @@ interface Pending {
   again: () => void
 }
 
-function ChangeForm({
+export function ChangeForm({
   vault,
   isPending,
   onSubmit,
@@ -194,7 +194,9 @@ function ChangeForm({
       }}
     >
       <StepHeading>Change the algorithm</StepHeading>
-      <p className="lede">The address and the ETH stay. The old key stops working as soon as the change is done.</p>
+      <p className="lede">
+        The address and the ETH stay. The vault takes no new operation from the old key once the change is done.
+      </p>
       <AlgorithmChoice legend="New algorithm" value={algorithm} onChange={setAlgorithm} disabled={isPending} />
       <p>
         PQ Signer makes a new {algorithm} key, and the new key signs the change to prove that it works. Then both
@@ -458,7 +460,7 @@ function OwnVaults({ v2 }: { v2: Vaults }) {
   )
 }
 
-function WrongWallet() {
+export function WrongWallet() {
   const { mutate: disconnect } = useDisconnect()
   return (
     <Notice kind="info">
@@ -486,6 +488,12 @@ export function VaultScreen() {
         <p className="lede">
           It pays only when two different signatures approve: the one Ethereum uses today, and a post-quantum one.
         </p>
+        {deployment.v3 && (
+          <p>
+            <Link href="/v3">Version 3</Link> shows the payment itself in both wallets instead of a hash, and can
+            replace the ECDSA key too.
+          </p>
+        )}
       </header>
       <Journey
         stage={v2.stage}
@@ -503,7 +511,7 @@ export function VaultScreen() {
         {v2.stage === 'connect' && <Connect />}
         {v2.stage === 'flask' && <WrongWallet />}
         {v2.stage === 'network' && <SwitchNetwork />}
-        {v2.stage === 'snap' && <InstallPqSigner v2={v2} />}
+        {v2.stage === 'snap' && <InstallPqSigner onDone={v2.refresh} />}
         {v2.stage === 'ready' && <OwnVaults v2={v2} />}
       </section>
     </>
