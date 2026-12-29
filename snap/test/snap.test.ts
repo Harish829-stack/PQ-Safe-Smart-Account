@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { installSnap } from '@metamask/snaps-jest'
+import { falcon512padded, falcon1024padded } from '@noble/post-quantum/falcon.js'
 import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js'
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js'
 
@@ -43,6 +44,22 @@ const CASES = [
     noble: slh_dsa_sha2_128s,
     liboqs: 'createSlhDsaSha2128s',
     keyId: '0x19583159ae3425df3d0a177aaf6b072a',
+  },
+  {
+    algorithm: 'Falcon-512',
+    publicKeyBytes: 897,
+    signatureBytes: 666,
+    noble: falcon512padded,
+    liboqs: 'createFalconPadded512',
+    keyId: '0x8d05acb54e4dae2c8a4cf6f0be5495df',
+  },
+  {
+    algorithm: 'Falcon-1024',
+    publicKeyBytes: 1793,
+    signatureBytes: 1280,
+    noble: falcon1024padded,
+    liboqs: 'createFalconPadded1024',
+    keyId: '0x137e61b6691397c3eea8eaf97386c560',
   },
 ]
 

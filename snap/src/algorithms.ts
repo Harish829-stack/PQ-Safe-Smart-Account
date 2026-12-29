@@ -1,3 +1,4 @@
+import { falcon512padded, falcon1024padded } from '@noble/post-quantum/falcon.js'
 import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js'
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js'
 import type { Signer } from '@noble/post-quantum/utils.js'
@@ -10,9 +11,14 @@ interface Algorithm {
   category: number
 }
 
+const FALCON = 'Falcon Round 3, not a final NIST standard'
+
 export const ALGORITHMS = {
   'ML-DSA-44': { signer: ml_dsa44, standard: 'NIST FIPS 204', category: 2 },
   'SLH-DSA-SHA2-128s': { signer: slh_dsa_sha2_128s, standard: 'NIST FIPS 205', category: 1 },
+  // The padded form, so that every signature has the same length. NIST has not published the final standard, FN-DSA.
+  'Falcon-512': { signer: falcon512padded, standard: FALCON, category: 1 },
+  'Falcon-1024': { signer: falcon1024padded, standard: FALCON, category: 5 },
 } satisfies Record<string, Algorithm>
 
 export type AlgorithmName = keyof typeof ALGORITHMS
