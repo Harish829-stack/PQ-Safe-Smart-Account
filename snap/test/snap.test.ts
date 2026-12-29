@@ -5,6 +5,7 @@ import { installSnap } from '@metamask/snaps-jest'
 import { falcon512padded, falcon1024padded } from '@noble/post-quantum/falcon.js'
 import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js'
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js'
+import manifest from '../snap.manifest.json'
 
 const SITE = 'http://localhost:8000'
 const HASH = `0x${'5a'.repeat(32)}`
@@ -195,6 +196,11 @@ test.each([
   const { request } = await installSnap()
   const response = await request({ origin: SITE, method, params })
   expect(response).toRespondWithError(expect.objectContaining({ code: -32602 }))
+})
+
+// Flask refuses every other website. The simulator does not, so this only guards the list.
+test('allows the local test page and no other website', () => {
+  expect(manifest.initialPermissions['endowment:rpc']).toEqual({ allowedOrigins: [SITE] })
 })
 
 test.each(['pq_exportSecretKey', 'pq_deleteKey'])('has no method %s', async (method) => {

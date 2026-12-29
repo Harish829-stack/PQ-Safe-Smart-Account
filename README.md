@@ -108,6 +108,7 @@ Transactions, code hashes and compiler settings are in [`deployments/sepolia.jso
 | [Evidence](docs/EVIDENCE.md) | Which real payments prove that it works, and what did they cost? |
 | [Security checklist](docs/SECURITY_CHECKLIST.md), [Slither triage](docs/SLITHER.md), [dependencies](docs/DEPENDENCIES.md) | How were the contracts and packages checked? |
 | [Your own bundler](docs/BUNDLER.md) | What if no hosted bundler takes the payments? |
+| [PQ Signer Snap](snap/README.md) | How do I try ML-DSA-44, SLH-DSA and Falcon in MetaMask Flask? |
 | [Hosting](docs/HOSTING.md) | How do I put the app on Netlify? |
 | [Demo script](docs/DEMO_SCRIPT.md) | How do I show this in three minutes? |
 | [Security policy](SECURITY.md), [contributing](CONTRIBUTING.md) | How do I report a problem or change something? |
@@ -120,6 +121,7 @@ contracts           PQVault, PQVaultFactory, the deploy script and their tests (
 packages/signing    Builds, signs, submits and proves operations (TypeScript, no user interface)
 deployments         The contracts on Sepolia, written by the deploy script
 docs                Everything in the table above, and the raw evidence
+snap                PQ Signer, a separate Snap for MetaMask Flask with four more algorithms. The vault doesn't use it yet
 scripts             Setup, build, deploy, verification and checks
 test-vectors        Known answers that the contracts and the TypeScript code are both tested against
 vendor              Pinned third-party sources, downloaded by the setup and never edited
