@@ -1,5 +1,5 @@
 {
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Post-quantum keys and signatures, for testing in MetaMask Flask",
   "proposedName": "PQ Signer",
   "repository": {
@@ -7,12 +7,12 @@
     "url": "https://github.com/Harish829-stack/PQ-Safe-Smart-Account.git"
   },
   "source": {
-    "shasum": "dtyIYxgPXqe7cxgLAEpfK9VHJeVvMf1lNYhiqry42dU=",
+    "shasum": "AHlaepeFcff3j8wnWKfL/KgQAoKDu7k9KKIypqtCDjQ=",
     "location": {
       "npm": {
         "filePath": "dist/bundle.js",
         "iconPath": "images/icon.svg",
-        "packageName": "@pq-vault/snap",
+        "packageName": "pq-signer-snap",
         "registry": "https://registry.npmjs.org/"
       }
     }

@@ -8,9 +8,9 @@ export const ENTRY_POINT = entryPoint09Address
 export const SNAP_ID = 'npm:@quantumshield-js/snap'
 export const SNAP_VERSION = '0.1.5'
 
-/** Our own Snap in snap/, which version 2 needs. MetaMask Flask loads it from this computer. */
-export const PQ_SIGNER_ID = 'local:http://localhost:8317'
-export const PQ_SIGNER_VERSION = '0.2.1'
+/** Our own Snap in snap/, which version 2 needs. Publish a version on npm before the web app asks for it. */
+export const PQ_SIGNER_ID = 'npm:pq-signer-snap'
+export const PQ_SIGNER_VERSION = '0.3.0'
 
 export const ECDSA_SIGNATURE_BYTES = 65
 /** FIPS 204, table 2. */

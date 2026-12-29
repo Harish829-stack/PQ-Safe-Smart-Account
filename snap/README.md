@@ -2,7 +2,8 @@
 
 A Snap for [MetaMask Flask](https://docs.metamask.com/snaps/get-started/install-flask/), the developer version of
 MetaMask. It adds post-quantum keys to the wallet and signs 32-byte hashes with them. It is **one Snap with five
-algorithms**, and you pick the algorithm for each key.
+algorithms**, and you pick the algorithm for each key. On npm it is
+[`pq-signer-snap`](https://www.npmjs.com/package/pq-signer-snap).
 
 > [!WARNING]
 > **For testing only.** Nobody independent has audited this Snap or `@noble/post-quantum`, the library that does its
@@ -42,7 +43,7 @@ NIST is still [changing the plan for
 FN-DSA](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/7z-y5qp-W2Y/m/a11CmUsuBQAJ), the standard that Falcon
 becomes. Expect today's Falcon signatures not to fit it.
 
-[Version 2 of the vault](../docs/VERSION_2.md) takes keys from this Snap, for every algorithm except Falcon-1024. Version 1
+[Version 2 of the vault](https://github.com/Harish829-stack/PQ-Safe-Smart-Account/blob/main/docs/VERSION_2.md) takes keys from this Snap, for every algorithm except Falcon-1024. Version 1
 uses ML-DSA-65 from another Snap and **does not accept these signatures.**
 
 ## Try it
@@ -51,35 +52,22 @@ uses ML-DSA-65 from another Snap and **does not accept these signatures.**
 temporary key**. The page then makes real keys and signatures itself. It doesn't use the Snap, and it forgets the keys
 when you reload.
 
-**With the Snap in MetaMask Flask:** you need Node.js 22.18 or newer, pnpm 10, and Chrome with MetaMask Flask. Turn
-regular MetaMask off in that Chrome profile, because the two get in each other's way.
+**With the Snap in MetaMask Flask:** you need Chrome with MetaMask Flask. Turn regular MetaMask off in that Chrome
+profile, because the two get in each other's way. Then open the same page:
 
-```sh
-cd snap
-pnpm install
-pnpm start
-```
-
-Leave it running and open <http://localhost:8316>, or the online page above, in the profile with Flask:
-
-1. Press **Connect MetaMask Flask** and approve the connection and the permissions.
+1. Press **Connect MetaMask Flask** and approve the connection and the permissions. Flask gets the Snap from npm.
 2. Choose an algorithm, press **Create the key**, and approve it in Flask.
 3. Write a message and press **Sign the message**. Approve it if Flask shows the same hash as the page.
 
 The page checks the signature itself and draws it, one square for each byte. Click a square to change one bit, and the
 page checks it again and refuses it.
 
-Flask loads the Snap from your computer, so you need `pnpm start` to install or change it. Once it is installed, the
-online page works without that.
-
 | Problem | What to do |
 |---|---|
 | "This browser doesn't have MetaMask Flask" | Turn Flask on in `chrome://extensions`, then reload the page |
-| "MetaMask couldn't load the Snap" | Check that `pnpm start` still runs, and that nothing else uses port 8316 or 8317 |
-| "Your Snap is older than this page" | Pull, run `pnpm start`, and install it again |
-| "Port 8316 is taken" | `pnpm start` still runs in another window. Stop it there with Ctrl+C, then start again |
-| Your code change doesn't show | Restart `pnpm start`, then press **Install the Snap again** at the bottom of the page and confirm |
+| "MetaMask couldn't get the Snap from npm" | Check your internet connection, then connect again |
 | The Snap or its keys are gone | Connect, then create the keys again in the same order. You get the same keys |
+| Flask lists PQ Signer twice | One is from `localhost:8317`, for development. It has other keys |
 
 ## How it works
 
@@ -113,8 +101,7 @@ sequenceDiagram
 
 Only the addresses in `allowedOrigins` in `snap.manifest.json` can call the Snap. Today those are the test page's two
 addresses, and the web app on Netlify, `localhost:3000` and `127.0.0.1:3000`. To add your site, put its address there and
-raise the version in `snap.manifest.json`, `package.json` and `PQ_SIGNER_VERSION` in `packages/signing`. Otherwise the web
-app doesn't notice that the installed Snap is out of date.
+[release a new version](#release-a-new-version).
 
 | Method | Parameters | Returns | Asks the user |
 |---|---|---|---|
@@ -127,7 +114,7 @@ app doesn't notice that the installed Snap is out of date.
 const { signature } = await provider.request({
   method: 'wallet_invokeSnap',
   params: {
-    snapId: 'local:http://localhost:8317',
+    snapId: 'npm:pq-signer-snap',
     request: { method: 'pq_signHash', params: { keyId, hash } },
   },
 })
@@ -141,14 +128,13 @@ const { signature } = await provider.request({
 
 ## What you should know about the keys
 
-- **The Snap's address is part of every key.** On another port, or once published on npm, the Snap gives other keys for
-  the same recovery phrase. Don't change the port while the keys protect something.
-- **Any Snap served at the same address gets the same keys.** We tried it: another Snap on port 8317 derived the same
-  three keys that we compared. So install only this Snap from `localhost:8317`. We moved it away from port 8080 for this
-  reason, because [MetaMask's own template for new Snaps](https://github.com/MetaMask/template-snap-monorepo) uses that
-  port. A published Snap has its own name on npm instead.
-- **Removing the Snap deletes its list of keys**, and so does refusing to install it again. The keys come back if you
-  create them again in the same order for each algorithm. The labels don't.
+- **The Snap's name on npm is part of every key.** Under another name, or from `localhost`, the Snap gives other keys for
+  the same recovery phrase. So the package must never be renamed.
+- **During development, any Snap served at the same address gets the same keys.** We tried it: another Snap on port 8317
+  derived the same three keys that we compared. We moved ours away from port 8080, because [MetaMask's own template for
+  new Snaps](https://github.com/MetaMask/template-snap-monorepo) uses that port.
+- **Removing the Snap deletes its list of keys.** They come back if you create them again in the same order for each
+  algorithm. The labels don't. Updating the Snap keeps the list, and so does refusing an update.
 - **Whoever has the recovery phrase has all the keys**, the wallet's normal ones and these. Breaking a normal ECDSA key
   alone does not reveal the phrase.
 - **A 12-word phrase holds 128 bits**, so it limits how strong Falcon-1024 can be here. A 24-word phrase avoids that.
@@ -173,10 +159,10 @@ The NIST data comes from its [ACVP server](https://github.com/usnistgov/ACVP-Ser
 [liboqs](https://github.com/open-quantum-safe/liboqs) is a separate library, written in C.
 
 **It works in a real wallet.** In MetaMask Flask 13.61.1, with Chromium on Linux and a throwaway wallet, all five
-algorithms created a key and signed on the online test page. Each signature was valid and was refused after one bit was
-changed. A refused window created and signed nothing. A website that is not in `allowedOrigins` was turned away. The
-update from version 0.1.0 kept the keys. The web app's V2 page also installed the Snap and read its keys, at its Netlify
-address in a test browser that got the page from our own computer.
+algorithms created a key and signed. Each signature was valid and was refused after one bit was changed. A refused
+window created and signed nothing. A website that is not in `allowedOrigins` was turned away. An update kept the keys,
+also when it was refused first. For the npm version, a stand-in on our computer answered for npm with the package's files,
+and both websites came from our disk at their real addresses.
 
 **The tests notice mistakes.** We put 12 deliberate bugs into the Snap, such as signing without asking or accepting a
 31-byte hash. The tests caught all 12.
@@ -187,8 +173,8 @@ secret key. It did find these:
 
 | Severity | Finding | Now |
 |---|---|---|
-| Medium | Another Snap at the same local address gets the same keys, and 8080 is a common port | Reduced: own ports, and the warning above. It can't be ruled out for a local Snap |
-| Low | Refusing to install the Snap again removes it and its list of keys | The page asks for it only when you press the button for it, and says what happens |
+| Medium | Another Snap at the same local address gets the same keys, and 8080 is a common port | Fixed for the npm version, whose name belongs to one package. For development: own ports, and the warning above |
+| Low | Refusing to install the Snap again removes it and its list of keys | Only during development. The npm version stays when you refuse an update |
 | Low | The dialog said to compare the hash, which doesn't show what the hash approves | Fixed: the dialog says so |
 | Low | An address with `//` stopped the test page's server | Fixed |
 | Low | The build tools in CI could read the repository's Sepolia RPC address | Fixed |
@@ -210,8 +196,8 @@ MetaMask's build tools. The affected packages are not in the built Snap.
   benefits from the second signature only if a contract or the chain itself checks it.
 - **The Snap can't see what a hash approves.** Its dialog shows the website, the key and the whole hash. A dishonest
   website can show you one thing and send the hash of another, so sign only for websites that you trust.
-- **Whatever runs on `localhost:8316` counts as the test page.** Another program there could list your public keys and
-  open dialogs, but not sign without your approval.
+- **Whatever runs on ports 3000 and 8316 of your own computer counts as one of our websites.** Another program there
+  could list your public keys and open dialogs, but not sign without your approval.
 - **The same goes for every page on `harish829-stack.github.io`**, because a browser sees all GitHub Pages of one
   account as one website.
 - **Others on your network can download the Snap** while `pnpm start` runs. They get only the code, manifest and icon.
@@ -223,7 +209,7 @@ MetaMask's build tools. The affected packages are not in the built Snap.
 
 | Command | What it does |
 |---|---|
-| `pnpm start` | Builds the Snap, and serves it on port 8317 and the test page on port 8316 |
+| `pnpm start` | Builds the Snap, and serves it on port 8317 and the test page on port 8316. That page uses this Snap, not the one from npm |
 | `pnpm build:page` | Puts the test page into `dist-page` as plain files |
 | `pnpm test` | Builds the Snap and runs 31 tests in MetaMask's simulator |
 | `pnpm validate` | Checks the algorithms against NIST's data and liboqs. Downloads about 85 MB |
@@ -239,6 +225,18 @@ site                The test page, in the vault app's style
 scripts             The test page's server and build, and the validation
 test                The tests
 ```
+
+After a code change, restart `pnpm start` and press **Install the Snap again** at the bottom of
+<http://localhost:8316>. If you refuse in Flask, it removes the local Snap and its list of keys. "Port 8316 is taken" means
+that `pnpm start` still runs in another window.
+
+### Release a new version
+
+Both live websites ask for exactly the version in this repository. So publish first, and push after that:
+
+1. Raise the version in `package.json`, `snap.manifest.json` and `PQ_SIGNER_VERSION` in `packages/signing`, and commit.
+2. Run `npm publish` in this folder. It first runs the type check and the tests.
+3. When `npm view pq-signer-snap version` shows the new version, run `git push`.
 
 `.github/workflows/pages.yml` publishes the test page after each change to `snap/` on `main`. It needs **GitHub
 Actions** as the source under **Settings > Pages** in the repository.

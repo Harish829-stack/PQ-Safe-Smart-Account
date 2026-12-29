@@ -1,5 +1,15 @@
 import { byteAt, drawBytes } from './bytes.mjs'
-import { connectSnap, findFlask, fromHex, hashOf, isSnapInstalled, temporarySigner, toHex, verify } from './signers.mjs'
+import {
+  connectSnap,
+  findFlask,
+  fromHex,
+  hashOf,
+  isLocal,
+  isSnapInstalled,
+  temporarySigner,
+  toHex,
+  verify,
+} from './signers.mjs'
 
 // GitHub Pages can't forbid other websites to show this page in a frame, so a framed page stops here, with dead buttons.
 if (window.top !== window) throw new Error('This page does not work in a frame')
@@ -76,10 +86,14 @@ function goOn() {
 function explain(error) {
   if (error.code === 4001) return 'You declined this in MetaMask, so nothing was created or signed.'
   if (/failed to fetch/i.test(error.message)) {
-    return 'MetaMask couldn’t load the Snap from this computer. Start it with “pnpm start” in the snap folder, then try again.'
+    return isLocal
+      ? 'MetaMask couldn’t load the Snap from this computer. Start it with “pnpm start” in the snap folder, then try again.'
+      : 'MetaMask couldn’t get the Snap from npm. Check your internet connection, then try again.'
   }
   if (/not permitted to handle requests|algorithm must be one of/.test(error.message)) {
-    return 'Your Snap is older than this page. Update the code, run “pnpm start”, then install the Snap again at the bottom of this page.'
+    return isLocal
+      ? 'Your Snap is older than this page. Restart “pnpm start”, then install the Snap again at the bottom of this page.'
+      : 'Your Snap doesn’t fit this page. Reload the page, then connect again.'
   }
   return error.message
 }
@@ -116,15 +130,12 @@ async function showFlask() {
   $('with-flask').hidden = false
   $('without-flask').hidden = true
   const installed = await isSnapInstalled().catch(() => false)
-  // On this computer's own copy of the page, "pnpm start" runs already.
-  $('start-snap').hidden = installed || location.hostname === 'localhost'
   $('flask-text').textContent = installed
     ? 'PQ Signer is installed in your MetaMask Flask.'
-    : $('start-snap').hidden
-      ? 'This adds the PQ Signer Snap to your MetaMask Flask.'
-      : 'The Snap isn’t published yet, so MetaMask Flask loads it from your own computer. Start it there first:'
+    : 'This adds the PQ Signer Snap to your MetaMask Flask, which shows you first what the Snap may do.'
 }
 findFlask(showFlask)
+$('developer').hidden = !isLocal
 
 $('connect').addEventListener('click', ({ target }) =>
   run(target, 'Waiting for MetaMask…', async () => useSigner(await connectSnap())),
@@ -280,9 +291,6 @@ async function copy(button, value) {
   }, 2_000)
 }
 $('copy-signature').addEventListener('click', ({ target }) => copy(target, toHex(signed.signature)))
-for (const button of document.querySelectorAll('[data-copy]')) {
-  button.addEventListener('click', () => copy(button, $(button.dataset.copy).textContent))
-}
 
 render()
 clearSignature()

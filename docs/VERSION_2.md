@@ -12,20 +12,15 @@ bundler. The tests use Pimlico's open-source bundler on a local chain, and a moc
 ## Use it
 
 You need MetaMask Flask, because our Snap, [PQ Signer](../snap/README.md), can't go into regular MetaMask. Turn regular
-MetaMask off in that browser profile. In two terminals:
-
-```sh
-cd snap && pnpm install && pnpm start
-```
+MetaMask off in that browser profile. Open <https://pq-safe-smart-account-web.netlify.app/v2>, or run the web app
+yourself:
 
 ```sh
 pnpm install && pnpm app
 ```
 
-Then open <http://127.0.0.1:3000/v2>, connect, install PQ Signer, choose an algorithm and create the vault. The Snap
-also accepts <https://pq-safe-smart-account-web.netlify.app/v2>. It still comes from your computer, so the first command
-has to run while you install it there. For any other address, see [the Snap's
-README](../snap/README.md#use-it-from-a-website).
+and open <http://127.0.0.1:3000/v2>. Connect, install PQ Signer, choose an algorithm and create the vault. For any other
+address, see [the Snap's README](../snap/README.md#use-it-from-a-website).
 
 ## The algorithms
 
@@ -70,7 +65,8 @@ If a transaction fails, run the deployment again. It skips what exists. The resu
   a change to a large key that goes over the gas limit of a transaction. So the library asks for the estimate of an empty
   payment, and adds the call's gas from the node and 64 gas for each byte of extra data.
 - **A vault is found by its first key.** That key decided the address, so PQ Signer has to list it as well as the current
-  one. After removing the Snap, create the keys again in the same order.
+  one. After removing the Snap, create the keys again in the same order. The Snap from `localhost` has other keys than the
+  one from npm, so it can't open the same vaults.
 - **Falcon goes through our adapter, not solidity-pqc's `Falcon512Verifier`.** That one reads its own storage, which
   ERC-7562 forbids during validation. The adapter only rearranges bytes. A 666-byte signature is decoded to 1,064 bytes
   before it is sent.

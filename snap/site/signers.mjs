@@ -4,8 +4,11 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { falcon512padded, falcon1024padded } from '@noble/post-quantum/falcon.js'
 import { ml_dsa44, ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js'
+import { SNAP_VERSION } from './version.mjs'
 
-export const SNAP_ID = 'local:http://localhost:8317'
+/** On your own computer, the page tests the Snap that "pnpm start" serves. Everywhere else it takes the one from npm. */
+export const isLocal = location.hostname === 'localhost'
+const SNAP_ID = isLocal ? 'local:http://localhost:8317' : 'npm:pq-signer-snap'
 
 export const SCHEMES = {
   'ML-DSA-44': ml_dsa44,
@@ -39,7 +42,11 @@ export function findFlask(onFound) {
   dispatchEvent(new Event('eip6963:requestProvider'))
 }
 
-export const isSnapInstalled = async () => Boolean((await flask.request({ method: 'wallet_getSnaps' }))[SNAP_ID])
+/** The version from npm has to be exactly the one that this page was made for. */
+export async function isSnapInstalled() {
+  const version = (await flask.request({ method: 'wallet_getSnaps' }))[SNAP_ID]?.version
+  return isLocal ? Boolean(version) : version === SNAP_VERSION
+}
 
 const callSnap = (method, params) =>
   flask.request({
@@ -50,7 +57,10 @@ const callSnap = (method, params) =>
 /** MetaMask installs a local Snap anew on every request, and refusing that removes the Snap. So ask only when needed. */
 export async function connectSnap(installAgain = false) {
   if (installAgain || !(await isSnapInstalled())) {
-    await flask.request({ method: 'wallet_requestSnaps', params: { [SNAP_ID]: {} } })
+    await flask.request({
+      method: 'wallet_requestSnaps',
+      params: { [SNAP_ID]: isLocal ? {} : { version: SNAP_VERSION } },
+    })
   }
   return {
     inSnap: true,

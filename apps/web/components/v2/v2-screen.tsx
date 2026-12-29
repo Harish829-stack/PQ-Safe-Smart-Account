@@ -68,8 +68,8 @@ function InstallPqSigner({ v2 }: { v2: V2 }) {
   return (
     <>
       <p>
-        PQ Signer {PQ_SIGNER_VERSION} keeps the post-quantum keys. Flask loads it from your computer, so run{' '}
-        <code>pnpm start</code> in the project’s <code>snap</code> folder first.
+        PQ Signer {PQ_SIGNER_VERSION} is our Snap for MetaMask Flask. It keeps the post-quantum keys, and asks you
+        before it creates a key or signs.
       </p>
       <Button pending={install.isPending && 'Waiting for MetaMask…'} onClick={() => install.mutate()}>
         Install PQ Signer

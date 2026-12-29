@@ -1,5 +1,7 @@
 import { bytesToHex, size } from 'viem'
 import { describe, expect, test } from 'vitest'
+import snap from '../../../snap/snap.manifest.json' with { type: 'json' }
+import { PQ_SIGNER_ID, PQ_SIGNER_VERSION } from '../src/constants.ts'
 import {
   ALGORITHM_NAMES,
   ALGORITHMS,
@@ -67,4 +69,9 @@ test('refuses malformed Falcon values', () => {
 test('knows no other algorithm', () => {
   expect(algorithmById(4)).toBeUndefined()
   expect(['Falcon-1024', 'toString', undefined].map(isAlgorithmName)).toEqual([false, false, false])
+})
+
+test('asks for the Snap in this repository', () => {
+  expect(PQ_SIGNER_ID).toBe(`npm:${snap.source.location.npm.packageName}`)
+  expect(PQ_SIGNER_VERSION).toBe(snap.version)
 })

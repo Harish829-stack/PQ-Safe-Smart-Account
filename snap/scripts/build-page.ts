@@ -1,8 +1,9 @@
 // Puts the test page into dist-page/ as plain files, with the noble modules and the fonts that it loads. The local server
 // and GitHub Pages both serve that folder.
-import { cp, realpath, rm } from 'node:fs/promises'
+import { cp, realpath, rm, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import manifest from '../snap.manifest.json' with { type: 'json' }
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const out = join(root, 'dist-page')
@@ -12,6 +13,7 @@ const noble = join(await realpath(join(root, 'node_modules/@noble/post-quantum')
 await rm(out, { recursive: true, force: true })
 await cp(join(root, 'site'), out, { recursive: true })
 await cp(join(root, 'images'), join(out, 'images'), { recursive: true })
+await writeFile(join(out, 'version.mjs'), `export const SNAP_VERSION = '${manifest.version}'\n`)
 
 for (const name of ['post-quantum', 'curves', 'hashes']) {
   await cp(await realpath(join(noble, name)), join(out, 'noble', name), {

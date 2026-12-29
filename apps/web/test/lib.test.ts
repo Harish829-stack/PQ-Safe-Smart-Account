@@ -38,8 +38,8 @@ describe('errors', () => {
     expect(messageOf({ code: -32002, message: 'pending' })).toMatch(/still waiting/)
     expect(messageOf({ code: -32603, message: 'Something else' })).toBe('This did not work: Something else')
     expect(messageOf(undefined)).toBe('This did not work. Try again.')
-    const message = 'Failed to fetch snap "local:http://localhost:8317": Failed to fetch (localhost:8317).'
-    expect(messageOf({ code: -32603, message })).toMatch(/Run “pnpm start”/)
+    const message = 'Failed to fetch snap "npm:pq-signer-snap": Failed to fetch.'
+    expect(messageOf({ code: -32603, message })).toMatch(/couldn’t get the Snap from npm/)
   })
 
   it('keeps the signatures only when the operation may still be fine', () => {

@@ -1,9 +1,17 @@
 {
-  "name": "@pq-vault/snap",
-  "version": "0.2.1",
+  "name": "pq-signer-snap",
+  "version": "0.3.0",
   "description": "MetaMask Flask Snap that keeps post-quantum keys and signs 32-byte hashes with them",
   "license": "MIT",
-  "private": true,
+  "keywords": [
+    "metamask",
+    "snap",
+    "post-quantum",
+    "ml-dsa",
+    "slh-dsa",
+    "falcon"
+  ],
+  "homepage": "https://harish829-stack.github.io/PQ-Safe-Smart-Account/",
   "type": "module",
   "repository": {
     "type": "git",
@@ -17,7 +25,8 @@
   "files": [
     "dist",
     "images",
-    "snap.manifest.json"
+    "snap.manifest.json",
+    "THIRD_PARTY_LICENSES.md"
   ],
   "scripts": {
     "start": "mm-snap build && pnpm run build:page && pnpm run '/^serve:/'",
@@ -27,7 +36,8 @@
     "build:page": "node scripts/build-page.ts",
     "typecheck": "tsc",
     "validate": "node scripts/validate.ts",
-    "test": "mm-snap build && jest"
+    "test": "mm-snap build && jest",
+    "prepublishOnly": "pnpm run typecheck && pnpm run test"
   },
   "dependencies": {
     "@metamask/snaps-sdk": "13.0.1",

@@ -38,8 +38,8 @@ export function messageOf(error: unknown): string {
   if (code === -32002) return 'MetaMask is still waiting for an earlier request. Open MetaMask and answer it first.'
   const { details, shortMessage, message } = (error ?? {}) as Partial<BaseError>
   const reason = details || shortMessage || message
-  if (reason?.startsWith('Failed to fetch snap "local:'))
-    return 'MetaMask couldn’t load PQ Signer from this computer. Run “pnpm start” in the project’s snap folder and keep it running, then try again.'
+  if (reason?.startsWith('Failed to fetch snap'))
+    return 'MetaMask couldn’t get the Snap from npm. Check your internet connection, then try again.'
   return reason ? `This did not work: ${reason}` : 'This did not work. Try again.'
 }
 

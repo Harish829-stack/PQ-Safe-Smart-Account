@@ -173,19 +173,9 @@ export async function assertPqSigner(provider: WalletProvider): Promise<void> {
     throw new VaultError('SNAP_MISSING', `PQ Signer ${PQ_SIGNER_VERSION} is needed. Found: ${version ?? 'none'}.`)
 }
 
-/**
- * Asks the user to install and connect PQ Signer. Flask installs a local Snap anew on each request, and refusing that
- * removes the Snap with its list of keys. So this asks only when the right version isn't there.
- */
+/** Asks the user to install or update PQ Signer, and to connect it. */
 export async function connectPqSigner(provider: WalletProvider): Promise<void> {
-  if (
-    await assertPqSigner(provider).then(
-      () => true,
-      () => false,
-    )
-  )
-    return
-  await request(provider, 'wallet_requestSnaps', { [PQ_SIGNER_ID]: {} })
+  await request(provider, 'wallet_requestSnaps', { [PQ_SIGNER_ID]: { version: PQ_SIGNER_VERSION } })
   await assertPqSigner(provider)
 }
 
