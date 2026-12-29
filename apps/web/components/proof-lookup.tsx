@@ -1,8 +1,12 @@
 'use client'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useState } from 'react'
 import { isHash } from 'viem'
 import { Button } from './ui.tsx'
+
+/** The first payment through this app. See docs/EVIDENCE.md. */
+const EXAMPLE = '0xddf5422453cb08937ccd570ddf1a7611ee175bc9873aeb1d56f172c5c39463cb'
 
 /** Asks for the transaction to prove. `refused` is what stood in the address bar instead of a hash. */
 export function ProofLookup({ refused = '' }: { refused?: string }) {
@@ -46,6 +50,9 @@ export function ProofLookup({ refused = '' }: { refused?: string }) {
         </div>
         <Button type="submit">Check the payment</Button>
       </form>
+      <p>
+        No hash at hand? <Link href={`/proof/${EXAMPLE}`}>Check one of our real payments</Link>.
+      </p>
     </>
   )
 }

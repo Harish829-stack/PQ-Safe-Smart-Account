@@ -15,20 +15,16 @@ import {
 } from '@pq-vault/signing'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
-import { type FormEvent, type ReactNode, useState } from 'react'
-import { type Address, formatEther, type Hash, type Hex, isAddressEqual } from 'viem'
+import { type ReactNode, useState } from 'react'
+import type { Hash, Hex } from 'viem'
 import { sepolia } from 'viem/chains'
 import { useSwitchChain } from 'wagmi'
 import { canResubmit, codeOf } from '@/lib/errors.ts'
-import { formatEth, formatExactEth, formatGas, parseAmount, parseRecipient, short } from '@/lib/format.ts'
+import { formatEth, formatExactEth, formatGas, short } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
-import { AddressValue, Button, ErrorNotice, Notice, Requires, StepHeading, TransactionLink, Value } from './ui.tsx'
-import { useFunds, vaultQueryKey } from './vault-screen.tsx'
-
-export interface Payment {
-  to: Address
-  value: bigint
-}
+import { type Payment, PaymentForm, SignatureLine } from '../payment-parts.tsx'
+import { AddressValue, Button, ErrorNotice, Notice, StepHeading, TransactionLink, Value } from '../ui.tsx'
+import { vaultQueryKey } from '../vault-parts.tsx'
 
 type Step =
   | { name: 'form' }
@@ -42,86 +38,6 @@ type Step =
 interface Signer {
   vault: Vault
   provider: WalletProvider
-}
-
-export function PaymentForm({
-  vault,
-  payment,
-  pending,
-  onSubmit,
-}: {
-  vault: Vault
-  payment: Payment | undefined
-  pending: boolean
-  onSubmit: (payment: Payment) => void
-}) {
-  const funds = useFunds(vault)
-  const [to, setTo] = useState<string>(payment?.to ?? '')
-  const [amount, setAmount] = useState(payment ? formatEther(payment.value) : '')
-  const [errors, setErrors] = useState<{ to?: string; amount?: string }>({})
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (pending) return
-    const recipient = parseRecipient(to)
-    const parsed = parseAmount(amount)
-    const isOwn = 'address' in recipient && isAddressEqual(recipient.address, vault.address)
-    setErrors({
-      ...('error' in recipient && { to: recipient.error }),
-      ...(isOwn && { to: 'This is the vault’s own address.' }),
-      ...('error' in parsed && { amount: parsed.error }),
-    })
-    if ('address' in recipient && !isOwn && 'value' in parsed) onSubmit({ to: recipient.address, value: parsed.value })
-  }
-  return (
-    <form onSubmit={submit} className="stack" noValidate>
-      <StepHeading>Send ETH</StepHeading>
-      <p className="lede">
-        {funds.data ? `The vault holds ${formatEth(funds.data.balance)}.` : 'Reading the balance…'} It also pays the
-        network fee.
-      </p>
-      <div className="field">
-        <label htmlFor="to">Recipient address</label>
-        <input
-          id="to"
-          className="mono"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="0x…"
-          value={to}
-          onChange={(event) => setTo(event.target.value)}
-          aria-invalid={errors.to ? true : undefined}
-          aria-describedby={errors.to ? 'to-error' : undefined}
-        />
-        {errors.to && (
-          <p id="to-error" className="field-error" role="alert">
-            {errors.to}
-          </p>
-        )}
-      </div>
-      <div className="field">
-        <label htmlFor="amount">Amount in ETH</label>
-        <input
-          id="amount"
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="0.01"
-          value={amount}
-          onChange={(event) => setAmount(event.target.value)}
-          aria-invalid={errors.amount ? true : undefined}
-          aria-describedby={errors.amount ? 'amount-error' : undefined}
-        />
-        {errors.amount && (
-          <p id="amount-error" className="field-error" role="alert">
-            {errors.amount}
-          </p>
-        )}
-      </div>
-      <Button type="submit" pending={pending && 'Preparing the payment…'}>
-        Review the payment
-      </Button>
-    </form>
-  )
 }
 
 function PaymentRecord({
@@ -154,39 +70,6 @@ function PaymentRecord({
   )
 }
 
-export function SignatureLine({
-  position,
-  scheme,
-  signer,
-  signature,
-  isNext,
-  children,
-}: {
-  position: 1 | 2
-  scheme: string
-  signer: string
-  signature?: Hex | undefined
-  isNext: boolean
-  children: ReactNode
-}) {
-  return (
-    <li className="signature" aria-current={isNext ? 'step' : undefined}>
-      <h2>
-        Approval {position} of 2 <span className="muted">{scheme}</span>
-      </h2>
-      <p className="signature-line">
-        {signature ? (
-          <span className="mono">{short(signature, 22, 10)}</span>
-        ) : (
-          <span className="muted">Not signed</span>
-        )}
-      </p>
-      <p className="muted">{signer}</p>
-      {isNext && children}
-    </li>
-  )
-}
-
 const STATE_WORDS = { done: 'Done', current: 'Now', waiting: 'Not yet' }
 
 const ProgressStep = ({ state, children }: { state: keyof typeof STATE_WORDS; children: ReactNode }) => (
@@ -195,7 +78,15 @@ const ProgressStep = ({ state, children }: { state: keyof typeof STATE_WORDS; ch
   </li>
 )
 
-function PaymentFlow({ signer, hold }: { signer: Signer; hold: (signer: Signer | undefined) => void }) {
+function PaymentFlow({
+  signer,
+  hold,
+  onClose,
+}: {
+  signer: Signer
+  hold: (signer: Signer | undefined) => void
+  onClose: () => void
+}) {
   const { vault, provider } = signer
   const { client, bundler } = useSession()
   const queryClient = useQueryClient()
@@ -248,6 +139,9 @@ function PaymentFlow({ signer, hold }: { signer: Signer; hold: (signer: Signer |
           }}
         />
         <ErrorNotice error={error} />
+        <Button variant="secondary" disabled={isPending} onClick={onClose}>
+          Cancel
+        </Button>
       </>
     )
 
@@ -404,9 +298,9 @@ function PaymentFlow({ signer, hold }: { signer: Signer; hold: (signer: Signer |
           <Link className="button primary" href={`/proof/${result.transactionHash}`}>
             See the proof
           </Link>
-          <Link className="button secondary" href="/vault">
+          <Button variant="secondary" onClick={onClose}>
             Back to the vault
-          </Link>
+          </Button>
           <Button variant="secondary" onClick={startOver}>
             Send another payment
           </Button>
@@ -445,20 +339,26 @@ function PaymentFlow({ signer, hold }: { signer: Signer; hold: (signer: Signer |
           ))}
         {isWaiting && !hasFailed && <Button onClick={() => act(() => wait(hash))}>Check again</Button>}
         {hasFailed && <Button onClick={startOver}>Start a new payment</Button>}
-        <Link href="/vault">See the vault’s payments</Link>
+        <Button variant="secondary" onClick={onClose}>
+          See the vault’s payments
+        </Button>
       </ErrorNotice>
     </div>
   )
 }
 
-export function SendScreen() {
+/** Once a payment has started, it stays open, whatever MetaMask does meanwhile. */
+export function SendScreen({ onClose }: { onClose: () => void }) {
   const { stage, vault, provider } = useSession()
   const [held, setHeld] = useState<Signer>()
   const signer = held ?? (stage === 'ready' && vault && provider ? { vault, provider } : undefined)
-  if (signer) return <PaymentFlow key={signer.vault.address} signer={signer} hold={setHeld} />
+  if (signer) return <PaymentFlow key={signer.vault.address} signer={signer} hold={setHeld} onClose={onClose} />
   return (
-    <Requires stage="ready" title="Send ETH">
-      {null}
-    </Requires>
+    <div className="empty">
+      <p>MetaMask is no longer connected with this vault.</p>
+      <Button variant="secondary" onClick={onClose}>
+        Go back
+      </Button>
+    </div>
   )
 }

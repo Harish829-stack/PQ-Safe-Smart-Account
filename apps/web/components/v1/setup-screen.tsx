@@ -1,14 +1,13 @@
 'use client'
 import { connectSnap, createSnapKey, expandKey, SNAP_VERSION } from '@pq-vault/signing'
 import { useMutation } from '@tanstack/react-query'
-import Link from 'next/link'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import type { Hex } from 'viem'
 import { sepolia } from 'viem/chains'
 import { useConnectors, useSwitchChain } from 'wagmi'
 import { short } from '@/lib/format.ts'
 import { type Stage, useSession } from '@/lib/session.tsx'
-import { Button, ErrorNotice } from './ui.tsx'
+import { Button, ErrorNotice } from '../ui.tsx'
 
 const ORDER: readonly Stage[] = ['connect', 'network', 'snap', 'key', 'create', 'ready']
 const METAMASK_IDS = ['io.metamask', 'io.metamask.flask']
@@ -122,7 +121,7 @@ function CreateKey({ onDone }: { onDone?: () => void }) {
 const fingerprint = (publicKey: Hex) => short(expandKey(publicKey).id, 8, 6)
 
 /** With several keys in the Snap, each key has its own vault. */
-function KeyChoice() {
+export function KeyChoice() {
   const { keys, selected, selectKey } = useSession()
   const [isCreating, setIsCreating] = useState(false)
   if (isCreating) return <CreateKey onDone={() => setIsCreating(false)} />
@@ -176,20 +175,10 @@ export function SetupScreen() {
         <Step at="snap" title="Install the QuantumShield Snap" done={<p>Version {SNAP_VERSION} is installed.</p>}>
           <InstallSnap />
         </Step>
-        <Step at="key" title="Create your ML-DSA-65 key" done={<KeyChoice />}>
+        <Step at="key" title="Create your ML-DSA-65 key" done={null}>
           <CreateKey />
         </Step>
       </ol>
-      {stage === 'create' && (
-        <Link className="button primary" href="/create">
-          Continue to your vault
-        </Link>
-      )}
-      {stage === 'ready' && (
-        <Link className="button primary" href="/vault">
-          Open your vault
-        </Link>
-      )}
     </section>
   )
 }

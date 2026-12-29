@@ -11,7 +11,7 @@ import { getDeployment } from '@/lib/deployment.ts'
 export const metadata: Metadata = {
   title: { default: 'PQ Vault', template: '%s · PQ Vault' },
   description:
-    'A smart vault on the Sepolia testnet that needs two signatures for every payment: ECDSA and ML-DSA-65, a NIST post-quantum standard.',
+    'A smart vault on the Sepolia testnet that needs two signatures for every payment: today’s ECDSA and a post-quantum one.',
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -23,9 +23,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <a className="skip-link" href="#content">
           Skip to content
         </a>
-        <p className="testnet-banner">
-          Sepolia testnet, experimental. The ML-DSA verifier is unaudited. Use test ETH only.
-        </p>
+        <p className="testnet-banner">Sepolia testnet, experimental. The contracts are unaudited. Use test ETH only.</p>
         {deployment ? (
           <Providers deployment={deployment}>
             <Header />

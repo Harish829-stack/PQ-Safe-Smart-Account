@@ -24,7 +24,7 @@ import type { ReactNode } from 'react'
 import type { Address, Hash } from 'viem'
 import { formatBytes, formatEth, formatExactEth, formatGas, short } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
-import { AddressValue, Button, ErrorNotice, Notice, TransactionLink, Value } from './ui.tsx'
+import { AddressValue, Button, ErrorNotice, Notice, Technical, TransactionLink, Value } from './ui.tsx'
 
 const STATUS = { pass: 'Passed', fail: 'Failed', 'not-run': 'Did not run' } as const
 
@@ -374,13 +374,21 @@ function VersionedProof({
       </dl>
       {proof.data && (
         <>
+          {proof.data.isProven && key && verifier && (
+            <Forgery operation={operation} algorithm={key.algorithm} verifier={verifier} />
+          )}
           <section aria-labelledby={`checks-${hash}`}>
             <h2 id={`checks-${hash}`}>The checks</h2>
             <p>
               Your browser ran these with the transaction’s own data, not with a stored result. Each one shows what it
               compared.
             </p>
-            <Checks checks={proof.data.checks} />
+            <details className="technical" open={!proof.data.isProven}>
+              <summary>
+                {count(proof.data.checks, 'pass')} of {proof.data.checks.length} passed. See what was compared
+              </summary>
+              <Checks checks={proof.data.checks} />
+            </details>
             <Button
               variant="secondary"
               pending={proof.isFetching && 'Running the checks…'}
@@ -389,10 +397,12 @@ function VersionedProof({
               Run the checks again
             </Button>
           </section>
-          {proof.data.isProven && key && verifier && (
-            <Forgery operation={operation} algorithm={key.algorithm} verifier={verifier} />
-          )}
-          <Evidence transaction={transaction} operation={operation} proof={proof.data} contracts={contracts} />
+          <Technical title="Contracts, signatures, gas and events">
+            <Evidence transaction={transaction} operation={operation} proof={proof.data} contracts={contracts} />
+          </Technical>
+          <Link className="button secondary" href={isV2 ? '/vault' : '/v1'}>
+            Go to the vault
+          </Link>
         </>
       )}
     </>

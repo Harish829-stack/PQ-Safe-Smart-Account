@@ -18,11 +18,14 @@ test('one vault with every algorithm', async ({ page }) => {
   await node.setBalance({ address: wallet.account.address, value: parseEther('10') })
   await wallet.install(page)
 
-  await page.goto('/v2')
+  await page.goto('/vault')
   await button(page, 'Connect MetaMask Flask').click()
   await button(page, 'Install PQ Signer').click()
   await expect(page.getByRole('heading', { name: 'Create a vault' })).toBeVisible()
   await expectAccessible(page, 'Create')
+
+  await expect(page.getByText('Create the vault', { exact: true })).toHaveAttribute('aria-current', 'step')
+  await page.getByText('Choose another algorithm').click()
 
   // A refused transaction doesn't leave a second key behind.
   await page.getByRole('radio', { name: /^ML-DSA-44/ }).check()
@@ -32,7 +35,8 @@ test('one vault with every algorithm', async ({ page }) => {
   await expect(page.getByText('You declined the request')).toBeVisible()
   wallet.refuse.clear()
   await button(page, 'Create the key and the vault').click()
-  await expect(page.getByRole('heading', { name: 'Your vault' })).toBeVisible()
+  await expect(page.getByText('The vault is ready and empty')).toBeVisible()
+  await expect(button(page, 'Send ETH')).toBeHidden()
   expect(wallet.flask.keys).toHaveLength(1)
 
   await page.getByLabel('Deposit from MetaMask').fill('5')
@@ -49,7 +53,7 @@ test('one vault with every algorithm', async ({ page }) => {
       await button(page, 'Create the new key and prepare the change').click()
       await approve(page, 'Change the algorithm: done')
       await button(page, 'Back to the vault').click()
-      await expect(page.getByText(`Signatory 2, ${algorithm}`)).toBeVisible()
+      await expect(page.getByText(`Signature 2, ${algorithm}`)).toBeVisible()
       await expect(page.locator('.record .mono').first()).toHaveText(address)
     }
     const to = newAddress()
@@ -86,16 +90,16 @@ test('one vault with every algorithm', async ({ page }) => {
   await test.step('without the current key', async () => {
     const [first] = wallet.flask.keys
     wallet.flask.keys.splice(0, wallet.flask.keys.length, ...(first ? [first] : []))
-    await page.goto('/v2')
+    await page.goto('/vault')
     await expect(page.getByText('PQ Signer does not have the ML-DSA-65 key')).toBeVisible()
   })
 })
 
 test('regular MetaMask is sent to Flask', async ({ page, wallet }) => {
-  await page.goto('/')
+  await page.goto('/v1')
   await page.getByRole('button', { name: 'Connect MetaMask' }).click()
   await expect(page.getByRole('button', { name: 'Create the ML-DSA key' })).toBeVisible()
-  await page.goto('/v2')
+  await page.goto('/vault')
   await expect(page.getByText('You are connected with regular MetaMask')).toBeVisible()
   await expectAccessible(page, 'Regular MetaMask')
   expect(wallet.calls).not.toContain('wallet_requestSnaps')

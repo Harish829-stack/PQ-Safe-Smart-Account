@@ -6,7 +6,7 @@ import { type FormEvent, useState } from 'react'
 import { formatEth, formatExactEth, parseAmount } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 import { confirmTransaction } from '@/lib/transaction.ts'
-import { AddressValue, Button, ErrorNotice, Notice, Requires, TransactionLink, Value } from './ui.tsx'
+import { Button, ErrorNotice, Notice, TransactionLink } from './ui.tsx'
 
 /** Changes to the vault's funds and history are read again after every payment and deposit. */
 export const vaultQueryKey = (vault: Vault, part: 'funds' | 'history') => [part, vault.address]
@@ -84,12 +84,17 @@ const outcome = ({ success, bothVerified }: PastOperation) => {
   return success ? 'Sent' : 'Failed, fee paid'
 }
 
-export function History({ vault, fromBlock }: { vault: Vault; fromBlock: number }) {
+export function useHistory(vault: Vault | undefined, fromBlock: number) {
   const { client } = useSession()
-  const history = useQuery({
-    queryKey: vaultQueryKey(vault, 'history'),
-    queryFn: () => getHistory(client, vault.address, { fromBlock: BigInt(fromBlock) }),
+  return useQuery({
+    queryKey: vault ? vaultQueryKey(vault, 'history') : ['history'],
+    queryFn: () => getHistory(client, (vault as Vault).address, { fromBlock: BigInt(fromBlock) }),
+    enabled: vault !== undefined,
   })
+}
+
+export function History({ vault, fromBlock }: { vault: Vault; fromBlock: number }) {
+  const history = useHistory(vault, fromBlock)
   return (
     <section aria-labelledby="history">
       <h2 id="history">Payments</h2>
@@ -99,9 +104,7 @@ export function History({ vault, fromBlock }: { vault: Vault; fromBlock: number 
         </Button>
       </ErrorNotice>
       {history.isPending && <p role="status">Reading the vault’s events…</p>}
-      {history.data?.operations.length === 0 && (
-        <p>No payments yet. {vault.version === 1 && <Link href="/send">Send the first one</Link>}</p>
-      )}
+      {history.data?.operations.length === 0 && <p>No payments yet.</p>}
       {history.data && history.data.operations.length > 0 && (
         <table>
           <thead>
@@ -145,66 +148,5 @@ export function History({ vault, fromBlock }: { vault: Vault; fromBlock: number 
         </p>
       )}
     </section>
-  )
-}
-
-function VaultDetails({ vault }: { vault: Vault }) {
-  const { deployment } = useSession()
-  const funds = useFunds(vault)
-  return (
-    <>
-      <header className="vault-head">
-        <div>
-          <h1>Your vault</h1>
-          <p className="balance" aria-live="polite">
-            {funds.data ? formatEth(funds.data.balance) : funds.error ? 'Balance unavailable' : 'Reading the balance…'}
-          </p>
-          {funds.data && funds.data.deposit > 0n && (
-            <p className="muted">and {formatEth(funds.data.deposit)} set aside for network fees</p>
-          )}
-        </div>
-        <Link className="button primary" href="/send">
-          Send ETH
-        </Link>
-      </header>
-      <ErrorNotice error={funds.error} />
-      <dl className="record">
-        <div>
-          <dt>Vault address</dt>
-          <dd>
-            <AddressValue address={vault.address} label="vault address" full />
-          </dd>
-        </div>
-        <div>
-          <dt>Signatory 1, ECDSA</dt>
-          <dd>
-            <AddressValue address={vault.owner} label="owner address" full />
-          </dd>
-        </div>
-        <div>
-          <dt>Signatory 2, ML-DSA-65</dt>
-          <dd>
-            <Value value={vault.key.id} label="key fingerprint" />
-          </dd>
-        </div>
-        <div>
-          <dt>ML-DSA verifier</dt>
-          <dd>
-            <AddressValue address={deployment.verifier} label="verifier address" full />
-          </dd>
-        </div>
-      </dl>
-      <Deposit vault={vault} />
-      <History vault={vault} fromBlock={deployment.fromBlock} />
-    </>
-  )
-}
-
-export function VaultScreen() {
-  const { vault } = useSession()
-  return (
-    <Requires stage="ready" title="Your vault">
-      {vault && <VaultDetails vault={vault} />}
-    </Requires>
   )
 }

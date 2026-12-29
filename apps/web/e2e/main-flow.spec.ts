@@ -7,7 +7,7 @@ test('from an empty wallet to a payment with both signatures', async ({ page, wa
   wallet.snapVersion = undefined
 
   await test.step('setup', async () => {
-    await page.goto('/')
+    await page.goto('/v1')
     await expect(page.getByText('Sepolia testnet, experimental')).toBeVisible()
     await expectAccessible(page, 'Setup')
     await page.getByRole('button', { name: 'Connect MetaMask' }).click()
@@ -15,7 +15,7 @@ test('from an empty wallet to a payment with both signatures', async ({ page, wa
     await page.getByRole('button', { name: 'Install the Snap' }).click()
     await page.getByLabel('Name for the key').fill('My vault key')
     await page.getByRole('button', { name: 'Create the ML-DSA key' }).click()
-    await page.getByRole('link', { name: 'Continue to your vault' }).click()
+    await expect(page.getByRole('heading', { name: 'Create your vault' })).toBeVisible()
   })
   const [key] = await listSnapKeys(wallet)
   expect(key?.label).toBe('My vault key')
@@ -49,7 +49,7 @@ test('from an empty wallet to a payment with both signatures', async ({ page, wa
 
   const recipient = newAddress()
   await test.step('review', async () => {
-    await page.getByRole('link', { name: 'Send ETH' }).click()
+    await page.getByRole('button', { name: 'Send ETH' }).click()
     await expectAccessible(page, 'Send')
     await page.getByLabel('Recipient address').fill(recipient)
     await page.getByLabel('Amount in ETH').fill('0.0123456789')
@@ -88,7 +88,6 @@ test('from an empty wallet to a payment with both signatures', async ({ page, wa
   })
 
   await test.step('history', async () => {
-    await page.getByRole('link', { name: 'Vault', exact: true }).click()
     const row = page.getByRole('row').nth(1)
     await expect(row).toContainText(hash.slice(0, 12))
     await expect(row).toContainText('Sent')

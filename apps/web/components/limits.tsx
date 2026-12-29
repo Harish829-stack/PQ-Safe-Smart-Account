@@ -1,5 +1,5 @@
 /** What the vault protects and what it does not. The README states the same limits. */
-export function Limits() {
+export function Limits({ version }: { version: 1 | 2 }) {
   return (
     <section aria-labelledby="limits" className="limits">
       <h2 id="limits">What this does and does not protect</h2>
@@ -12,23 +12,40 @@ export function Limits() {
           <strong>Your MetaMask account is not protected.</strong> Only ETH inside the vault needs both signatures.
         </li>
         <li>
-          <strong>The ML-DSA verifier is unaudited.</strong> Its authors say it is not for production.
+          <strong>Nothing here is audited.</strong> The contracts and the on-chain verifiers are for testing, not for
+          real money.
         </li>
+        {version === 1 ? (
+          <>
+            <li>
+              <strong>Losing either key locks the vault.</strong> Your MetaMask recovery phrase does not restore the
+              ML-DSA key.
+            </li>
+            <li>
+              <strong>Keys cannot be changed.</strong> To use new keys, create a new vault and send the ETH there.
+            </li>
+            <li>
+              <strong>The Snap signs the hash that a website gives it,</strong> and shows only its first characters.
+              Compare them with this app before you approve. Refuse any request to export or delete the key. This app
+              never asks for that.
+            </li>
+          </>
+        ) : (
+          <>
+            <li>
+              <strong>Losing either key locks the vault.</strong> The algorithm can be changed, but that needs both
+              current keys.
+            </li>
+            <li>
+              <strong>One recovery phrase holds both keys.</strong> Whoever has your MetaMask Flask recovery phrase can
+              sign with both.
+            </li>
+          </>
+        )}
         <li>
-          <strong>Losing either key locks the vault.</strong> Your MetaMask recovery phrase does not restore the ML-DSA
-          key.
-        </li>
-        <li>
-          <strong>Keys cannot be changed.</strong> To use new keys, create a new vault and send the ETH there.
-        </li>
-        <li>
-          <strong>Payments use a lot of gas,</strong> about 2.7 million each. The ML-DSA key and signature travel with
-          every payment, and their size sets the price. Ethereum has no date yet for a built-in ML-DSA check.
-        </li>
-        <li>
-          <strong>The Snap signs the hash that a website gives it,</strong> and shows only its first characters. Compare
-          them with this app before you approve. Refuse any request to export or delete the key. This app never asks for
-          that.
+          <strong>Payments use a lot of gas,</strong>{' '}
+          {version === 1 ? 'about 2.7 million each' : '0.46 to 2.7 million each'}. The post-quantum key and signature
+          travel with every payment, and their size sets most of the price.
         </li>
       </ul>
     </section>

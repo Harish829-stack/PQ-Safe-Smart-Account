@@ -18,9 +18,9 @@ import type { Hash, Hex } from 'viem'
 import { canResubmit, codeOf } from '@/lib/errors.ts'
 import { formatEth, formatGas } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
-import { SignatureLine } from '../send-screen.tsx'
+import { SignatureLine } from '../payment-parts.tsx'
 import { Button, ErrorNotice, Notice, StepHeading, Value } from '../ui.tsx'
-import { vaultQueryKey } from '../vault-screen.tsx'
+import { vaultQueryKey } from '../vault-parts.tsx'
 
 type Step =
   | { name: 'approve'; ecdsa?: Hex }
@@ -109,6 +109,7 @@ export function OperationFlow({
     return (
       <div className="stack">
         <StepHeading key={ecdsa ? 2 : 1}>{title}</StepHeading>
+        <p className="lede">Two approvals, one after the other. Both sign exactly these details.</p>
         <dl className="record">
           {summary}
           <div>

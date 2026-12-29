@@ -5,7 +5,7 @@ import type { BaseError } from 'viem'
 const MESSAGES: Partial<Record<VaultErrorCode, string>> = {
   USER_REJECTED: 'You declined the request in MetaMask, so nothing was sent. You can try again.',
   WRONG_NETWORK: 'MetaMask is on another network. Switch it to Sepolia, then try again.',
-  SNAP_MISSING: 'MetaMask does not have version 0.1.5 of the QuantumShield Snap. Install it on the Setup page.',
+  SNAP_MISSING: 'MetaMask does not have version 0.1.5 of the QuantumShield Snap. Load this page again to install it.',
   SNAP_KEY_MISSING:
     'The Snap in this browser does not have this vault’s ML-DSA key. Use the browser where you created the vault.',
   CALL_REVERTS: 'The recipient does not accept this payment, so nothing was signed. Check the address.',

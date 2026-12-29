@@ -1,6 +1,7 @@
 'use client'
 import {
   ALGORITHM_NAMES,
+  ALGORITHMS,
   type AlgorithmName,
   connectPqSigner,
   createVaultV2Transaction,
@@ -17,19 +18,21 @@ import {
   type WalletProvider,
 } from '@pq-vault/signing'
 import { useMutation } from '@tanstack/react-query'
+import Link from 'next/link'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import type { Hex } from 'viem'
 import { useConnectors, useDisconnect } from 'wagmi'
 import { formatEth, formatExactEth, short } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 import { confirmTransaction } from '@/lib/transaction.ts'
-import { type Payment, PaymentForm } from '../send-screen.tsx'
-import { SwitchNetwork } from '../setup-screen.tsx'
-import { AddressValue, Button, ErrorNotice, Notice, StepHeading, Value } from '../ui.tsx'
-import { Deposit, History, useFunds } from '../vault-screen.tsx'
+import { type Payment, PaymentForm } from '../payment-parts.tsx'
+import { AddressValue, Button, ErrorNotice, Notice, StepHeading, Technical, Value } from '../ui.tsx'
+import { SwitchNetwork } from '../v1/setup-screen.tsx'
+import { Deposit, History, useFunds, useHistory } from '../vault-parts.tsx'
 import { AlgorithmChoice } from './algorithm-choice.tsx'
+import { Journey } from './journey.tsx'
 import { OperationFlow } from './operation-flow.tsx'
-import { FLASK_ID, unusedKey, useV2, type V2 } from './use-v2.ts'
+import { FLASK_ID, unusedKey, useVaults, type Vaults } from './use-vaults.ts'
 
 function FlaskLink() {
   return (
@@ -39,15 +42,36 @@ function FlaskLink() {
   )
 }
 
+/** For visitors who can't or don't want to install Flask. */
+const Alternatives = () => (
+  <>
+    <p>Without Flask, you can still:</p>
+    <ul className="alternatives">
+      <li>
+        <Link href="/#break-it">attack a real vault</Link>, without any wallet
+      </li>
+      <li>
+        <Link href="/proof">check a real payment</Link>, without any wallet
+      </li>
+      <li>
+        <Link href="/v1">use the first version</Link>, with regular MetaMask
+      </li>
+    </ul>
+  </>
+)
+
 function Connect() {
   const flask = useConnectors().find(({ id }) => id === FLASK_ID)
   const { mutate, isPending, error } = useSession().connect
   if (!flask)
     return (
-      <p>
-        MetaMask Flask was not found in this browser. <FlaskLink />, turn regular MetaMask off, then load this page
-        again.
-      </p>
+      <>
+        <p>
+          MetaMask Flask was not found in this browser. It is MetaMask’s version for trying new things, and the only one
+          that can run our signer. <FlaskLink />, turn regular MetaMask off, then load this page again.
+        </p>
+        <Alternatives />
+      </>
     )
   return (
     <>
@@ -55,11 +79,12 @@ function Connect() {
         Connect MetaMask Flask
       </Button>
       <ErrorNotice error={error} />
+      <Alternatives />
     </>
   )
 }
 
-function InstallPqSigner({ v2 }: { v2: V2 }) {
+function InstallPqSigner({ v2 }: { v2: Vaults }) {
   const { provider } = useSession()
   const install = useMutation({
     mutationFn: async () => provider && connectPqSigner(provider),
@@ -68,18 +93,24 @@ function InstallPqSigner({ v2 }: { v2: V2 }) {
   return (
     <>
       <p>
-        PQ Signer {PQ_SIGNER_VERSION} is our Snap for MetaMask Flask. It keeps the post-quantum keys, and asks you
-        before it creates a key or signs.
+        PQ Signer adds the second signature to MetaMask. It is our own add-on, a Snap, and it asks you before it creates
+        a key or signs.
       </p>
       <Button pending={install.isPending && 'Waiting for MetaMask…'} onClick={() => install.mutate()}>
         Install PQ Signer
       </Button>
       <ErrorNotice error={install.error} />
+      <Technical>
+        <p>
+          This installs version {PQ_SIGNER_VERSION} of <code>pq-signer-snap</code> from npm. It derives its keys from
+          your recovery phrase inside MetaMask, and this page only ever gets the public halves.
+        </p>
+      </Technical>
     </>
   )
 }
 
-function CreateVault({ v2, onDone }: { v2: V2; onDone: () => void }) {
+function CreateVault({ v2, onDone }: { v2: Vaults; onDone: () => void }) {
   const { client, provider, owner } = useSession()
   const [algorithm, setAlgorithm] = useState<AlgorithmName>('ML-DSA-44')
   const [isAccepted, setIsAccepted] = useState(false)
@@ -107,12 +138,18 @@ function CreateVault({ v2, onDone }: { v2: V2; onDone: () => void }) {
   return (
     <form onSubmit={submit} className="stack">
       <h2>Create a vault</h2>
-      <AlgorithmChoice
-        legend="Post-quantum algorithm. You can change it later."
-        value={algorithm}
-        onChange={setAlgorithm}
-        disabled={create.isPending}
-      />
+      <p>
+        Your first signature is the one MetaMask uses today, ECDSA. The second will be <strong>{algorithm}</strong>. You
+        can change it later, and the vault keeps its address.
+      </p>
+      <Technical title="Choose another algorithm">
+        <AlgorithmChoice
+          legend="Post-quantum algorithm"
+          value={algorithm}
+          onChange={setAlgorithm}
+          disabled={create.isPending}
+        />
+      </Technical>
       <label className="choice wide">
         <input type="checkbox" checked={isAccepted} onChange={(event) => setIsAccepted(event.target.checked)} />I
         understand that losing either of the two current keys locks the ETH forever. Changing a key needs both of them.
@@ -175,9 +212,27 @@ function ChangeForm({
   )
 }
 
-function OpenVault({ v2, vault, provider }: { v2: V2; vault: Vault; provider: WalletProvider }) {
+/** Not shown during a payment, which it would end. */
+const CreateAnother = ({ onClick }: { onClick: () => void }) => (
+  <button type="button" className="link-button" onClick={onClick}>
+    Create another vault
+  </button>
+)
+
+function OpenVault({
+  v2,
+  vault,
+  provider,
+  onCreate,
+}: {
+  v2: Vaults
+  vault: Vault
+  provider: WalletProvider
+  onCreate: () => void
+}) {
   const { client, bundler, deployment } = useSession()
   const funds = useFunds(vault)
+  const isEmpty = funds.data?.balance === 0n && funds.data.deposit === 0n
   const [view, setView] = useState<'vault' | 'send' | 'change'>('vault')
   const [payment, setPayment] = useState<Payment>()
   const [pending, setPending] = useState<Pending>()
@@ -280,18 +335,30 @@ function OpenVault({ v2, vault, provider }: { v2: V2; vault: Vault; provider: Wa
     <>
       <header className="vault-head">
         <div>
-          <h2>Your vault</h2>
+          <h2>Balance</h2>
           <p className="balance" aria-live="polite">
             {funds.data ? formatEth(funds.data.balance) : funds.error ? 'Balance unavailable' : 'Reading the balance…'}
           </p>
         </div>
-        <div className="actions">
-          <Button onClick={() => setView('send')}>Send ETH</Button>
-          <Button variant="secondary" onClick={() => setView('change')}>
-            Change the algorithm
-          </Button>
-        </div>
+        {!isEmpty && (
+          <div className="actions">
+            <Button onClick={() => setView('send')}>Send ETH</Button>
+            <Button variant="secondary" onClick={() => setView('change')}>
+              Change the algorithm
+            </Button>
+          </div>
+        )}
       </header>
+      {isEmpty && (
+        <p>
+          The vault is ready and empty. Put a little test ETH in, then send a payment with both signatures.{' '}
+          <a href="https://ethereum.org/developers/docs/networks/#sepolia" target="_blank" rel="noreferrer">
+            Where to get test ETH
+          </a>
+        </p>
+      )}
+      <Deposit vault={vault} />
+      <History vault={vault} fromBlock={deployment.v2.fromBlock} />
       <dl className="record">
         <div>
           <dt>Vault address</dt>
@@ -300,31 +367,46 @@ function OpenVault({ v2, vault, provider }: { v2: V2; vault: Vault; provider: Wa
           </dd>
         </div>
         <div>
-          <dt>Signatory 1, ECDSA</dt>
+          <dt>Signature 1, ECDSA</dt>
           <dd>
             <AddressValue address={vault.owner} label="owner address" full />
           </dd>
         </div>
         <div>
-          <dt>Signatory 2, {vault.key.algorithm}</dt>
+          <dt>Signature 2, {vault.key.algorithm}</dt>
           <dd>
             <Value value={vault.key.id} label="key fingerprint" />
           </dd>
         </div>
-        <div>
-          <dt>Verifier</dt>
-          <dd>
-            <AddressValue address={v2.deployment.verifiers[vault.key.algorithm]} label="verifier address" full />
-          </dd>
-        </div>
       </dl>
-      <Deposit vault={vault} />
-      <History vault={vault} fromBlock={deployment.v2.fromBlock} />
+      <Technical>
+        <dl className="record">
+          <div>
+            <dt>Verifier</dt>
+            <dd>
+              <AddressValue address={v2.deployment.verifiers[vault.key.algorithm]} label="verifier address" full />
+            </dd>
+          </div>
+          <div>
+            <dt>Factory</dt>
+            <dd>
+              <AddressValue address={v2.deployment.factory} label="factory address" full />
+            </dd>
+          </div>
+          <div>
+            <dt>Standard</dt>
+            <dd>
+              {ALGORITHMS[vault.key.algorithm].standard}, category {ALGORITHMS[vault.key.algorithm].category}
+            </dd>
+          </div>
+        </dl>
+      </Technical>
+      <CreateAnother onClick={onCreate} />
     </>
   )
 }
 
-function Vaults({ v2 }: { v2: V2 }) {
+function OwnVaults({ v2 }: { v2: Vaults }) {
   const { provider } = useSession()
   const [isCreating, setIsCreating] = useState(false)
   if (v2.vaults.length === 0 || isCreating)
@@ -359,13 +441,19 @@ function Vaults({ v2 }: { v2: V2 }) {
         </fieldset>
       )}
       {v2.vault && provider ? (
-        <OpenVault key={v2.vault.address} v2={v2} vault={v2.vault} provider={provider} />
+        <OpenVault
+          key={v2.vault.address}
+          v2={v2}
+          vault={v2.vault}
+          provider={provider}
+          onCreate={() => setIsCreating(true)}
+        />
       ) : (
-        !v2.error && <p role="status">Reading the vault…</p>
+        <>
+          {!v2.error && <p role="status">Reading the vault…</p>}
+          <CreateAnother onClick={() => setIsCreating(true)} />
+        </>
       )}
-      <button type="button" className="link-button" onClick={() => setIsCreating(true)}>
-        Create another vault
-      </button>
     </>
   )
 }
@@ -376,7 +464,7 @@ function WrongWallet() {
     <Notice kind="info">
       <p>
         You are connected with regular MetaMask, which can’t run PQ Signer. <FlaskLink />, then disconnect here and
-        connect with Flask.
+        connect with Flask. Or <Link href="/v1">use the first version</Link>, which works with regular MetaMask.
       </p>
       <Button variant="secondary" onClick={() => disconnect({})}>
         Disconnect
@@ -385,18 +473,27 @@ function WrongWallet() {
   )
 }
 
-export function V2Screen() {
-  const v2 = useV2()
+/** Everything on one page: connect, add the signer, create the vault, fund it, send. The proof is the last step. */
+export function VaultScreen() {
+  const v2 = useVaults()
+  const { deployment } = useSession()
+  const funds = useFunds(v2.vault)
+  const history = useHistory(v2.vault, deployment.v2.fromBlock)
   return (
     <>
       <header className="page-head">
-        <h1>Choose your post-quantum algorithm</h1>
+        <h1>Your vault</h1>
         <p className="lede">
-          Every payment still needs two signatures: ECDSA, and the algorithm that you pick. You can change it later, and
-          the vault keeps its address.
+          It pays only when two different signatures approve: the one Ethereum uses today, and a post-quantum one.
         </p>
       </header>
-      <section aria-label="Version 2 vault">
+      <Journey
+        stage={v2.stage}
+        hasVault={v2.vaults.length > 0}
+        hasFunds={funds.data && funds.data.balance + funds.data.deposit > 0n}
+        hasPaid={history.data && history.data.operations.length > 0}
+      />
+      <section aria-label="Vault">
         <ErrorNotice error={v2.error}>
           <Button variant="secondary" onClick={v2.refresh}>
             Try again
@@ -407,7 +504,7 @@ export function V2Screen() {
         {v2.stage === 'flask' && <WrongWallet />}
         {v2.stage === 'network' && <SwitchNetwork />}
         {v2.stage === 'snap' && <InstallPqSigner v2={v2} />}
-        {v2.stage === 'ready' && <Vaults v2={v2} />}
+        {v2.stage === 'ready' && <OwnVaults v2={v2} />}
       </section>
     </>
   )

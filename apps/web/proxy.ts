@@ -10,6 +10,7 @@ export function proxy(request: NextRequest) {
     `style-src 'self' ${isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "img-src 'self'",
     "font-src 'self'",
+    "media-src 'self'",
     "connect-src 'self'", // all chain data comes through our own routes
     "base-uri 'none'",
     "form-action 'self'",

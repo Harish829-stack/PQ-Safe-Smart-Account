@@ -22,7 +22,7 @@ import { useSession } from '@/lib/session.tsx'
 
 export const FLASK_ID = 'io.metamask.flask'
 
-export interface V2 {
+export interface Vaults {
   stage: 'loading' | 'connect' | 'flask' | 'network' | 'snap' | 'ready'
   deployment: DeploymentV2
   keys: readonly PqSignerKey[]
@@ -35,7 +35,7 @@ export interface V2 {
 }
 
 /** What version 2 needs from the wallet and the chain. The connection itself is shared with version 1. */
-export function useV2(): V2 {
+export function useVaults(): Vaults {
   const { client, provider, owner, deployment: recorded, connect } = useSession()
   const { status, chainId, connector } = useConnection()
   const queryClient = useQueryClient()
@@ -81,7 +81,7 @@ export function useV2(): V2 {
     enabled: isUsable && selected !== undefined,
   })
 
-  let stage: V2['stage'] = 'ready'
+  let stage: Vaults['stage'] = 'ready'
   if (connect.isPending || status === 'disconnected') stage = 'connect'
   else if (status !== 'connected') stage = 'loading'
   else if (!isFlask) stage = 'flask'

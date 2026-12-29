@@ -1,8 +1,14 @@
 import type { Metadata } from 'next'
-import { VaultScreen } from '@/components/vault-screen.tsx'
+import { Limits } from '@/components/limits.tsx'
+import { VaultScreen } from '@/components/vault/vault-screen.tsx'
 
 export const metadata: Metadata = { title: 'Vault' }
 
 export default function Page() {
-  return <VaultScreen />
+  return (
+    <>
+      <VaultScreen />
+      <Limits version={2} />
+    </>
+  )
 }

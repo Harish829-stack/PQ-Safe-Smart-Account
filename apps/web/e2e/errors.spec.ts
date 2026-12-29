@@ -1,5 +1,5 @@
-import { predictVault, type Vault } from '@pq-vault/signing'
 import type { Page } from '@playwright/test'
+import { predictVault, type Vault } from '@pq-vault/signing'
 import { parseEther, parseGwei, toHex } from 'viem'
 import { client, deployment, expect, newAddress, node, payElsewhere, test } from './fixtures.ts'
 import type { MockBrowserWallet } from './mock-browser-wallet.ts'
@@ -12,7 +12,8 @@ const signatures = (wallet: MockBrowserWallet) =>
   wallet.calls.filter((method) => ['eth_signTypedData_v4', 'qs_signHybrid'].includes(method))
 
 async function review(page: Page, to = newAddress(), amount = '0.01') {
-  await page.getByRole('link', { name: 'Send', exact: true }).click()
+  // Hidden when the form is already open, for a second try.
+  if (await button(page, 'Send ETH').isVisible()) await button(page, 'Send ETH').click()
   await page.getByLabel('Recipient address').fill(to)
   await page.getByLabel('Amount in ETH').fill(amount)
   await button(page, 'Review the payment').click()
@@ -74,7 +75,7 @@ test.describe('in the wallet', () => {
   test('a refusal to connect, switch, install or create a key can be tried again', async ({ page, wallet }) => {
     wallet.chainId = 1
     wallet.snapVersion = undefined
-    await page.goto('/')
+    await page.goto('/v1')
     for (const [method, name] of [
       ['wallet_requestPermissions', 'Connect MetaMask'],
       ['wallet_switchEthereumChain', 'Switch to Sepolia'],
@@ -88,7 +89,7 @@ test.describe('in the wallet', () => {
       await button(page, name).click()
       await expect(button(page, name)).toBeHidden()
     }
-    await expect(page.getByRole('link', { name: 'Continue to your vault' })).toBeVisible()
+    await expect(heading(page, 'Create your vault')).toBeVisible()
   })
 
   test('another network during a payment', async ({ page, wallet, vault: _ }) => {
@@ -123,7 +124,7 @@ test.describe('in the wallet', () => {
     await expect(alert(page)).toContainText('does not have version 0.1.5 of the QuantumShield Snap')
 
     wallet.snapVersion = '0.1.4'
-    await page.goto('/')
+    await page.goto('/v1')
     await expect(button(page, 'Install the Snap')).toBeVisible()
     wallet.snapToInstall = '0.1.4' // for example when MetaMask keeps the old one
     await button(page, 'Install the Snap').click()
@@ -138,7 +139,7 @@ test.describe('in the wallet', () => {
     await signSecond(page)
     await expect(alert(page)).toContainText('does not have this vault’s ML-DSA key')
 
-    await page.goto('/')
+    await page.goto('/v1')
     await expect(button(page, 'Create the ML-DSA key')).toBeVisible()
   })
 })
@@ -208,7 +209,7 @@ test.describe('in the payment', () => {
     await signSecond(page)
     await expect(heading(page, 'The payment failed')).toBeVisible({ timeout: 40_000 })
     await expect(alert(page)).toContainText('The vault paid the network fee')
-    await page.getByRole('link', { name: 'See the vault’s payments' }).click()
+    await button(page, 'See the vault’s payments').click()
     await expect(page.getByRole('row').nth(1)).toContainText('Failed, fee paid')
   })
 })
@@ -292,7 +293,7 @@ test.describe('in the bundler', () => {
 test('a vault that does not match the keys gets no deposit form', async ({ page, wallet, vault }) => {
   // The mock contract answers every call with 32 zero bytes.
   await node.setCode({ address: vault.address, bytecode: '0x60205ff3' })
-  await page.goto('/vault')
+  await page.goto('/v1')
   await expect(alert(page)).toContainText('does not match. Do not deposit')
   await expect(page.getByLabel('Deposit from MetaMask')).toBeHidden()
   await page.goto('/send')
@@ -300,29 +301,28 @@ test('a vault that does not match the keys gets no deposit form', async ({ page,
   expect(wallet.calls).not.toContain('eth_sendTransaction')
 })
 
-test('pages without a wallet or a vault say what to do first', async ({ page, wallet: _ }) => {
-  for (const path of ['/create', '/vault', '/send']) {
+test('the addresses of earlier pages lead to the page that replaced them', async ({ page, wallet: _ }) => {
+  for (const path of ['/create', '/send']) {
     await page.goto(path)
-    await expect(page.getByText('Connect MetaMask first')).toBeVisible()
+    await expect(page).toHaveURL('/v1')
+    await expect(button(page, 'Connect MetaMask')).toBeVisible()
   }
-  await page.getByRole('link', { name: 'Go to Setup' }).click()
-  await expect(button(page, 'Connect MetaMask')).toBeVisible()
+  await page.goto('/v2')
+  await expect(page).toHaveURL('/vault')
+  await expect(page.getByText('MetaMask Flask was not found')).toBeVisible()
 })
 
 test('two keys have two vaults', async ({ page, wallet, vault }) => {
-  await page.goto('/')
+  await page.goto('/v1')
   await button(page, 'Create another key').click()
   await page.getByLabel('Name for the key').fill('Second key')
   await button(page, 'Create the ML-DSA key').click()
-  await page.getByRole('link', { name: 'Continue to your vault' }).click()
   await expect(page.getByRole('heading', { name: 'Create your vault' })).toBeVisible()
   const second = await predictVault(client, deployment(), {
     owner: wallet.account.address,
     publicKey: (await wallet.snapKeys()).at(-1)?.publicKey as Vault['key']['raw'],
   })
   await expect(page.getByText(second)).toBeVisible()
-  await page.goto('/')
   await page.getByRole('radio', { name: /Test key/ }).check()
-  await page.getByRole('link', { name: 'Open your vault' }).click()
   await expect(page.getByText(vault.address)).toBeVisible()
 })

@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
+import { test as base, expect, type Page } from '@playwright/test'
 import {
   approveWithMetaMask,
   approveWithSnap,
@@ -13,7 +14,6 @@ import {
   type Vault,
   waitForOperation,
 } from '@pq-vault/signing'
-import { test as base, expect, type Page } from '@playwright/test'
 import { type Address, type Hash, http, parseEther } from 'viem'
 import { createBundlerClient } from 'viem/account-abstraction'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
@@ -135,9 +135,9 @@ export const test = base.extend<Fixtures & { strictPage: undefined }, { payment:
 
   vault: async ({ page, wallet }, use) => {
     const vault = await createVault(wallet)
-    await page.goto('/')
+    await page.goto('/v1')
     await page.getByRole('button', { name: 'Connect MetaMask' }).click()
-    await expect(page.getByRole('link', { name: 'Open your vault' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send ETH' })).toBeVisible()
     wallet.calls.length = 0
     await use(vault)
   },

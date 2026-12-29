@@ -25,6 +25,12 @@ export default {
   // The signing library and ZKNox's key script are outside this folder.
   turbopack: { root },
   outputFileTracingRoot: root,
+  // The pages before version 1 and version 2 became one flow each. Old links keep working.
+  redirects: async () => [
+    { source: '/v2', destination: '/vault', permanent: false },
+    { source: '/create', destination: '/v1', permanent: false },
+    { source: '/send', destination: '/v1', permanent: false },
+  ],
   headers: async () => [
     { source: '/:path*', headers: Object.entries(securityHeaders).map(([key, value]) => ({ key, value })) },
   ],

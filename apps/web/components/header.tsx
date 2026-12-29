@@ -6,11 +6,9 @@ import { short } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 
 const PAGES = [
-  ['/', 'Setup'],
+  ['/', 'Overview'],
   ['/vault', 'Vault'],
-  ['/send', 'Send'],
   ['/proof', 'Proof'],
-  ['/v2', 'V2'],
 ] as const
 
 export function Header() {

@@ -1,0 +1,328 @@
+/* Overview */
+
+main:has(.landing) {
+  max-width: 68rem;
+  padding-top: clamp(2rem, 4vw, 3rem);
+}
+
+.landing {
+  display: grid;
+  gap: clamp(4rem, 9vw, 7rem);
+  width: 100%;
+}
+
+.landing > *,
+.landing section > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.landing h1 {
+  font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+@media (min-width: 68rem) {
+  .landing h1 span {
+    display: block;
+  }
+}
+
+.landing section > h2 {
+  max-width: 26ch;
+  font-size: clamp(1.625rem, 1.25rem + 1.6vw, 2.375rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.landing .lede {
+  max-width: 46rem;
+}
+
+.break-it-action p {
+  max-width: 40rem;
+}
+
+/* Two payment orders side by side. The signature lines and the stamp carry the result. */
+
+.landing .break-it {
+  margin-top: clamp(-4rem, -5vw, -2rem);
+  gap: 1.75rem;
+  scroll-margin-top: 2rem;
+}
+
+.slips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.slip {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--field-line);
+  background: var(--paper);
+  box-shadow:
+    0 1px 2px rgb(20 32 31 / 6%),
+    0 12px 32px -18px rgb(20 32 31 / 28%);
+}
+
+.slip[data-outcome="paid"] {
+  border-top-color: var(--error);
+}
+
+.slip[data-outcome="refused"] {
+  border-top-color: var(--success);
+}
+
+.slip header p,
+.slip dt {
+  color: var(--ink-soft);
+}
+
+.slip dl {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.slip dl > div {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+}
+
+.slip dd:not(.mono) {
+  font-weight: 600;
+}
+
+.slip ol {
+  display: grid;
+  align-content: end;
+  gap: 1rem;
+  list-style: none;
+}
+
+.slip li {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.line-value {
+  min-height: 1.75rem;
+  border-bottom: 2px solid var(--field-line);
+  font-weight: 600;
+}
+
+.slip li[data-state="forged"] .line-value {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.slip li[data-state="refused"] .line-value {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.line-name {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.stamp {
+  position: absolute;
+  top: 4.75rem;
+  right: 1.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 3px solid;
+  border-radius: 6px;
+  font-size: clamp(1.125rem, 0.9rem + 1vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.3;
+  rotate: -5deg;
+}
+
+.stamp:empty {
+  display: none;
+}
+
+[data-outcome="paid"] .stamp {
+  color: var(--error);
+}
+
+[data-outcome="refused"] .stamp {
+  color: var(--success);
+}
+
+.break-it-action {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem 1.5rem;
+  width: 100%;
+}
+
+/* Our work and the outlook */
+
+.vision li {
+  padding-top: 1rem;
+  border-top: 3px solid var(--accent);
+}
+
+/* Why now */
+
+.band {
+  padding: clamp(2rem, 5vw, 3.5rem) clamp(1.25rem, 5vw, 3.5rem);
+  background: var(--accent-strong);
+  color: var(--paper);
+}
+
+.band .lede,
+.band a,
+.band .technical > summary {
+  color: #d5e4e3;
+}
+
+.band .lede strong {
+  color: var(--paper);
+}
+
+.band :focus-visible {
+  outline-color: var(--paper);
+}
+
+.timeline {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  margin: 0.5rem 0;
+}
+
+.timeline svg {
+  width: 100%;
+  height: 1.5rem;
+}
+
+.phase-allowed {
+  fill: #5f9a97;
+}
+
+.phase-deprecated {
+  fill: #e0a93f;
+}
+
+.phase-disallowed {
+  fill: #e2796f;
+}
+
+.phase-today {
+  fill: var(--paper);
+}
+
+.timeline ol {
+  display: grid;
+  grid-template-columns: 7fr 5fr 2fr;
+  gap: 0;
+  list-style: none;
+}
+
+.timeline li {
+  padding-right: 1.25rem;
+}
+
+.timeline li:last-child {
+  padding-right: 0;
+}
+
+/* The film and our work */
+
+.how video {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  background: var(--tint);
+}
+
+.our-work th[scope="row"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.built,
+.vision ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  width: 100%;
+  list-style: none;
+}
+
+.built h3,
+.vision h3 {
+  margin-bottom: 0.375rem;
+}
+
+.landing .next {
+  padding-top: clamp(2rem, 5vw, 3rem);
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 48rem) {
+  .slips,
+  .break-it-action,
+  .built,
+  .vision ol,
+  .timeline ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .timeline ol {
+    gap: 1rem;
+  }
+
+  /* In one column the phases no longer stand under their parts of the bar, so each one gets its color. */
+  .timeline li {
+    padding-left: 1rem;
+    border-left: 4px solid #5f9a97;
+  }
+
+  .timeline li:nth-child(2) {
+    border-color: #e0a93f;
+  }
+
+  .timeline li:nth-child(3) {
+    border-color: #e2796f;
+  }
+}
+
+@media (max-width: 40rem) {
+  .our-work th[scope="row"] {
+    padding: 0.125rem 0;
+    border: 0;
+    font-size: 1.0625rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stamp {
+    animation: stamp 220ms ease-out;
+  }
+
+  .line-value {
+    transition:
+      color 160ms,
+      border-color 160ms;
+  }
+
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      scale: 1.5;
+    }
+  }
+}

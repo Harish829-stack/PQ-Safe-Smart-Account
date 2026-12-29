@@ -1,10 +1,8 @@
 'use client'
-import Link from 'next/link'
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Address, Hex } from 'viem'
 import { messageOf } from '@/lib/errors.ts'
 import { explorer, short } from '@/lib/format.ts'
-import { type Stage, useSession } from '@/lib/session.tsx'
 
 /** While `pending`, the button stays focusable but does nothing, and says what it is waiting for. */
 export function Button({
@@ -103,45 +101,10 @@ export function StepHeading({ children }: { children: ReactNode }) {
   )
 }
 
-const MISSING: Partial<Record<Stage, string>> = {
-  connect: 'Connect MetaMask first.',
-  network: 'Switch MetaMask to Sepolia first.',
-  snap: 'Install the QuantumShield Snap first.',
-  key: 'Create an ML-DSA key first.',
-  create: 'Create a vault first.',
-}
-
-/** Shows the page only when the session has come far enough. Otherwise it says what is missing. */
-export function Requires({
-  stage,
-  title,
-  children,
-}: {
-  stage: 'create' | 'ready'
-  title: string
-  children: ReactNode
-}) {
-  const session = useSession()
-  if (session.stage === 'ready' || session.stage === stage) return children
-  return (
-    <>
-      <h1>{title}</h1>
-      {session.error ? (
-        <ErrorNotice error={session.error}>
-          <Button variant="secondary" onClick={session.refresh}>
-            Try again
-          </Button>
-        </ErrorNotice>
-      ) : session.stage === 'loading' ? (
-        <p role="status">Reading your wallet and the vault…</p>
-      ) : (
-        <div className="empty">
-          <p>{MISSING[session.stage]}</p>
-          <Link className="button primary" href={session.stage === 'create' ? '/create' : '/'}>
-            {session.stage === 'create' ? 'Create a vault' : 'Go to Setup'}
-          </Link>
-        </div>
-      )}
-    </>
-  )
-}
+/** For readers who want the exact values. Everybody else can skip it. */
+export const Technical = ({ title = 'Technical details', children }: { title?: string; children: ReactNode }) => (
+  <details className="technical">
+    <summary>{title}</summary>
+    <div className="stack">{children}</div>
+  </details>
+)

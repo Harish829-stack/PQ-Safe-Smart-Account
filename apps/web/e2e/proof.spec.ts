@@ -1,5 +1,5 @@
-import { decodeSignature, encodeSignature, invertByte } from '@pq-vault/signing'
 import type { Page } from '@playwright/test'
+import { decodeSignature, encodeSignature, invertByte } from '@pq-vault/signing'
 import { decodeFunctionData, encodeFunctionData, type Hash, type Hex, parseEther } from 'viem'
 import { entryPoint09Abi } from 'viem/account-abstraction'
 import { readArtifact } from '../../../contracts/test/integration/local-network.ts'
@@ -52,6 +52,8 @@ test('anyone can check a payment, without a wallet', async ({ page, payment }) =
   for (const value of [payment.to, payment.vault.address, payment.hash])
     await expect(main(page).getByText(value).first()).toBeVisible()
 
+  await page.getByText('Contracts, signatures, gas and events').click()
+  await page.getByText('See what was compared').click()
   const evidence = page.getByRole('region', { name: 'Technical evidence' })
   for (const fact of ['ML-DSA-65, NIST FIPS 204, category 3', '65 bytes', '3,309 bytes', '1,952 bytes'])
     await expect(evidence.getByText(fact).first()).toBeVisible()

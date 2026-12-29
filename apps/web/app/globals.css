@@ -246,6 +246,13 @@ table {
   gap: 0.375rem;
 }
 
+.field-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
 label,
 legend {
   font-weight: 500;
@@ -725,5 +732,76 @@ td:last-child {
   .button,
   .link-button {
     transition: background-color 120ms;
+  }
+}
+
+/* Details for technical readers */
+
+.technical {
+  width: 100%;
+}
+
+.technical > summary {
+  width: fit-content;
+  padding: 0.25rem 0;
+  color: var(--accent);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.technical[open] > summary {
+  margin-bottom: 1rem;
+}
+
+.plain,
+.alternatives {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 44rem;
+  padding-left: 1.125rem;
+}
+
+.alternatives {
+  gap: 0.375rem;
+}
+
+/* The way to the first payment */
+
+.journey {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+  list-style: none;
+}
+
+.journey li {
+  padding-top: 0.5rem;
+  border-top: 3px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.journey li[data-state="done"] {
+  border-color: var(--success);
+}
+
+.journey li[data-state="current"] {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 48rem) {
+  .journey {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+
+  .journey li {
+    padding: 0.125rem 0 0.125rem 0.75rem;
+    border-top: 0;
+    border-left: 3px solid var(--line);
   }
 }

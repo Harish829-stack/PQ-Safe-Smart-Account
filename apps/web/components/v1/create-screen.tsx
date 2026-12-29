@@ -1,14 +1,12 @@
 'use client'
 import { createVaultTransaction, expandKey, openVault, predictVault, sendTransaction } from '@pq-vault/signing'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { type FormEvent, useState } from 'react'
 import type { Hash } from 'viem'
 import { formatEth, formatGas } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 import { confirmTransaction } from '@/lib/transaction.ts'
-import { AddressValue, Button, ErrorNotice, Notice, Requires, TransactionLink, Value } from './ui.tsx'
+import { AddressValue, Button, ErrorNotice, Notice, TransactionLink, Value } from '../ui.tsx'
 
 const RISKS = [
   ['either', 'If I lose either key, the ETH in this vault is locked forever.'],
@@ -16,9 +14,8 @@ const RISKS = [
   ['rotate', 'I can’t change the keys later. I would need a new vault.'],
 ] as const
 
-function CreateForm() {
-  const { client, deployment, provider, owner, selected, refresh, stage } = useSession()
-  const router = useRouter()
+export function CreateForm() {
+  const { client, deployment, provider, owner, selected, refresh } = useSession()
   const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set())
   const [showMissing, setShowMissing] = useState(false)
   const [sent, setSent] = useState<Hash>()
@@ -50,19 +47,8 @@ function CreateForm() {
       // Compares the owner, both keys, the verifier and the EntryPoint. Nobody can deposit before this passes.
       await openVault(client, deployment, keys)
       await refresh()
-      router.push('/vault')
     },
   })
-
-  if (stage === 'ready' && !create.isPending)
-    return (
-      <>
-        <h1>You already have a vault for these keys</h1>
-        <Link className="button primary" href="/vault">
-          Open your vault
-        </Link>
-      </>
-    )
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -73,7 +59,7 @@ function CreateForm() {
   const isPoor = plan.data && plan.data.balance < plan.data.cost
   return (
     <form onSubmit={submit} className="stack">
-      <h1>Create your vault</h1>
+      <h2>Create your vault</h2>
       <p className="lede">Your two keys decide the vault’s address, so it is known before the vault exists.</p>
       <dl className="record">
         <div>
@@ -156,13 +142,5 @@ function CreateForm() {
       )}
       <ErrorNotice error={create.error} />
     </form>
-  )
-}
-
-export function CreateScreen() {
-  return (
-    <Requires stage="create" title="Create your vault">
-      <CreateForm />
-    </Requires>
   )
 }

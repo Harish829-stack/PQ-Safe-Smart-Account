@@ -5,7 +5,7 @@ export default function NotFound() {
     <>
       <h1>This page does not exist</h1>
       <p>
-        <Link href="/">Go to Setup</Link>
+        <Link href="/">Go to the overview</Link>
       </p>
     </>
   )
