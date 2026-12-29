@@ -115,6 +115,7 @@ Transactions, code hashes and compiler settings are in [`deployments/sepolia.jso
 | [Decisions](docs/DECISIONS.md) | Why is it built this way, and what were the alternatives? |
 | [Evidence](docs/EVIDENCE.md) | Which real payments prove that it works, and what did they cost? |
 | [Security checklist](docs/SECURITY_CHECKLIST.md), [Slither triage](docs/SLITHER.md), [dependencies](docs/DEPENDENCIES.md) | How were the contracts and packages checked? |
+| [Internal audit](docs/INTERNAL_AUDIT.md) | Which weaknesses do the contracts have, and what should a version 3 fix? |
 | [Your own bundler](docs/BUNDLER.md) | What if no hosted bundler takes the payments? |
 | [PQ Signer Snap](snap/README.md) | How do I try ML-DSA-44, SLH-DSA and Falcon in MetaMask Flask? |
 | [Version 2](docs/VERSION_2.md) | How do I choose the post-quantum algorithm, and change it later? |
