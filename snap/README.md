@@ -62,10 +62,14 @@ Leave it running and open <http://localhost:8316> in the profile with Flask:
 
 The page then checks the signature itself, and checks that it is refused after one bit is changed.
 
+The same page is at <https://harish829-stack.github.io/PQ-Safe-Smart-Account/>. You still need `pnpm start` to install the
+Snap or change it, because Flask loads it from your computer. Once it is installed, the online page works without that.
+
 | Problem | What to do |
 |---|---|
 | "no MetaMask Flask in this browser profile" | Turn Flask on in `chrome://extensions`, then reload the page |
-| The Snap can't be fetched | Check that `pnpm start` still runs, and that nothing else uses port 8316 or 8317 |
+| "Failed to fetch snap" | Check that `pnpm start` still runs, and that nothing else uses port 8316 or 8317 |
+| "not permitted to handle requests" | Your Snap is older than the online page. Pull, run `pnpm start`, and install it again |
 | Your code change doesn't show | Restart `pnpm start`, then press **Install again after a code change** and confirm |
 | The Snap or its keys are gone | Connect, then create the keys again in the same order. You get the same keys |
 
@@ -99,8 +103,8 @@ sequenceDiagram
 
 ## Use it from a website
 
-Only the addresses in `allowedOrigins` in `snap.manifest.json` can call the Snap. Today that is the test page alone, so
-add your site's address there first.
+Only the addresses in `allowedOrigins` in `snap.manifest.json` can call the Snap. Today those are the test page's two
+addresses, so add your site's address there first.
 
 | Method | Parameters | Returns | Asks the user |
 |---|---|---|---|
@@ -159,7 +163,8 @@ The NIST data comes from its [ACVP server](https://github.com/usnistgov/ACVP-Ser
 
 **It works in a real wallet.** In MetaMask Flask 13.61.1, with Chromium on Linux and a throwaway wallet, all four
 algorithms created a key and signed. Each signature was valid and was refused after one bit was changed. A refused
-window created and signed nothing. A website that is not in `allowedOrigins` was turned away.
+window created and signed nothing. A website that is not in `allowedOrigins` was turned away. We repeated this with the
+online page's files at its GitHub address, in a test browser that got them from our disk.
 
 **The tests notice mistakes.** We put 12 deliberate bugs into the Snap, such as signing without asking or accepting a
 31-byte hash. The tests caught all 12.
@@ -195,6 +200,8 @@ MetaMask's build tools. The affected packages are not in the built Snap.
   website can show you one thing and send the hash of another, so sign only for websites that you trust.
 - **Whatever runs on `localhost:8316` counts as the test page.** Another program there could list your public keys and
   open dialogs, but not sign without your approval.
+- **The same goes for every page on `harish829-stack.github.io`**, because a browser sees all GitHub Pages of one account
+  as one website.
 - **Others on your network can download the Snap** while `pnpm start` runs. They get only the code, manifest and icon.
 - **JavaScript can't reliably erase a secret from memory** after signing.
 - **It can't go into regular MetaMask for now.** A Snap that derives keys needs MetaMask's approval, and MetaMask has
@@ -205,6 +212,7 @@ MetaMask's build tools. The affected packages are not in the built Snap.
 | Command | What it does |
 |---|---|
 | `pnpm start` | Builds the Snap, and serves it on port 8317 and the test page on port 8316 |
+| `pnpm build:page` | Puts the test page into `dist-page` as plain files |
 | `pnpm test` | Builds the Snap and runs 29 tests in MetaMask's simulator |
 | `pnpm validate` | Checks the algorithms against NIST's data and liboqs. Downloads about 85 MB |
 | `pnpm typecheck` | Checks the types |
@@ -216,9 +224,12 @@ src/keys.ts         Derives keys, signs and stores the list
 src/algorithms.ts   The four algorithms, from @noble/post-quantum
 src/dialogs.tsx     What the user sees before approving
 site                The test page
-scripts             The test page's server and the validation
+scripts             The test page's server and build, and the validation
 test                The tests
 ```
+
+`.github/workflows/pages.yml` publishes the test page after each change to `snap/` on `main`. It needs **GitHub Actions**
+as the source under **Settings > Pages** in the repository.
 
 The tests pin the first keys that a public test phrase gives, so that a library update can't silently change anyone's
 keys. The simulator does not enforce `allowedOrigins`, so check that list in Flask after changing it.

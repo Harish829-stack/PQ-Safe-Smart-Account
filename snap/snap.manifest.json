@@ -7,7 +7,7 @@
     "url": "https://github.com/Harish829-stack/PQ-Safe-Smart-Account.git"
   },
   "source": {
-    "shasum": "1uGTUGdgFYW/tU6655e/I/YZOlLxDYEb6WolWlbKnaE=",
+    "shasum": "zc3aMENq7RF5nostBLWO9TIDdmSEBApb0PW7Va/k0T8=",
     "location": {
       "npm": {
         "filePath": "dist/bundle.js",
@@ -19,7 +19,10 @@
   },
   "initialPermissions": {
     "endowment:rpc": {
-      "allowedOrigins": ["http://localhost:8316"]
+      "allowedOrigins": [
+        "http://localhost:8316",
+        "https://harish829-stack.github.io"
+      ]
     },
     "snap_dialog": {},
     "snap_getEntropy": {},

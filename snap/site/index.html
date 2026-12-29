@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PQ Signer test page</title>
-<link rel="icon" href="/images/icon.svg">
+<link rel="icon" href="images/icon.svg">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
 {
   "imports": {
-    "@noble/post-quantum/": "/noble/post-quantum/",
-    "@noble/curves/": "/noble/curves/",
-    "@noble/hashes/": "/noble/hashes/"
+    "@noble/post-quantum/": "./noble/post-quantum/",
+    "@noble/curves/": "./noble/curves/",
+    "@noble/hashes/": "./noble/hashes/"
   }
 }
 </script>
@@ -25,6 +25,8 @@
 
   <section>
     <h2>1. Add the Snap</h2>
+    <p>The Snap isn't published, so Flask loads it from your own computer. Start it there first, as
+      <a href="https://github.com/Harish829-stack/PQ-Safe-Smart-Account/tree/main/snap#try-it">its README</a> explains.</p>
     <button id="connect" type="button">Connect MetaMask Flask</button>
     <button id="install-again" type="button">Install again after a code change</button>
     <p>If you refuse to install it again, MetaMask removes the Snap and its key list. Connect and create the keys again in

@@ -240,8 +240,10 @@ test('signs nothing with a key that the wallet no longer derives', async () => {
 })
 
 // Flask refuses every other website. The simulator does not, so this only guards the list.
-test('allows the local test page and no other website', () => {
-  expect(manifest.initialPermissions['endowment:rpc']).toEqual({ allowedOrigins: [SITE] })
+test('allows the test page at its two addresses and no other website', () => {
+  expect(manifest.initialPermissions['endowment:rpc']).toEqual({
+    allowedOrigins: [SITE, 'https://harish829-stack.github.io'],
+  })
 })
 
 test.each(['pq_exportSecretKey', 'pq_deleteKey'])('has no method %s', async (method) => {

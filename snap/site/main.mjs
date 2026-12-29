@@ -2,6 +2,9 @@ import { falcon512padded, falcon1024padded } from '@noble/post-quantum/falcon.js
 import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js'
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js'
 
+// GitHub Pages can't forbid other websites to show this page in a frame, so a framed page stops here, with dead buttons.
+if (window.top !== window) throw new Error('This page does not work in a frame')
+
 const SNAP_ID = 'local:http://localhost:8317'
 
 const VERIFIERS = {

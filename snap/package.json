@@ -24,6 +24,7 @@
     "serve:snap": "mm-snap serve",
     "serve:page": "node scripts/serve-page.ts",
     "build": "mm-snap build",
+    "build:page": "node scripts/build-page.ts",
     "typecheck": "tsc",
     "validate": "node scripts/validate.ts",
     "test": "mm-snap build && jest"
