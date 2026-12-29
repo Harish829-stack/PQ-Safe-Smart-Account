@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>How a payment works</title>
+<style>
+/* The fonts and colors are those of app/globals.css. render.mjs replaces FONTS with the fonts' folder. */
+@font-face { font-family: Plex; src: url("FONTS/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2"); font-weight: 100 700; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1280px; height: 720px; overflow: hidden; background: #f2f5f5; color: #14201f; font: 400 24px/1.4 Plex; position: relative; }
+.caption { position: absolute; left: 80px; top: 64px; width: 470px; font-size: 46px; font-weight: 600; line-height: 1.12; letter-spacing: -.02em; }
+.caption small { display: block; margin-top: 22px; font-size: 25px; font-weight: 400; line-height: 1.4; letter-spacing: 0; color: #4a5958; }
+.slip { position: absolute; left: 640px; top: 90px; width: 540px; height: 540px; padding: 34px 38px; background: #fff; border: 1px solid #cdd6d5; border-top: 10px solid #72827f; box-shadow: 0 30px 60px -36px rgb(20 32 31 / 45%); }
+.slip h2 { font-size: 30px; font-weight: 600; }
+.row { display: flex; margin-top: 10px; }
+.row span { width: 110px; color: #4a5958; }
+.row b { font-weight: 600; }
+.line { position: absolute; left: 38px; right: 38px; }
+.value { height: 48px; border-bottom: 3px solid #72827f; font-size: 28px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.name { margin-top: 6px; font-size: 21px; color: #4a5958; display: flex; justify-content: space-between; }
+.stamp { position: absolute; right: 34px; top: 200px; padding: 4px 18px; border: 5px solid; border-radius: 10px; font-size: 34px; font-weight: 700; rotate: -5deg; }
+.track { position: absolute; left: 80px; bottom: 66px; width: 470px; display: flex; gap: 10px; }
+.track i { flex: 1; height: 5px; background: #cdd6d5; }
+.track i b { display: block; height: 100%; background: #0b4f54; }
+</style>
+<div class="caption" id="caption"></div>
+<div class="slip" id="slip">
+  <h2 id="title"></h2>
+  <div class="row" style="margin-top:26px"><span>Pay</span><b>0.5 test ETH</b></div>
+  <div class="row"><span>To</span><b>A supplier</b></div>
+  <div class="line" id="l1"><div class="value"></div><div class="name"><span>ECDSA, today’s signature</span><span class="check"></span></div></div>
+  <div class="line" id="l2"><div class="value"></div><div class="name"><span>Post-quantum signature</span><span class="check"></span></div></div>
+  <div class="stamp" id="stamp"></div>
+</div>
+<div class="track" id="track"></div>
+<script>
+const INK = '#14201f', RED = '#96201d', GREEN = '#17583a', TEAL = '#0b4f54', GREY = '#72827f'
+// Every scene: its length in seconds, its words, and what the payment order shows t seconds into it.
+const SCENES = [
+  [4.5, 'Today, one signature moves your money', 'Whoever can sign can pay.', (t) => ({ title: 'Ordinary account', one: ['Signed by you', TEAL, t - .8], stamp: ['Paid', GREEN, t - 2.2] })],
+  [5, 'A quantum computer could one day forge it', 'The account can’t tell the difference.', (t) => ({ title: 'Ordinary account', one: ['Forged', RED, t - .6], stamp: ['Money gone', RED, t - 2] })],
+  [4.5, 'PQ Vault asks for a second one', 'It uses mathematics chosen to resist quantum computers.', (t) => ({ title: 'PQ Vault', second: t - .5 })],
+  [6, 'You approve twice in MetaMask', 'Both signatures cover the same payment.', (t) => ({ title: 'PQ Vault', second: 9, one: ['Signed by you', TEAL, t - .8], two: ['Signed by you', TEAL, t - 2.8] })],
+  [5.5, 'A contract on Ethereum checks both', 'Only then does the money move.', (t) => ({ title: 'PQ Vault', second: 9, one: ['Signed by you', TEAL, 9], two: ['Signed by you', TEAL, 9], check1: t - .8, check2: t - 1.8, stamp: ['Paid', GREEN, t - 2.9] })],
+  [6, 'One forged signature is not enough', 'The second one fails, so the vault refuses.', (t) => ({ title: 'PQ Vault', second: 9, one: ['Forged', RED, t - .6], two: ['Fails the check', GREEN, t - 2], stamp: ['Refused', GREEN, t - 3.2] })],
+  [4.5, 'Anyone can check it again', 'The proof page repeats every check in your browser. Testnet demo, unaudited.', () => ({ title: 'PQ Vault', second: 9, one: ['Signed by you', TEAL, 9], two: ['Signed by you', TEAL, 9], check1: 9, check2: 9, stamp: ['Paid', GREEN, 9] })],
+]
+const LENGTH = SCENES.reduce((sum, [length]) => sum + length, 0)
+const $ = (id) => document.getElementById(id)
+const ease = (t, length = .45) => { const x = Math.min(Math.max(t / length, 0), 1); return 1 - (1 - x) ** 3 }
+$('track').innerHTML = SCENES.map(() => '<i><b></b></i>').join('')
+
+function line(node, [text, color, t] = ['', GREY, -1], checked = -1) {
+  const [value, check] = [node.querySelector('.value'), node.querySelector('.check')]
+  value.textContent = text
+  value.style.color = color
+  value.style.borderColor = t > 0 ? color : GREY
+  value.style.clipPath = 'none'
+  value.style.textIndent = '0'
+  // Written from left to right, like a signature. The line itself stays visible.
+  value.textContent = text.slice(0, Math.round(text.length * Math.min(Math.max(t / .7, 0), 1)))
+  check.textContent = 'Checked'
+  check.style.cssText = `color:${GREEN};font-weight:600;opacity:${ease(checked)}`
+}
+/** Draws the moment `time`, in seconds. It depends on nothing else, so every frame can be made by itself. */
+function draw(time) {
+  let start = 0, index = 0
+  while (index < SCENES.length - 1 && time >= start + SCENES[index][0]) start += SCENES[index++][0]
+  const [length, words, more, show] = SCENES[index]
+  const t = time - start
+  const { title, second = -1, one, two, check1, check2, stamp } = show(t)
+  $('caption').replaceChildren(words, Object.assign(document.createElement('small'), { textContent: more }))
+  $('caption').style.opacity = index === SCENES.length - 1 ? ease(t) : Math.min(ease(t), 1 - ease(t - length + .25, .25))
+  $('title').textContent = title
+  const room = ease(second, .6)
+  $('l1').style.bottom = `${40 + 112 * room}px`
+  $('l2').style.bottom = '40px'
+  $('l2').style.opacity = room
+  line($('l1'), one, check1)
+  line($('l2'), two, check2)
+  const [text, color, since] = stamp ?? ['', INK, -1]
+  $('stamp').textContent = text
+  $('stamp').style.cssText = `color:${color};opacity:${since > 0 ? 1 : 0};scale:${1.5 - .5 * ease(since, .22)}`
+  $('slip').style.borderTopColor = since > 0 ? color : GREY
+  document.querySelectorAll('#track b').forEach((bar, i) => { bar.style.width = `${i < index ? 100 : i > index ? 0 : 100 * t / length}%` })
+}
+draw(Number(new URLSearchParams(location.search).get('t') ?? 0))
+// Opened by hand, it plays.
+if (!navigator.webdriver) requestAnimationFrame(function next(now) { draw((now / 1000) % LENGTH); requestAnimationFrame(next) })
+</script>
+</html>
