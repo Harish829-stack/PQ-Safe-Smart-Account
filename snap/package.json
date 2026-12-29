@@ -4,6 +4,7 @@
   "description": "MetaMask Flask Snap that keeps post-quantum keys and signs 32-byte hashes with them",
   "license": "MIT",
   "private": true,
+  "type": "module",
   "repository": {
     "type": "git",
     "url": "https://github.com/Harish829-stack/PQ-Safe-Smart-Account.git"
@@ -19,6 +20,9 @@
     "snap.manifest.json"
   ],
   "scripts": {
+    "start": "mm-snap build && pnpm run '/^serve:/'",
+    "serve:snap": "mm-snap serve",
+    "serve:page": "node scripts/serve-page.ts",
     "build": "mm-snap build",
     "typecheck": "tsc",
     "test": "mm-snap build && jest"

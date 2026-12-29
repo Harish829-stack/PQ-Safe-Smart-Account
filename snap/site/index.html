@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQ Signer test page</title>
+<link rel="icon" href="/images/icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "@noble/post-quantum/": "/noble/post-quantum/",
+    "@noble/curves/": "/noble/curves/",
+    "@noble/hashes/": "/noble/hashes/"
+  }
+}
+</script>
+<script type="module" src="main.mjs"></script>
+</head>
+<body>
+<main>
+  <h1>PQ Signer test page</h1>
+  <p>Creates post-quantum keys in MetaMask Flask and signs test hashes with them. It sends no transaction. The keys are
+    experimental, so don't protect anything of value with them.</p>
+
+  <section>
+    <h2>1. Add the Snap</h2>
+    <button id="connect" type="button">Connect MetaMask Flask</button>
+  </section>
+
+  <section>
+    <h2>2. Create a key</h2>
+    <form id="create">
+      <label>Algorithm <select id="algorithm" required></select></label>
+      <label>Label <input id="label" value="test key" maxlength="32" required></label>
+      <button disabled>Create key</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>3. Sign a test hash</h2>
+    <form id="sign">
+      <label>Key <select id="key" required></select></label>
+      <label>Hash <input id="hash" class="mono" pattern="0x[0-9a-f]{64}" spellcheck="false" required></label>
+      <button type="button" id="new-hash">New random hash</button>
+      <button disabled>Sign</button>
+    </form>
+  </section>
+
+  <p id="status" role="status"></p>
+  <dl id="result"></dl>
+</main>
+</body>
+</html>
