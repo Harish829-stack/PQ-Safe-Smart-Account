@@ -14,7 +14,7 @@ import {
 import { factoryV2Abi, vaultV2Abi } from './abi.ts'
 import { ALGORITHMS, type AlgorithmName, algorithmById } from './algorithms.ts'
 import { CHAIN_ID, ENTRY_POINT } from './constants.ts'
-import { findError, VaultError } from './errors.ts'
+import { VaultError } from './errors.ts'
 import { expandKey, type PqKey } from './keys.ts'
 import { verifyPq } from './signature.ts'
 import type { Vault } from './vault.ts'
@@ -178,18 +178,6 @@ export function decodeChange(callData: Hex): AlgorithmName | undefined {
     return functionName === 'changeAlgorithm' ? algorithmById(args[0]) : undefined
   } catch {
     return undefined
-  }
-}
-
-/** Whether a contract says that it is a version 2 vault. Its creation still has to be checked. */
-export async function hasAlgorithm(client: PublicClient, vault: Address): Promise<boolean> {
-  try {
-    await client.readContract({ address: vault, abi: vaultV2Abi, functionName: 'algorithm' })
-    return true
-  } catch (error) {
-    if (findError(error, 'ContractFunctionRevertedError') || findError(error, 'ContractFunctionZeroDataError'))
-      return false
-    throw error
   }
 }
 

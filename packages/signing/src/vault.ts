@@ -17,14 +17,16 @@ export interface VaultKeys {
   readonly publicKey: Hex
 }
 
-/** A vault that {@link openVault} or `openVaultV2` has checked. */
+/** A vault that {@link openVault}, `openVaultV2` or `openVaultV3` has checked. */
 export interface Vault {
   readonly address: Address
   readonly owner: Address
   /** The post-quantum key that it uses now. */
   readonly key: PqKey
-  /** Version 1 has one fixed ML-DSA-65 key. Version 2 can change its algorithm and key. */
-  readonly version: 1 | 2
+  /** Version 1 has one fixed ML-DSA-65 key. Version 2 can change its algorithm and key, and version 3 its owner too. */
+  readonly version: 1 | 2 | 3
+  /** Only in version 3: how often a key or the owner changed. It is part of what the keys sign. */
+  readonly keyVersion?: bigint
 }
 
 /** The arguments that both factory functions take. `pqKeyId` is always derived here from the raw key. */

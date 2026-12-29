@@ -13,7 +13,7 @@ import { ALGORITHMS, type AlgorithmName, isAlgorithmName } from './algorithms.ts
 import { CHAIN_ID, PQ_SIGNER_ID, PQ_SIGNER_VERSION, SNAP_ID, SNAP_VERSION } from './constants.ts'
 import { VaultError } from './errors.ts'
 import type { PqKey } from './keys.ts'
-import { type Operation, operationTypedData } from './operation.ts'
+import { hashMessage712, type SignableMessage } from './messages.ts'
 import { parseSnapSignature } from './signature.ts'
 
 /** MetaMask's provider (EIP-1193). */
@@ -65,6 +65,11 @@ export async function assertWallet(provider: WalletProvider, owner: Address): Pr
     throw new VaultError('WRONG_ACCOUNT', `MetaMask is not connected with the owner of the vault, ${owner}.`)
 }
 
+/** Lets the user choose in MetaMask which accounts this app can use. */
+export async function chooseAccounts(provider: WalletProvider): Promise<void> {
+  await request(provider, 'wallet_requestPermissions', [{ eth_accounts: {} }])
+}
+
 /** Asks MetaMask to send an ordinary transaction, such as creating a vault or a deposit. MetaMask sets its gas. */
 export async function sendTransaction(
   provider: WalletProvider,
@@ -108,9 +113,12 @@ export async function createSnapKey(provider: WalletProvider, label: string): Pr
   return { keyId: key.keyId, publicKey: key.publicKey, label }
 }
 
-/** The ECDSA signature. MetaMask shows the operation as typed data and signs its EIP-712 digest. */
-export async function signWithMetaMask(provider: WalletProvider, owner: Address, operation: Operation): Promise<Hex> {
-  const { domain, types, primaryType, message } = operationTypedData(operation)
+/** The ECDSA signature. MetaMask shows the message and signs its EIP-712 digest. */
+export async function signWithMetaMask(
+  provider: WalletProvider,
+  account: Address,
+  { domain, types, primaryType, message }: SignableMessage,
+): Promise<Hex> {
   const typedData = {
     domain,
     types: {
@@ -127,7 +135,7 @@ export async function signWithMetaMask(provider: WalletProvider, owner: Address,
   }
   // JSON has no big integers. MetaMask reads decimal strings.
   const json = JSON.stringify(typedData, (_, value) => (typeof value === 'bigint' ? value.toString() : value))
-  const signature = await request(provider, 'eth_signTypedData_v4', [owner, json])
+  const signature = await request(provider, 'eth_signTypedData_v4', [account, json])
   if (!isHex(signature)) throw new VaultError('ECDSA_INVALID', 'MetaMask did not return a signature.')
   return signature
 }
@@ -151,15 +159,15 @@ export async function signWithSnap(
   return parseSnapSignature(result, ecdsa)
 }
 
-// --- PQ Signer, our own Snap for MetaMask Flask, which version 2 uses ---
+// --- PQ Signer, our own Snap for MetaMask Flask, which versions 2 and 3 use ---
 
-type PqSignerMethod = 'pq_listKeys' | 'pq_createKey' | 'pq_signHash'
+type PqSignerMethod = 'pq_listKeys' | 'pq_createKey' | 'pq_signHash' | 'pq_signTypedData'
 
 export interface PqSignerKey extends SnapKey {
   readonly algorithm: AlgorithmName
 }
 
-const invokePqSigner = (provider: WalletProvider, method: PqSignerMethod, params?: Record<string, string>) =>
+const invokePqSigner = (provider: WalletProvider, method: PqSignerMethod, params?: Record<string, unknown>) =>
   request(provider, 'wallet_invokeSnap', {
     snapId: PQ_SIGNER_ID,
     request: params ? { method, params } : { method },
@@ -203,17 +211,35 @@ export async function createPqSignerKey(
   return key
 }
 
-/** The post-quantum signature, in the form that the on-chain verifier reads. Finds the Snap's key by its public half. */
-export async function signWithPqSigner(
+/** The post-quantum signature of a bare hash, in the form that the on-chain verifier reads. Version 2 needs it. */
+export const signWithPqSigner = (provider: WalletProvider, { hash, key }: { hash: Hash; key: PqKey }): Promise<Hex> =>
+  askPqSigner(provider, key, 'pq_signHash', { hash }, hash)
+
+/** The same for a message, which PQ Signer shows field by field. It hashes the message itself. */
+export const signMessageWithPqSigner = (
   provider: WalletProvider,
-  { hash, key }: { hash: Hash; key: PqKey },
+  { message, key }: { message: SignableMessage; key: PqKey },
+): Promise<Hex> => askPqSigner(provider, key, 'pq_signTypedData', { typedData: message }, hashMessage712(message))
+
+/** Finds the Snap's key by its public half, so that no other key can be used. */
+async function askPqSigner(
+  provider: WalletProvider,
+  key: PqKey,
+  method: PqSignerMethod,
+  what: Record<string, unknown>,
+  expectedHash: Hash,
 ): Promise<Hex> {
   const keys = await listPqSignerKeys(provider)
   const own = keys.find((k) => k.algorithm === key.algorithm && k.publicKey.toLowerCase() === key.raw)
   if (!own) throw new VaultError('SNAP_KEY_MISSING', `PQ Signer does not have this ${key.algorithm} key.`)
-  const answer = (await invokePqSigner(provider, 'pq_signHash', { keyId: own.keyId, hash })) as { signature?: unknown }
+  const answer = (await invokePqSigner(provider, method, { keyId: own.keyId, ...what })) as {
+    signature?: unknown
+    hash?: unknown
+  }
   if (!isHex(answer?.signature))
     throw new VaultError('SNAP_BAD_RESPONSE', 'Unexpected answer from the Snap: no signature.')
+  if (answer.hash !== expectedHash)
+    throw new VaultError('SNAP_BAD_RESPONSE', 'Unexpected answer from the Snap: it signed another hash.')
   try {
     return bytesToHex(ALGORITHMS[key.algorithm].toVerifierSignature(hexToBytes(answer.signature)))
   } catch (cause) {

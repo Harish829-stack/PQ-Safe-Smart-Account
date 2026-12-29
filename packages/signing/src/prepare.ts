@@ -3,7 +3,8 @@ import type { BundlerClient } from 'viem/account-abstraction'
 import { ALGORITHMS, type AlgorithmName } from './algorithms.ts'
 import { ENTRY_POINT } from './constants.ts'
 import { VaultError } from './errors.ts'
-import { type Call, checkHash, encodeCalls, type Operation } from './operation.ts'
+import { checkHashes } from './messages.ts'
+import { type Call, encodeCalls, type Operation } from './operation.ts'
 import { bundlerError } from './reasons.ts'
 import { encodeSignature } from './signature.ts'
 import { estimateCallGas } from './simulate.ts'
@@ -42,6 +43,20 @@ export function sampleSignature(expandedKey: Hex, algorithm: AlgorithmName = 'ML
   })
 }
 
+/**
+ * The same size, but with another key, which a vault refuses before it calls the verifier. A bundler looks for the lowest
+ * gas limit by validating an operation about ten times inside one call. With the verifier's work in each of them, that
+ * can need more gas than one transaction may use.
+ */
+export function refusedSignature({ expanded, algorithm }: Vault['key']): Hex {
+  // No zero byte, because those are cheaper to send.
+  const firstByte = expanded.startsWith('0xff') ? 'fe' : 'ff'
+  return sampleSignature(`0x${firstByte}${expanded.slice(4)}`, algorithm)
+}
+
+/** What a version 3 vault needs at most to build and hash the message, for each byte of the call. Measured: 18. */
+const MESSAGE_BYTE_GAS = 25n
+
 /** Current fees from the bundler (`pimlico_getUserOperationGasPrice`, which Pimlico and Alto answer). */
 export async function getFees(bundler: BundlerClient): Promise<Fees> {
   const request = bundler.request as (args: { method: string; params: [] }) => Promise<unknown>
@@ -64,7 +79,7 @@ export const maxFee = (o: Operation): bigint =>
 const DATA_BYTE_GAS = 64n
 
 /**
- * A change of the key carries two large keys and checks two signatures. The bundler estimates by running an operation
+ * A change of the key derives or carries a large key and checks two signatures. The bundler estimates by running an operation
  * many times inside one call, and for a change that needs more gas than a transaction may use. So the bundler estimates
  * an empty payment, and the size of the change's data is added here.
  */
@@ -84,7 +99,7 @@ export async function prepareOperation({
   fees?: Fees
 } & (
   | { calls: readonly [Call, ...Call[]] }
-  /** A call of the vault's own functions instead, from `encodeChange`. It moves no ETH. */
+  /** A call of the vault's own functions instead, such as from `encodeChange`. It moves no ETH. */
   | { callData: Hex }
 )): Promise<PreparedOperation> {
   const callData = 'calls' in what ? encodeCalls(what.calls) : what.callData
@@ -111,17 +126,23 @@ export async function prepareOperation({
   const estimate = await estimateWithBundler(
     bundler,
     isPayment ? draft : { ...draft, callData: STAND_IN },
-    sampleSignature(vault.key.expanded, vault.key.algorithm),
+    vault.version === 3 ? refusedSignature(vault.key) : sampleSignature(vault.key.expanded, vault.key.algorithm),
   )
+  const { minVerificationGas } = ALGORITHMS[vault.key.algorithm]
   const extraBytes = isPayment ? 0 : size(callData) - size(STAND_IN)
   const operation: Operation = {
     ...draft,
     // Alto 0.0.21 leaves out the cost of creating the recipient's account, which the node includes.
-    callGasLimit: withMargin(max(estimate.callGasLimit, callGas)),
-    verificationGasLimit: max(
-      withMargin(estimate.verificationGasLimit),
-      ALGORITHMS[vault.key.algorithm].minVerificationGas,
-    ),
+    // Deriving a key in version 3 takes millions, and always the same. The EntryPoint charges a tenth of what is unused.
+    callGasLimit:
+      vault.version === 3 && !isPayment
+        ? callGas + callGas / 20n + 30_000n
+        : withMargin(max(estimate.callGasLimit, callGas)),
+    // For version 3 the bundler did not run the verifier. These contracts never change, so the measured gas stays right.
+    verificationGasLimit:
+      vault.version === 3
+        ? minVerificationGas + MESSAGE_BYTE_GAS * BigInt(size(callData))
+        : max(withMargin(estimate.verificationGasLimit), minVerificationGas),
     // Charged in full whether it is needed or not, and the bundler checks it with the same formula: no margin.
     preVerificationGas: estimate.preVerificationGas + DATA_BYTE_GAS * BigInt(extraBytes),
   }
@@ -129,7 +150,7 @@ export async function prepareOperation({
   const fee = maxFee(operation)
   const feeFromBalance = max(fee - funds.deposit, 0n)
   if (funds.balance < value + feeFromBalance) throw cannotPayFee()
-  return { operation, hash: await checkHash(client, operation), maxFee: fee }
+  return { operation, hash: await checkHashes(client, vault, operation), maxFee: fee }
 }
 
 /** Whether a prepared operation can still go through. If not, prepare it again and show the user the new one. */

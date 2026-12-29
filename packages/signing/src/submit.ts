@@ -3,6 +3,7 @@ import { type BundlerClient, entryPoint09Abi } from 'viem/account-abstraction'
 import { vaultAbi } from './abi.ts'
 import { ENTRY_POINT } from './constants.ts'
 import { findError, VaultError } from './errors.ts'
+import { hashToSign } from './messages.ts'
 import { hashOperation, type SignedOperation, toUserOperation } from './operation.ts'
 import { bundlerError } from './reasons.ts'
 import { assertSignature } from './signature.ts'
@@ -28,7 +29,7 @@ export async function submitOperation({
   const { operation, hash, signature } = signed
   if (hashOperation(operation) !== hash)
     throw new VaultError('HASH_MISMATCH', 'The operation changed after it was signed. Sign it again.')
-  await assertSignature(hash, signature, {
+  await assertSignature(hashToSign(vault, operation), signature, {
     owner: vault.owner,
     publicKey: vault.key.raw,
     algorithm: vault.key.algorithm,

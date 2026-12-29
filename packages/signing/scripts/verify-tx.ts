@@ -8,23 +8,24 @@
 // Uses SEPOLIA_RPC_URL from .env.local, .env or the shell, and a public node when that one fails.
 import { existsSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { type Address, type BaseError, createPublicClient, fallback, formatEther, http, isHash } from 'viem'
+import { type Address, type BaseError, createPublicClient, fallback, formatEther, type Hash, http, isHash } from 'viem'
 import { sepolia } from 'viem/chains'
 import {
   decodeCalls,
   decodeSignature,
   encodeSignature,
-  hasAlgorithm,
   invertByte,
   proveOperation,
   proveOperationV2,
+  proveOperationV3,
   type ReportedOperation,
   type ReportedTransaction,
   readTransaction,
+  readVaultVersion,
   tryToForge,
   VaultError,
 } from '../src/index.ts'
-import { readContracts, readContractsV2 } from './deployments.ts'
+import { readContracts, readContractsV2, readContractsV3 } from './deployments.ts'
 
 const ROOT = new URL('../../../', import.meta.url)
 const PUBLIC_RPC = 'https://ethereum-sepolia-rpc.publicnode.com'
@@ -44,8 +45,11 @@ function tamper(operation: ReportedOperation): ReportedOperation {
   return { ...operation, packed: { ...operation.packed, signature: encodeSignature({ ...parts, mldsa: changed }) } }
 }
 
-/** Returns the verifier that the vault used if every check passed. */
-async function prove(transaction: ReportedTransaction, operation: ReportedOperation): Promise<Address | undefined> {
+/** Returns the verifier that the vault used, and what the keys signed, if every check passed. */
+async function prove(
+  transaction: ReportedTransaction,
+  operation: ReportedOperation,
+): Promise<{ verifier: Address; signedHash: Hash } | undefined> {
   console.log(`\nOperation ${operation.hash}`)
   console.log(`Vault     ${operation.packed.sender}`)
   for (const { to, value } of decodeCalls(operation.packed.callData) ?? [])
@@ -53,12 +57,15 @@ async function prove(transaction: ReportedTransaction, operation: ReportedOperat
   if (operation.entryPointReport)
     console.log(`Gas       ${operation.entryPointReport.actualGasUsed} charged to the vault`)
 
-  const isV2 = await hasAlgorithm(client, operation.packed.sender)
-  const contractsV2 = readContractsV2()
-  const { checks, isProven, key } = isV2
-    ? await proveOperationV2(client, contractsV2, transaction, operation)
-    : await proveOperation(client, contracts, transaction, operation)
-  if (key) console.log(`Algorithm ${key.algorithm}, vault version ${isV2 ? 2 : 1}`)
+  const version = await readVaultVersion(client, operation.packed.sender)
+  const later = version === 3 ? readContractsV3() : readContractsV2()
+  if (!later) throw new VaultError('VAULT_NOT_FOUND', 'Version 3 is not in deployments/sepolia-v3.json yet.')
+  const { checks, isProven, key, signedHash, message } =
+    version === 1
+      ? await proveOperation(client, contracts, transaction, operation)
+      : await (version === 2 ? proveOperationV2 : proveOperationV3)(client, later, transaction, operation)
+  if (key) console.log(`Algorithm ${key.algorithm}, vault version ${version}`)
+  if (message) console.log(`Signed    ${message.primaryType} ${JSON.stringify(message.message)}`)
   for (const [index, { title, status, values, reason }] of checks.entries()) {
     console.log()
     line(LABELS[status], `${index + 1}. ${title}`)
@@ -66,16 +73,12 @@ async function prove(transaction: ReportedTransaction, operation: ReportedOperat
     for (const [source, value] of values) line('', `${source.padEnd(width)}  ${value}`)
     if (reason) line('', reason)
   }
-  if (!isProven || !key) return undefined
-  return isV2 ? contractsV2.verifiers[key.algorithm].address : contracts.verifier
+  if (!isProven || !key || !signedHash) return undefined
+  return { verifier: version === 1 ? contracts.verifier : later.verifiers[key.algorithm].address, signedHash }
 }
 
-async function forge(verifier: Address, operation: ReportedOperation): Promise<boolean> {
-  const { position, before, after, attempts, hasNewKey, isAsExpected } = await tryToForge(
-    client,
-    { verifier },
-    operation,
-  )
+async function forge(used: { verifier: Address; signedHash: Hash }, operation: ReportedOperation): Promise<boolean> {
+  const { position, before, after, attempts, hasNewKey, isAsExpected } = await tryToForge(client, used, operation)
   console.log(
     `\nTry to forge it: byte ${position + 1} of the post-quantum signature changed from ${before} to ${after}`,
   )
@@ -87,7 +90,7 @@ async function forge(verifier: Address, operation: ReportedOperation): Promise<b
       `The ${askedContract} ${isAccepted ? 'accepts' : 'refuses'} ${sent} (${answer})`,
     )
   }
-  if (hasNewKey) line('', 'The vault has another key now, so only the verifier was asked.')
+  if (hasNewKey) line('', 'The vault has changed a key since, so only the verifier was asked.')
   return isAsExpected
 }
 
@@ -116,8 +119,8 @@ try {
   if (!isProven) console.log('\nNo vault operation in this transaction, so there is nothing to prove.')
   for (const original of transaction.operations) {
     const operation = options.tamper ? tamper(original) : original
-    const verifier = await prove(transaction, operation)
-    if (!verifier || !(await forge(verifier, operation))) isProven = false
+    const used = await prove(transaction, operation)
+    if (!used || !(await forge(used, operation))) isProven = false
   }
   console.log(isProven ? '\nPROVEN: the vault checked both signatures on-chain.' : '\nNOT PROVEN')
   process.exitCode = isProven ? 0 : 1

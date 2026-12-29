@@ -15,12 +15,13 @@ import {
   slice,
 } from 'viem'
 import { entryPoint09Abi, type PackedUserOperation } from 'viem/account-abstraction'
-import { factoryAbi, factoryV2Abi, vaultAbi, vaultV2Abi } from './abi.ts'
+import { factoryAbi, factoryV2Abi, vaultAbi, vaultV2Abi, vaultV3Abi } from './abi.ts'
 import { ALGORITHMS, type AlgorithmName, algorithmById } from './algorithms.ts'
 import { ECDSA_SIGNATURE_BYTES, ENTRY_POINT } from './constants.ts'
 import { findError, VaultError } from './errors.ts'
 import { searchBack } from './events.ts'
 import { expandKey } from './keys.ts'
+import { hashMessage712, operationMessage, type SignableMessage } from './messages.ts'
 import { hashPackedOperation } from './operation.ts'
 import {
   askVerifier,
@@ -45,7 +46,7 @@ export interface KnownContracts extends Deployment {
   readonly fromBlock: bigint
 }
 
-/** The same for version 2, from deployments/sepolia-v2.json. */
+/** The same for version 2, from deployments/sepolia-v2.json, and for version 3, from deployments/sepolia-v3.json. */
 export interface KnownContractsV2 {
   readonly factory: Address
   readonly verifiers: Readonly<Record<AlgorithmName, { readonly address: Address; readonly codeHash: Hash }>>
@@ -182,6 +183,7 @@ const known = (id: number): AlgorithmName => {
   return name
 }
 
+/** Version 3 kept the event of version 2, so this finds both. */
 const findCreationV2 = (client: PublicClient, contracts: KnownContractsV2, vault: Address, toBlock: bigint) =>
   findCreation(contracts, vault, toBlock, async (start, end) => {
     const events = await client.getContractEvents({
@@ -240,6 +242,60 @@ async function findKeyAt(
   return { ...(await creation), isChanged: false }
 }
 
+/** What a version 3 vault had when it emitted its report: its key, its owner and the version of both. */
+interface UsedKeys {
+  readonly key: UsedKey
+  readonly owner: Address
+  readonly keyVersion: bigint
+}
+
+async function findKeysAt(
+  client: PublicClient,
+  { fromBlock }: KnownContractsV2,
+  creation: Promise<VaultCreation>,
+  vault: Address,
+  blockNumber: bigint,
+  reportIndex: number,
+): Promise<UsedKeys> {
+  // The last change of one kind before the report. Newest first, as in `findKeyAt`.
+  async function findLast<T extends { blockNumber: bigint; logIndex: number }>(
+    search: (fromBlock: bigint, toBlock: bigint) => Promise<T[]>,
+  ): Promise<T | undefined> {
+    const { found, from } = await searchBack(
+      async (start, end) =>
+        (await search(start, end)).filter((event) => event.blockNumber < blockNumber || event.logIndex < reportIndex),
+      fromBlock,
+      blockNumber,
+      { isUnique: true },
+    )
+    if (found.length === 0 && from > fromBlock)
+      throw new Error(`the node no longer has events before block ${from}, so it can't say which keys the vault had`)
+    return found.at(-1)
+  }
+  const contract = { address: vault, abi: vaultV3Abi, strict: true } as const
+  const [change, ownerChange] = await Promise.all([
+    findLast((from, to) =>
+      client.getContractEvents({ ...contract, eventName: 'AlgorithmChanged', fromBlock: from, toBlock: to }),
+    ),
+    findLast((from, to) =>
+      client.getContractEvents({ ...contract, eventName: 'OwnerChanged', fromBlock: from, toBlock: to }),
+    ),
+  ])
+  const versions = [change?.args.keyVersion ?? 0n, ownerChange?.args.keyVersion ?? 0n] as const
+  return {
+    key: change
+      ? {
+          algorithm: known(change.args.newAlgorithm),
+          publicKey: change.args.publicKey,
+          pqKeyId: change.args.newKeyId,
+          isChanged: true,
+        }
+      : { ...(await creation), isChanged: false },
+    owner: ownerChange?.args.newOwner ?? (await creation).ecdsaOwner,
+    keyVersion: versions[0] > versions[1] ? versions[0] : versions[1],
+  }
+}
+
 export interface Check {
   /** What has to be true. */
   readonly title: string
@@ -260,6 +316,10 @@ export interface Proof {
   readonly creation: VaultCreation | undefined
   /** The post-quantum key that signed, by the vault's own events. */
   readonly key: UsedKey | undefined
+  /** The hash that both keys signed. In versions 1 and 2 it is the operation's. */
+  readonly signedHash: Hash | undefined
+  /** What both keys signed, in version 3. A wallet could show it. */
+  readonly message: SignableMessage | undefined
 }
 
 /** viem also reports a node's internal errors as reverts, but those say nothing about the contract. */
@@ -296,6 +356,8 @@ interface Expected {
   readonly verifier: Promise<{ address: Address; codeHash: Hash }>
   /** Version 1 vaults never change, so what they store now is what they used. */
   readonly isFixed: boolean
+  /** Only in version 3, whose owner can change and whose keys sign a message instead of the operation's hash. */
+  readonly v3?: { readonly owner: Promise<Address>; readonly message: Promise<SignableMessage> }
 }
 
 /** Runs the eight checks for a version 1 vault. It changes nothing on the chain and needs no wallet. */
@@ -336,6 +398,31 @@ export function proveOperationV2(
   })
 }
 
+/** The same eight checks for a version 3 vault, with the keys, the owner and the message of that time. */
+export function proveOperationV3(
+  client: PublicClient,
+  contracts: KnownContractsV2,
+  { blockNumber }: Pick<ReportedTransaction, 'blockNumber'>,
+  operation: ReportedOperation,
+): Promise<Proof> {
+  const { packed, hash } = operation
+  const creation = findCreationV2(client, contracts, packed.sender, blockNumber)
+  const used = findKeysAt(client, contracts, creation, packed.sender, blockNumber, operation.reportIndex ?? 0)
+  const algorithm = used.then(({ key }) => key.algorithm)
+  return prove(client, operation, {
+    words: { short: 'post-quantum', scheme: 'post-quantum', file: 'deployments/sepolia-v3.json' },
+    creation,
+    key: used.then(({ key }) => key),
+    algorithm,
+    verifier: algorithm.then((name) => contracts.verifiers[name]),
+    isFixed: false,
+    v3: {
+      owner: used.then(({ owner }) => owner),
+      message: used.then(({ keyVersion }) => operationMessage({ address: packed.sender, keyVersion }, packed, hash)),
+    },
+  })
+}
+
 async function prove(
   client: PublicClient,
   { packed, hash, vaultReports, entryPointReport }: ReportedOperation,
@@ -346,6 +433,7 @@ async function prove(
     algorithm: usedAlgorithm,
     verifier: expectedVerifier,
     isFixed,
+    v3,
   }: Expected,
 ): Promise<Proof> {
   const inTitle = short === 'ML-DSA' ? 'The ML-DSA key' : 'The post-quantum key'
@@ -359,7 +447,20 @@ async function prove(
     if (!report) throw new VaultError('VAULT_MISMATCH', 'The sender has no event for this operation.')
     return report
   })()
-  for (const shared of [creation, usedKey, usedAlgorithm, expectedVerifier, signature, verifier, reported])
+  const signedHash = v3 ? v3.message.then(hashMessage712) : Promise.resolve(hash)
+  const owner = v3?.owner ?? client.readContract({ ...vault, functionName: 'ecdsaOwner' })
+  for (const shared of [
+    creation,
+    usedKey,
+    usedAlgorithm,
+    expectedVerifier,
+    signature,
+    verifier,
+    reported,
+    signedHash,
+    owner,
+    v3?.message,
+  ])
     shared?.catch(() => {})
 
   const checks = await Promise.all([
@@ -396,13 +497,14 @@ async function prove(
       }
     }),
 
-    runCheck('The signed hash belongs to exactly this operation', async () => {
-      const { userOpHash } = await reported
+    runCheck(`The signed ${v3 ? 'message' : 'hash'} belongs to exactly this operation`, async () => {
+      const [{ userOpHash }, signed] = await Promise.all([reported, signedHash])
       return {
         isTrue: sameHex(hash, userOpHash),
         values: [
           ['Computed from the operation’s fields', hash],
           ['In the vault’s event', userOpHash],
+          ...(v3 ? ([['Message built here from the operation, hashed', signed]] as const) : []),
         ],
       }
     }),
@@ -439,22 +541,22 @@ async function prove(
     ),
 
     runCheck(`The ${scheme} signature is valid in a library that shares no code with the contracts`, async () => {
-      const [{ mldsa }, { algorithm, publicKey }] = await Promise.all([signature, usedKey])
-      const isValid = verifyPq(algorithm, hash, mldsa, publicKey)
+      const [{ mldsa }, { algorithm, publicKey }, signed] = await Promise.all([signature, usedKey, signedHash])
+      const isValid = verifyPq(algorithm, signed, mldsa, publicKey)
       return {
         isTrue: isValid,
         values: [
           ['Library', '@noble/post-quantum'],
           ...(isFixed ? [] : ([['Algorithm', algorithm]] as const)),
-          ['Signed hash', hash],
+          ['Signed hash', signed],
           ['Answer', isValid ? 'valid' : 'not valid'],
         ],
       }
     }),
 
     runCheck(`The on-chain verifier accepts the ${scheme} signature`, async () => {
-      const [{ mldsa, expandedKey }, { address }] = await Promise.all([signature, expectedVerifier])
-      const answer = await askVerifier(client, address, { hash, mldsa, expandedKey })
+      const [{ mldsa, expandedKey }, { address }, signed] = await Promise.all([signature, expectedVerifier, signedHash])
+      const answer = await askVerifier(client, address, { hash: signed, mldsa, expandedKey })
       return {
         isTrue: answer === VERIFIER_ACCEPTS,
         values: [
@@ -466,17 +568,13 @@ async function prove(
     }),
 
     runCheck('The ECDSA signature is by the vault’s owner', async () => {
-      const [{ ecdsa }, event, owner] = await Promise.all([
-        signature,
-        reported,
-        client.readContract({ ...vault, functionName: 'ecdsaOwner' }),
-      ])
-      const signer = await recoverSigner(hash, ecdsa)
+      const [{ ecdsa }, event, expectedOwner, signed] = await Promise.all([signature, reported, owner, signedHash])
+      const signer = await recoverSigner(signed, ecdsa)
       return {
-        isTrue: signer !== undefined && sameHex(signer, owner, event.ecdsaSigner),
+        isTrue: signer !== undefined && sameHex(signer, expectedOwner, event.ecdsaSigner),
         values: [
           ['Signer, recovered here', signer ?? 'none, the signature breaks the vault’s rules'],
-          ['Owner that the vault stores', owner],
+          [v3 ? 'Owner of the vault then, from its events' : 'Owner that the vault stores', expectedOwner],
         ],
       }
     }),
@@ -513,6 +611,8 @@ async function prove(
     signature: await signature.catch(() => undefined),
     creation: await creation.catch(() => undefined),
     key: await usedKey.catch(() => undefined),
+    signedHash: await signedHash.catch(() => undefined),
+    message: await v3?.message.catch(() => undefined),
   }
 }
 
@@ -541,7 +641,7 @@ export interface ForgeryTest {
   /** The real signature is tried as well. Without that, a refusal would prove nothing. */
   readonly attempts: readonly ForgeryAttempt[]
   /**
-   * The vault has changed its key since, so it refuses the old one's real signature too. Then only the verifier is asked.
+   * The vault has changed a key since, so it refuses the old real signatures too. Then only the verifier is asked.
    */
   readonly hasNewKey: boolean
   /** Every contract that was asked accepted the real signature and refused the forged one. */
@@ -555,16 +655,18 @@ export interface ForgeryTest {
  */
 export async function tryToForge(
   client: PublicClient,
-  { verifier }: Pick<Deployment, 'verifier'>,
+  /** `signedHash` is the proof's. Without it, the keys signed the operation's own hash, as in versions 1 and 2. */
+  { verifier, signedHash }: Pick<Deployment, 'verifier'> & { readonly signedHash?: Hash | undefined },
   { packed, hash }: Pick<ReportedOperation, 'packed' | 'hash'>,
   position?: number,
 ): Promise<ForgeryTest> {
+  const signed = signedHash ?? hash
   const { ecdsa, mldsa, expandedKey } = decodeSignature(packed.signature)
   position ??= Math.floor(Math.random() * size(mldsa))
   const { changed, before, after } = invertByte(mldsa, position)
 
   const askTheVerifier = async (signature: Hex, isForged: boolean): Promise<ForgeryAttempt> => {
-    const answer = await askVerifier(client, verifier, { hash, mldsa: signature, expandedKey })
+    const answer = await askVerifier(client, verifier, { hash: signed, mldsa: signature, expandedKey })
     return { askedContract: 'verifier', isForged, answer, isAccepted: answer === VERIFIER_ACCEPTS }
   }
   // As the EntryPoint asks before it runs an operation. The nonce is the EntryPoint's own check, so it does not matter
@@ -580,8 +682,19 @@ export async function tryToForge(
     return { askedContract: 'vault', isForged, answer: result.toString(), isAccepted: result === 0n }
   }
 
-  const stored = await client.readContract({ address: packed.sender, abi: vaultAbi, functionName: 'pqKeyId' })
-  const hasNewKey = !sameHex(stored, keccak256(expandedKey))
+  // In version 3 the message holds the version of the keys, so after any change the vault expects another one.
+  const [stored, expected] = await Promise.all([
+    client.readContract({ address: packed.sender, abi: vaultAbi, functionName: 'pqKeyId' }),
+    sameHex(signed, hash)
+      ? hash
+      : client.readContract({
+          address: packed.sender,
+          abi: vaultV3Abi,
+          functionName: 'operationHash',
+          args: [packed, hash],
+        }),
+  ])
+  const hasNewKey = !sameHex(stored, keccak256(expandedKey)) || !sameHex(expected, signed)
   const attempts = await Promise.all([
     askTheVerifier(mldsa, false),
     askTheVerifier(changed, true),

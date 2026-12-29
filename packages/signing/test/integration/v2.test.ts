@@ -21,13 +21,13 @@ import {
   expandKey,
   findVaultsV2,
   getChangeHash,
-  hasAlgorithm,
   type KnownContractsV2,
   openVaultV2,
   type PqSignerKey,
   prepareOperation,
   proveOperationV2,
   readTransaction,
+  readVaultVersion,
   signOperation,
   signWithPqSigner,
   submitOperation,
@@ -126,8 +126,8 @@ describe('a vault that changes its algorithm', () => {
     expect(await findVaultsV2(network.client, deployment(), vault.owner, provider.keys)).toEqual([
       { firstKey: provider.keys[0], address: vault.address },
     ])
-    expect(await hasAlgorithm(network.client, vault.address)).toBe(true)
-    expect(await hasAlgorithm(network.client, contracts.factory)).toBe(false)
+    expect(await readVaultVersion(network.client, vault.address)).toBe(2)
+    expect(await readVaultVersion(network.client, contracts.factory)).toBe(1)
   })
 
   test('does not open without its current key', async () => {
