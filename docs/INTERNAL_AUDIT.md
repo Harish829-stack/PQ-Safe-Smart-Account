@@ -23,7 +23,10 @@ Severity is impact times likelihood, with the matrix that
 [Cantina used for EntryPoint v0.9](https://github.com/eth-infinitism/account-abstraction/blob/develop/audits/ERC-4337%20Account%20Abstraction%20v0.9%20Security%20Review%20-%20Cantina.pdf).
 It is rated as if the vaults held real funds. On a testnet, nothing here is urgent.
 
-**The deployed contracts can't be changed.** Every fix below means a version 3 with a new factory.
+**The deployed contracts can't be changed,** so versions 1 and 2 keep every finding.
+
+**[Version 3](VERSION_3.md) fixes M-01, M-02 and L-04, and the second case of L-01.** Its contracts were written after this
+review, by the same assistant, and are not part of it. H-01, M-03, L-02, I-01 and I-02 are open there as well.
 
 | ID | Finding | v1 | v2 |
 |---|---|---|---|
@@ -165,7 +168,7 @@ let the factory block **new** use of a verifier. It must never be able to change
 
 **Where:** `PQVaultV2.changeAlgorithm`. **Tests:** `test_L01_*` (2).
 
-The V2 page says "The old key stops working as soon as the change is done." There are two exceptions:
+The V2 page said "The old key stops working as soon as the change is done." There are two exceptions:
 
 1. **In the same bundle.** The EntryPoint validates all operations before it runs any. A payment signed by the old key,
    in the same bundle, runs after the change.
@@ -264,12 +267,12 @@ in a variable, and the same loop pass overwrites the memory before anything read
 
 ## What to do first
 
-1. **Now, without a new version:** correct the sentence on the V2 page (L-01), the comments (M-01, I-06) and the documents
-   (I-08). Add the seven missing tests (L-06).
-2. **In a version 3:** the SLH-DSA comparison (M-01), `changeOwner` (M-02), the nonce rule (L-01), the deadline (L-02),
-   EIP-712 (L-04), and ERC-1271 with the token receivers (I-01, I-02).
-3. **Before any real funds:** recovery (H-01), on-chain key derivation (M-01), fewer verifiers (M-03), and independent
-   audits of the contracts and the verifiers.
+1. **Done:** on-chain key derivation (M-01), `changeOwner` (M-02), a rule against old signatures (L-01) and EIP-712 (L-04)
+   are in [version 3](VERSION_3.md). The sentence in the web app (L-01) and the compiler check (I-08) are corrected.
+2. **Without a new version:** correct the comments of version 2 (M-01, I-06), and add the seven missing tests (L-06).
+3. **With another deployment:** a deadline (L-02), and ERC-1271 with the token receivers (I-01, I-02).
+4. **Before any real funds:** recovery (H-01), fewer verifiers (M-03), and independent audits of the contracts and the
+   verifiers.
 
 ## What this review can't tell you
 

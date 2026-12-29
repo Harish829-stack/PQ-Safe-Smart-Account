@@ -6,13 +6,13 @@
 
 | Project | Version | What we use | Licence |
 |---|---|---|---|
-| [ZKNoxHQ/ETHDILITHIUM](https://github.com/ZKNoxHQ/ETHDILITHIUM) | `72ab7438351e4157c0037ba7a983f102540c13c0` | The ML-DSA-65 verifier, and the script that expands public keys | MIT, © 2025 ZKNoxHQ |
+| [ZKNoxHQ/ETHDILITHIUM](https://github.com/ZKNoxHQ/ETHDILITHIUM) | `72ab7438351e4157c0037ba7a983f102540c13c0` | The ML-DSA verifiers, the script that expands public keys, and in version 3 its transforms and SHAKE | MIT, © 2025 ZKNoxHQ |
 | [ZKNoxHQ/InterfaceVerifier](https://github.com/ZKNoxHQ/InterfaceVerifier) | `e655a5f95d60c22218b28e708297ec20dc02c62e` | The `ISigVerifier` interface | MIT, © 2026 ZKNoxHQ |
 | [fireblocks-labs/evm-ml-dsa-verifier](https://github.com/fireblocks-labs/evm-ml-dsa-verifier) | `cca262b`, as recorded by ETHDILITHIUM | The Keccak-f[1600] helper (`f1600_170.hex`) | MIT, © 2026 Fireblocks Ltd. |
 | [ParallaxProtocol/slh-dsa-sha2-128s-evm](https://github.com/ParallaxProtocol/slh-dsa-sha2-128s-evm) | `779016237669f373d9aa8976cd2062149b381b73` | Version 2: the SLH-DSA verifier | MIT, © 2026 The Parallax Protocol contributors |
-| [Miller-kk/solidity-pqc](https://github.com/Miller-kk/solidity-pqc) | `a3d7b0142f66a25c6ba1b122f2da2416a42e4d77` | Version 2: ZKNox's Falcon-512 verifier (from [ETHFALCON](https://github.com/ZKNoxHQ/ETHFALCON), MIT) and its Keccak helper | MIT, © 2026 solidity-pqc contributors |
+| [Miller-kk/solidity-pqc](https://github.com/Miller-kk/solidity-pqc) | `a3d7b0142f66a25c6ba1b122f2da2416a42e4d77` | Version 2: ZKNox's Falcon-512 verifier (from [ETHFALCON](https://github.com/ZKNoxHQ/ETHFALCON), MIT) and its Keccak helper. Version 3: `PQKeys` follows the steps of `register` in its ML-DSA-44 and Falcon-512 verifiers | MIT, © 2026 solidity-pqc contributors |
 | [eth-infinitism/account-abstraction](https://github.com/eth-infinitism/account-abstraction) | v0.9.0, `b36a1ed52ae00da6f8a4c8d50181e2877e4fa410` | `BaseAccount`, its helpers and the interfaces | MIT for these files, see below |
-| [OpenZeppelin/openzeppelin-contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) | v5.1.0, `69c8def5f222ff96f2b5beff05dfba996368aa79` | `ECDSA`, `Create2` | MIT, © 2016-2024 Zeppelin Group Ltd |
+| [OpenZeppelin/openzeppelin-contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) | v5.1.0, `69c8def5f222ff96f2b5beff05dfba996368aa79` | `ECDSA`, `Create2`, and in version 3 `Clones`, `EIP712`, `Strings` and `Math` | MIT, © 2016-2024 Zeppelin Group Ltd |
 
 The account-abstraction repository as a whole is under GPL-3.0. Every file that our contracts import from it carries
 an `SPDX-License-Identifier: MIT` header. Its `EntryPoint.sol` is GPL-3.0. Only our tests compile it, and the vault

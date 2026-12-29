@@ -88,7 +88,7 @@ than a few days, set `SEPOLIA_RPC_URL` to [a node that keeps old events](docs/AR
   key, which lives only in the Snap. You confirm this before you create a vault. The app never asks for the Snap's
   exported secret key, and you should never paste it anywhere.
 - **Keys of version 1 cannot be rotated.** To change them, create a new vault and send the funds there.
-  [Version 2](docs/VERSION_2.md) can change its post-quantum key.
+  [Version 2](docs/VERSION_2.md) can change its post-quantum key, and [version 3](docs/VERSION_3.md) both keys.
 - **Payments use a lot of gas**, about 2.7 million each. The ML-DSA key and signature travel with every payment, and
   their size sets the price. Ethereum has no scheduled native support for ML-DSA. The verifier is behind an interface, so
   a future vault can use another scheme, such as leanSPHINCS.
@@ -115,10 +115,11 @@ Transactions, code hashes and compiler settings are in [`deployments/sepolia.jso
 | [Decisions](docs/DECISIONS.md) | Why is it built this way, and what were the alternatives? |
 | [Evidence](docs/EVIDENCE.md) | Which real payments prove that it works, and what did they cost? |
 | [Security checklist](docs/SECURITY_CHECKLIST.md), [Slither triage](docs/SLITHER.md), [dependencies](docs/DEPENDENCIES.md) | How were the contracts and packages checked? |
-| [Internal audit](docs/INTERNAL_AUDIT.md) | Which weaknesses do the contracts have, and what should a version 3 fix? |
+| [Internal audit](docs/INTERNAL_AUDIT.md) | Which weaknesses do versions 1 and 2 have, and which does version 3 fix? |
 | [Your own bundler](docs/BUNDLER.md) | What if no hosted bundler takes the payments? |
 | [PQ Signer Snap](snap/README.md) | How do I try ML-DSA-44, SLH-DSA and Falcon in MetaMask Flask? |
 | [Version 2](docs/VERSION_2.md) | How do I choose the post-quantum algorithm, and change it later? |
+| [Version 3](docs/VERSION_3.md) | How do I read what I sign, and replace the ECDSA key too? Not deployed yet |
 | [Hosting](docs/HOSTING.md) | How do I put the app on Netlify? |
 | [Demo script](docs/DEMO_SCRIPT.md) | How do I show this in three minutes? |
 | [Security policy](SECURITY.md), [contributing](CONTRIBUTING.md) | How do I report a problem or change something? |
@@ -131,7 +132,7 @@ contracts           PQVault, PQVaultFactory, the deploy script and their tests (
 packages/signing    Builds, signs, submits and proves operations (TypeScript, no user interface)
 deployments         The contracts on Sepolia, written by the deploy script
 docs                Everything in the table above, and the raw evidence
-snap                PQ Signer, our Snap for MetaMask Flask with five algorithms. Version 2 of the vault uses it
+snap                PQ Signer, our Snap for MetaMask Flask with five algorithms. Versions 2 and 3 of the vault use it
 scripts             Setup, build, deploy, verification and checks
 test-vectors        Known answers that the contracts and the TypeScript code are both tested against
 vendor              Pinned third-party sources, downloaded by the setup and never edited

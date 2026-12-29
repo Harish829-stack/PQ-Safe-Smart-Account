@@ -1,7 +1,8 @@
 # Version 2: choose the post-quantum algorithm, and change it later
 
 Every operation still needs two signatures: ECDSA, and one post-quantum algorithm that the owner picks. Version 1 stays
-as it is, and its vaults can't be upgraded. **Testnet only: the verifiers and these contracts are unaudited.**
+as it is, and its vaults can't be upgraded. [Version 3](VERSION_3.md) also replaces the ECDSA owner, and shows readable
+messages instead of a hash. **Testnet only: the verifiers and these contracts are unaudited.**
 
 **State:** live on Sepolia since 29 December 2026, with the addresses in
 [`deployments/sepolia-v2.json`](../deployments/sepolia-v2.json). The signing library, the proof page and the web app's

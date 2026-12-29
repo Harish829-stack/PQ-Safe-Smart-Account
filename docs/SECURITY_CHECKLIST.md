@@ -1,7 +1,7 @@
 # Security checklist: contracts
 
-Checked on 28 December 2026 against `PQVault` and `PQVaultFactory`, version 1. For [version 2](VERSION_2.md), only the
-Slither and compiler checks under [Tools](#tools) were done, on 29 December. **Sepolia testnet only.** The ML-DSA-65
+Checked on 28 December 2026 against `PQVault` and `PQVaultFactory`, version 1. For versions [2](VERSION_2.md) and
+[3](VERSION_3.md), only the Slither and compiler checks under [Tools](#tools) were done, on 29 December. **Sepolia testnet only.** The ML-DSA-65
 verifier is unaudited, and its authors write "DO NOT USE IN PRODUCTION". Nobody outside this project has reviewed our
 contracts either.
 
@@ -67,7 +67,9 @@ Checked against Solidity's [list of known bugs](https://docs.soliditylang.org/en
   memory write that is still needed. `scripts/check-sol-2026-10.sh` rebuilds without that step, for our contracts and the
   ML-DSA verifiers. In the creation code it only removes the first write of the free memory pointer, which the constructor
   replaces before reading it. Runtime code is identical, except in `PQVaultV2.changeAlgorithm`: there it removes two
-  writes of storage slot 0 that a third one replaces, with the same values and no read in between. **Not affected.** The
+  writes of storage slot 0 that a third one replaces, with the same values and no read in between. In version 3 it also
+  removes zeros that the text right after them overwrites, and writes of one storage slot that the last one replaces with
+  the complete value. **Not affected.** The
   Falcon and SLH-DSA verifiers were not checked.
 
 ## Known limits
