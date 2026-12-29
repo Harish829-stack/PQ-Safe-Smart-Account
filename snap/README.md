@@ -75,6 +75,7 @@ online page works without that.
 | "This browser doesn't have MetaMask Flask" | Turn Flask on in `chrome://extensions`, then reload the page |
 | "MetaMask couldn't load the Snap" | Check that `pnpm start` still runs, and that nothing else uses port 8316 or 8317 |
 | "Your Snap is older than this page" | Pull, run `pnpm start`, and install it again |
+| "Port 8316 is taken" | `pnpm start` still runs in another window. Stop it there with Ctrl+C, then start again |
 | Your code change doesn't show | Restart `pnpm start`, then press **Install the Snap again** at the bottom of the page and confirm |
 | The Snap or its keys are gone | Connect, then create the keys again in the same order. You get the same keys |
 

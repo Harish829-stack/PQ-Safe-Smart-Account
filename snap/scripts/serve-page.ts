@@ -31,4 +31,12 @@ createServer(async (request, response) => {
     'Content-Security-Policy': "frame-ancestors 'none'",
   }
   response.writeHead(200, headers).end(content)
-}).listen(PORT, 'localhost', () => console.log(`Test page: http://localhost:${PORT}`))
+})
+  .on('error', (error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EADDRINUSE') throw error
+    console.error(
+      `Port ${PORT} is taken. Most likely "pnpm start" still runs in another window: stop it there with Ctrl+C.`,
+    )
+    process.exit(1)
+  })
+  .listen(PORT, 'localhost', () => console.log(`Test page: http://localhost:${PORT}`))
