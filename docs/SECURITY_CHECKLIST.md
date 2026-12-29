@@ -1,7 +1,9 @@
 # Security checklist: contracts
 
-Checked on 28 December 2026 against `contracts/src`. **Sepolia testnet only.** The ML-DSA-65 verifier is unaudited, and
-its authors write "DO NOT USE IN PRODUCTION". Nobody outside this project has reviewed our two contracts either.
+Checked on 28 December 2026 against `PQVault` and `PQVaultFactory`, version 1. For [version 2](VERSION_2.md), only the
+Slither and compiler checks under [Tools](#tools) were done, on 29 December. **Sepolia testnet only.** The ML-DSA-65
+verifier is unaudited, and its authors write "DO NOT USE IN PRODUCTION". Nobody outside this project has reviewed our
+contracts either.
 
 Every test named here is in `contracts/test`. `pnpm test:contracts`, `pnpm test:fork`, `pnpm test:bundler` and
 `pnpm test:mutation` run them.
@@ -47,8 +49,8 @@ promise to.
 
 | Check | Result |
 |---|---|
-| Deliberate bugs (`pnpm test:mutation`) | The tests catch all 17 |
-| Slither 0.11.6 | 187 findings, none needs a change. See [SLITHER.md](SLITHER.md) |
+| Deliberate bugs in version 1 (`pnpm test:mutation`) | The tests catch all 17 |
+| Slither 0.11.6 | 227 findings, none needs a change. See [SLITHER.md](SLITHER.md) |
 | `forge lint`, `forge fmt --check` | Clean for our code |
 | ZKNox's ML-DSA-65 tests, with NIST ACVP vectors | Pass |
 
@@ -56,15 +58,17 @@ promise to.
 
 Checked against Solidity's [list of known bugs](https://docs.soliditylang.org/en/latest/bugs.html).
 
-- **Vault and factory, solc 0.8.39:** three open bugs. Two don't apply, because we don't use `type(C).runtimeCode`
+- **Our contracts, solc 0.8.39:** three open bugs. Two don't apply, because we don't use `type(C).runtimeCode`
   (SOL-2026-11) and we compile through the IR (SOL-2026-9). For the third, SOL-2026-10, see below.
-- **Verifier, solc 0.8.30, ZKNox's pin:** `make check_sol_2026_7` passes for SOL-2026-7. The verifier has no storage, no
+- **ML-DSA-65 verifier, solc 0.8.30, ZKNox's pin:** `make check_sol_2026_7` passes for SOL-2026-7. It has no storage, no
   recursion and no custom storage layout, which rules out the storage, recursion and layout bugs. SOL-2026-6 needs named
   arguments in a custom error, which it doesn't use.
 - **SOL-2026-10** affects every compiler from 0.8.13 to 0.9.0, and no release fixes it yet. The optimizer can remove a
-  memory write that is still needed. `scripts/check-sol-2026-10.sh` rebuilds without that step. Runtime code is
-  identical for all three contracts. In the creation code it only removes the first write of the free memory pointer,
-  which the constructor replaces before reading it. **Not affected.**
+  memory write that is still needed. `scripts/check-sol-2026-10.sh` rebuilds without that step, for our contracts and the
+  ML-DSA verifiers. In the creation code it only removes the first write of the free memory pointer, which the constructor
+  replaces before reading it. Runtime code is identical, except in `PQVaultV2.changeAlgorithm`: there it removes two
+  writes of storage slot 0 that a third one replaces, with the same values and no read in between. **Not affected.** The
+  Falcon and SLH-DSA verifiers were not checked.
 
 ## Known limits
 

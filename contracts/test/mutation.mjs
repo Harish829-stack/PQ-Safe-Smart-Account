@@ -64,7 +64,16 @@ for (const [name, file, from, to] of mutants) {
     writeFileSync(url, original.replaceAll(from, to))
     const run = spawnSync(
       'forge',
-      ['test', '--no-match-path', 'contracts/test/fork/*', '--no-match-contract', 'Invariant|Gas', '--fuzz-runs', '32'],
+      // Every change is in version 1, so the tests of version 2 would only make each run four times slower.
+      [
+        'test',
+        '--no-match-path',
+        'contracts/test/{fork,v2}/*',
+        '--no-match-contract',
+        'Invariant|Gas',
+        '--fuzz-runs',
+        '32',
+      ],
       { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 },
     )
     output = run.stdout + run.stderr

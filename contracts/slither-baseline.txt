@@ -1,14 +1,15 @@
 == ours
    1 High           arbitrary-send-eth  BaseAccount._payPrefund
-   8 Informational  assembly
+   9 Informational  assembly
   10 Informational  dead-code
    1 Informational  low-level-calls
-   1 Informational  naming-convention
+   6 Informational  naming-convention
    1 Informational  pragma
    2 Informational  solc-version
-   1 Informational  too-many-digits
+   2 Informational  too-many-digits
    1 Medium         unused-return  PQVault._validateSignature
-  26 in total
+   1 Medium         unused-return  PQVaultV2._validateSignature
+  34 in total
 == verifier
    1 High           encode-packed-collision  ZKNOX_dilithium44.verify
    1 High           encode-packed-collision  ZKNOX_dilithium44.verifyInternal
@@ -22,3 +23,8 @@
    1 Informational  pragma
    2 Informational  solc-version
  161 in total
+== falcon
+   1 Informational  assembly
+  29 Informational  dead-code
+   2 Informational  naming-convention
+  32 in total
