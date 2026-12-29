@@ -82,7 +82,15 @@ export function connect(rpcUrl: string) {
     return { address: getAddress(receipt.contractAddress ?? '0x'), gasUsed: receipt.gasUsed }
   }
   const deployFactory = (account: PrivateKeyAccount) => deploy(account, 'PQVaultFactory', [ENTRY_POINT, VERIFIER])
-  return { client, node, fundedAccount, send, deploy, deployFactory }
+  /** Version 3, with the live verifiers of version 2. Creating its code costs more ETH than the other accounts have. */
+  const deployFactoryV3 = async (account: PrivateKeyAccount) => {
+    await node.setBalance({ address: account.address, value: parseEther('1000') })
+    const { address: pqKeys } = await deploy(account, 'PQKeys', [live.keccakHelper.address])
+    const v2 = readJson('deployments/sepolia-v2.json')
+    const verifiers = [v2.mldsa44Verifier, live.mldsa65Verifier, v2.slhdsaVerifier, v2.falconAdapter]
+    return deploy(account, 'PQVaultFactoryV3', [ENTRY_POINT, pqKeys, ...verifiers.map(({ address }) => address)])
+  }
+  return { client, node, fundedAccount, send, deploy, deployFactory, deployFactoryV3 }
 }
 
 export async function startLocalNetwork() {

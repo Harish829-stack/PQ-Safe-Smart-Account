@@ -1,15 +1,25 @@
 == ours
    1 High           arbitrary-send-eth  BaseAccount._payPrefund
-   9 Informational  assembly
-  10 Informational  dead-code
+   1 High           incorrect-exp  Math.mulDiv
+  36 Informational  assembly
+   1 Informational  cyclomatic-complexity
+  57 Informational  dead-code
    1 Informational  low-level-calls
-   6 Informational  naming-convention
+  13 Informational  naming-convention
    1 Informational  pragma
    2 Informational  solc-version
-   2 Informational  too-many-digits
+   6 Informational  too-many-digits
+   1 Low            reentrancy-events  PQVaultFactoryV3.createVault
+   1 Medium         divide-before-multiply  Math.invMod
+   8 Medium         divide-before-multiply  Math.mulDiv
    1 Medium         unused-return  PQVault._validateSignature
+   1 Medium         unused-return  PQVaultFactoryV3.predictVault
    1 Medium         unused-return  PQVaultV2._validateSignature
-  34 in total
+   1 Medium         unused-return  PQVaultV3._validateSignature
+   1 Medium         unused-return  PQVaultV3.changeOwner
+   1 Optimization   constable-states  EIP712._nameFallback
+   1 Optimization   constable-states  EIP712._versionFallback
+ 136 in total
 == verifier
    1 High           encode-packed-collision  ZKNOX_dilithium44.verify
    1 High           encode-packed-collision  ZKNOX_dilithium44.verifyInternal

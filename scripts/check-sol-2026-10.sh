@@ -19,7 +19,7 @@ check() { # dir steps contract...
       local file; file=$(find . -path ./vendor -prune -o -path ./lib -prune -o -name "$name.sol" -print)
       for profile in default default_steps without_s; do
         FOUNDRY_PROFILE=$profile forge inspect -o "out-$profile" "$file:$name" irOptimized |
-          sed -E 's#/// @src.*##; s#/\*\*.*\*/##; s#data ".metadata".*##' > "$name.$profile.yul"
+          perl -0pe 's{///.*}{}g; s{/\*.*?\*/}{}gs; s{data ".metadata".*}{}g; s{\n\s*(?=\n)}{}g' > "$name.$profile.yul"
       done
       # Shows that the spelled-out steps are the compiler's own, so that the comparison means something.
       cmp -s "$name.default.yul" "$name.default_steps.yul" || { echo "$name: these are not the default steps" >&2; exit 1; }
@@ -29,11 +29,14 @@ check() { # dir steps contract...
   )
 }
 
-mkdir -p "$work/ours/contracts" "$work/verifier"
-cp foundry.toml "$work/ours/"; cp -r contracts/src "$work/ours/contracts/"; ln -s "$PWD/vendor" "$work/ours/vendor"
+mkdir -p "$work/ours/contracts" "$work/ours/vendor/ETHDILITHIUM" "$work/verifier"
+cp foundry.toml "$work/ours/"; cp -r contracts/src "$work/ours/contracts/"
+# solc reads no source file through a link that leads out of the project, unless a remapping names it.
+for v in vendor/*; do [ "$v" = vendor/ETHDILITHIUM ] || ln -s "$PWD/$v" "$work/ours/$v"; done
+cp -r vendor/ETHDILITHIUM/src "$work/ours/vendor/ETHDILITHIUM/"
 cp -r vendor/ETHDILITHIUM/{src,lib,foundry.toml} "$work/verifier/"
 
 # The default steps of solc 0.8.39 and 0.8.30, from libsolidity/interface/OptimiserSettings.h.
-check "$work/ours" "dfDvulfnTUtnIfxa[r]EscLMVcul [j]Trpeulxa[r]cLvifMCTUca[r]LSsTFOtfDnca[r]IulcscCTUtvifMx[scCTUt] TOntnfDIulvifMjmul[jul] VcTOcul jmul:fDnTOcmuO" PQVault PQVaultFactory PQVaultV2 PQVaultFactoryV2 Falcon512Adapter
+check "$work/ours" "dfDvulfnTUtnIfxa[r]EscLMVcul [j]Trpeulxa[r]cLvifMCTUca[r]LSsTFOtfDnca[r]IulcscCTUtvifMx[scCTUt] TOntnfDIulvifMjmul[jul] VcTOcul jmul:fDnTOcmuO" PQVault PQVaultFactory PQVaultV2 PQVaultFactoryV2 Falcon512Adapter PQKeys PQVaultV3 PQVaultFactoryV3
 sed -i.bak '/^\[profile.steps_default/,/^optimizerSteps/d; /^\[profile.nolse/,/^optimizerSteps/d' "$work/verifier/foundry.toml"
 check "$work/verifier" "dhfoDgvulfnTUtnIfxa[r]EscLMVcul [j]Trpeulxa[r]cLgvifMCTUca[r]LSsTFOtfDnca[r]IulcscCTUtgvifMx[scCTUt] TOntnfDIulgvifMjmul[jul] VcTOcul jmul:fDnTOcmuO" ZKNOX_dilithium65 ZKNOX_dilithium44
