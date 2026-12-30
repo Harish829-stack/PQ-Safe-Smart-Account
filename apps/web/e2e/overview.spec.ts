@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
-import { expect, expectAccessible, test } from './fixtures.ts'
+import { env, expect, expectAccessible, test } from './fixtures.ts'
+import { MockBrowserFlask } from './mock-browser-wallet.ts'
 
 const attack = (page: Page) => page.getByRole('button', { name: 'Break the first signature' })
 const slip = (page: Page, name: string) => page.getByRole('article').filter({ hasText: name })
@@ -50,4 +51,52 @@ test('the overview leads to the video, the proof and the vault', async ({ page, 
   await expectAccessible(page, 'Vault without a wallet')
   await page.getByRole('link', { name: 'check a real payment' }).click()
   await expect(page.getByRole('heading', { name: 'Check a payment' })).toBeVisible()
+})
+
+test.describe('the three steps of the setup', () => {
+  const step = (page: Page, title: string) =>
+    page
+      .locator('#try-it')
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: title }) })
+  const SNAP_PAGE = 'https://harish829-stack.github.io/PQ-Safe-Smart-Account/'
+
+  test('without Flask, they lead to MetaMask’s store page and to the Snap’s page', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Set up the demo in three steps' }).click()
+    const flask = step(page, '1. Install MetaMask Flask')
+    await expect(flask.getByRole('link', { name: 'Get MetaMask Flask' })).toBeInViewport()
+    await expect(flask.getByRole('link', { name: 'Get MetaMask Flask' })).toHaveAttribute(
+      'href',
+      /^https:\/\/chromewebstore\.google\.com\/detail\/[a-z-]+\/ljfoeinjpaedjfecbmggjgodbgkmjkjk$/,
+    )
+    const signer = step(page, '2. Add PQ Signer')
+    await expect(signer.getByRole('link', { name: 'See PQ Signer’s own page' })).toHaveAttribute('href', SNAP_PAGE)
+    await expect(signer.getByRole('button')).toHaveCount(0)
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'PQ Signer' })).toHaveAttribute(
+      'href',
+      SNAP_PAGE,
+    )
+  })
+
+  test('with Flask, the signer is added right there, and nothing is asked before the click', async ({ page }) => {
+    const wallet = new MockBrowserFlask(env('E2E_RPC_URL'))
+    await wallet.install(page)
+    await page.goto('/')
+    await expect(step(page, '1. Install MetaMask Flask').getByText('Installed', { exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Get MetaMask Flask' })).toBeHidden()
+    const signer = step(page, '2. Add PQ Signer')
+    const add = signer.getByRole('button', { name: 'Add PQ Signer' })
+    await expect(add).toBeVisible()
+    expect(wallet.flask.calls.filter((method) => method !== 'wallet_getSnaps')).toEqual([])
+
+    wallet.flask.refuse.add('wallet_requestSnaps')
+    await add.click()
+    await expect(signer.getByText('You declined the request')).toBeVisible()
+    wallet.flask.refuse.clear()
+    await add.click()
+    await expect(signer.getByText('Added', { exact: true })).toBeVisible()
+    await expect(add).toBeHidden()
+    await expectAccessible(page, 'Setup with Flask')
+  })
 })

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useDisconnect } from 'wagmi'
 import { short } from '@/lib/format.ts'
+import { SNAP_PAGE } from '@/lib/links.ts'
 import { useSession } from '@/lib/session.tsx'
 
 const PAGES = [
@@ -30,6 +31,9 @@ export function Header() {
             {label}
           </Link>
         ))}
+        <a href={SNAP_PAGE} target="_blank" rel="noreferrer">
+          PQ Signer
+        </a>
       </nav>
       {owner && (
         <div className="account">

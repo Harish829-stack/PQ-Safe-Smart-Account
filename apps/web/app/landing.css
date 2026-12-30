@@ -272,7 +272,24 @@ main:has(.landing) {
   border-top: 1px solid var(--line);
 }
 
+.next .steps {
+  width: 100%;
+}
+
+.next .step p {
+  max-width: 44rem;
+}
+
+.next .step ul {
+  list-style: disc;
+}
+
 @media (max-width: 48rem) {
+  /* A phone can't run Flask, and the button that needs no wallet has to stay on the first screen. */
+  .landing .set-up {
+    display: none;
+  }
+
   .slips,
   .break-it-action,
   .built,

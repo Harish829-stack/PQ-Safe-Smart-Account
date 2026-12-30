@@ -4,7 +4,7 @@ The web app for PQVault. **Sepolia testnet only.** Nothing here is audited.
 
 | Page | What it is for |
 |---|---|
-| `/` | The overview for clients: the attack in one click, NIST's dates, the video, our work and the limits. No wallet needed |
+| `/` | The overview for clients: the attack in one click, NIST's dates, the video, our work, the setup in three steps and the limits. No wallet needed |
 | `/vault` | One flow from connecting MetaMask Flask to the first payment. It uses [version 3](../../docs/VERSION_3.md): readable messages, and both keys can be replaced |
 | `/proof` | Lets anyone check a payment, without a wallet |
 | `/v1` | The first version, for regular MetaMask and for existing vaults |
@@ -27,6 +27,8 @@ Until `scripts/deploy.sh` has recorded a factory in `deployments/sepolia.json`, 
 - **Every decision about keys and signatures is in [`@pq-vault/signing`](../../packages/signing).** The app shows it.
 - **`components/landing/break-it.tsx`** attacks a recorded real payment. The browser checks its ECDSA signature, and the
   live contracts answer for the second one. It shows a result only if every answer is the expected one.
+- **`components/landing/try-it.tsx`** leads visitors to MetaMask Flask and adds PQ Signer with one click. It asks MetaMask
+  for nothing before that click.
 - **`components/v3/`** is the main flow, and shares its parts with version 2 in `components/vault/`. `journey.tsx` shows
   the next step until the first payment.
 - **`lib/session.tsx`** knows how far the user of version 1 is: wallet, network, Snap, key, vault. The key hash check in `openVault`

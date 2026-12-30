@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { SNAP_PAGE } from '@/lib/links.ts'
 import { AddressValue, Technical } from '../ui.tsx'
 
 const REPOSITORY = 'https://github.com/Harish829-stack/PQ-Safe-Smart-Account'
@@ -94,8 +95,8 @@ export function OurWork() {
         <div>
           <h3>Our own signer for MetaMask</h3>
           <p>
-            PQ Signer adds five post-quantum algorithms to MetaMask Flask.{' '}
-            <a href="https://harish829-stack.github.io/PQ-Safe-Smart-Account/" target="_blank" rel="noreferrer">
+            PQ Signer adds five post-quantum algorithms to MetaMask Flask, and shows you the payment before it signs.{' '}
+            <a href={SNAP_PAGE} target="_blank" rel="noreferrer">
               Try it in the browser
             </a>
           </p>

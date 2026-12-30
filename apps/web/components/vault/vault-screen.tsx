@@ -23,6 +23,7 @@ import { type FormEvent, type ReactNode, useState } from 'react'
 import type { Hex } from 'viem'
 import { useConnectors, useDisconnect } from 'wagmi'
 import { formatEth, formatExactEth, short } from '@/lib/format.ts'
+import { FLASK_GUIDE, SNAP_PAGE } from '@/lib/links.ts'
 import { useSession } from '@/lib/session.tsx'
 import { confirmTransaction } from '@/lib/transaction.ts'
 import { type Payment, PaymentForm } from '../payment-parts.tsx'
@@ -36,7 +37,7 @@ import { FLASK_ID, unusedKey, useVaults, type Vaults } from './use-vaults.ts'
 
 function FlaskLink() {
   return (
-    <a href="https://docs.metamask.com/snaps/get-started/install-flask/" target="_blank" rel="noreferrer">
+    <a href={FLASK_GUIDE} target="_blank" rel="noreferrer">
       Install MetaMask Flask
     </a>
   )
@@ -68,7 +69,7 @@ export function Connect() {
       <>
         <p>
           MetaMask Flask was not found in this browser. It is MetaMask’s version for trying new things, and the only one
-          that can run our signer. <FlaskLink />, turn regular MetaMask off, then load this page again.
+          that can run our signer. <Link href="/#try-it">Set it up in three steps</Link>, then open this page again.
         </p>
         <Alternatives />
       </>
@@ -94,7 +95,10 @@ export function InstallPqSigner({ onDone }: { onDone: () => Promise<void> }) {
     <>
       <p>
         PQ Signer adds the second signature to MetaMask. It is our own add-on, a Snap, and it asks you before it creates
-        a key or signs.
+        a key or signs.{' '}
+        <a href={SNAP_PAGE} target="_blank" rel="noreferrer">
+          See its own page
+        </a>
       </p>
       <Button pending={install.isPending && 'Waiting for MetaMask…'} onClick={() => install.mutate()}>
         Install PQ Signer
