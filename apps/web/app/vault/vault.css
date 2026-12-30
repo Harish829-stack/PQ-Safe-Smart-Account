@@ -1,0 +1,345 @@
+/* The vault: every card on one grid, so that all edges line up */
+
+.dash-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  min-height: 3rem;
+}
+
+.dash [hidden] {
+  display: none;
+}
+
+.start {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.start .start-step {
+  padding: 1.5rem;
+}
+
+.picker select {
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 0.9375rem / 1.3 var(--sans);
+}
+
+/* Two halves. On top the left half is the balance, and the right one holds both keys. */
+
+.overview-cards,
+.work,
+.create {
+  display: grid;
+  gap: 1rem;
+}
+
+.work,
+.create {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.overview-cards > *,
+.work > *,
+.create > * {
+  min-width: 0;
+}
+
+.overview-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.balance-card {
+  grid-column: span 2;
+}
+
+.change .tiles {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The links in the cards go away during an operation. The page below must not jump then. */
+.overview-cards {
+  min-height: 14.25rem;
+}
+
+.overview-cards h2 {
+  font-size: 1rem;
+}
+
+.balance-card {
+  align-content: space-between;
+}
+
+.fund {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) auto;
+  align-items: end;
+  justify-content: start;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.fund .notice,
+.fund .field-error {
+  grid-column: 1 / -1;
+}
+
+.key-card {
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.75rem;
+}
+
+.key-scheme {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.key-state {
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.key-card[data-active] {
+  outline: 2.5px solid var(--ink);
+  outline-offset: -2.5px;
+}
+
+.key-action:empty {
+  display: none;
+}
+
+.activity section {
+  gap: 0.75rem;
+}
+
+.activity .record > div {
+  grid-template-columns: 9rem minmax(0, 1fr);
+}
+
+/* One operation: the seal, the steps, and what both windows show */
+
+.operation {
+  grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem 2.5rem;
+  padding: 2rem;
+}
+
+.operation > .seal {
+  width: 100%;
+  height: auto;
+  color: var(--field-line);
+}
+
+.operation h1 {
+  font-size: 1.75rem;
+}
+
+.stages {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  list-style: none;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.stage-mark {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+}
+
+.stage-mark .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  stroke-width: 2.5;
+}
+
+.stage h3 {
+  text-wrap: wrap;
+  font-weight: 500;
+  line-height: 1.75rem;
+}
+
+.stage p,
+.stage[data-state="waiting"] h3 {
+  color: var(--ink-soft);
+}
+
+.stage[data-state="done"] .stage-mark {
+  border-color: var(--paid);
+  background: var(--paid);
+}
+
+.stage[data-state="current"] .stage-mark {
+  border-color: var(--ink);
+  border-width: 0.5rem;
+}
+
+.stage[data-state="current"] h3 {
+  font-weight: 600;
+}
+
+.message {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1.25rem;
+  border-radius: var(--radius-s);
+  background: var(--sheet);
+}
+
+.message .record > div {
+  grid-template-columns: 6rem minmax(0, 1fr);
+}
+
+/* A new vault */
+
+.create-form,
+.create-seal {
+  gap: 1.25rem;
+  padding: 1.75rem;
+}
+
+.create-form h2 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.create-form legend {
+  margin-bottom: 0.625rem;
+}
+
+.create-seal {
+  align-self: stretch;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.create-seal .seal {
+  width: 100%;
+  max-width: 18rem;
+  height: auto;
+  color: var(--field-line);
+}
+
+.create-keys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+  max-width: 22rem;
+}
+
+.create-keys strong {
+  display: block;
+}
+
+.create-seal > .muted {
+  max-width: 24rem;
+}
+
+.open-by-address,
+.change {
+  padding: 1.75rem;
+}
+
+.change h1 {
+  font-size: 1.5rem;
+}
+
+.limits-details {
+  padding-top: 0.5rem;
+}
+
+.limits-details > summary {
+  width: fit-content;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.limits-details .limits {
+  margin-top: 1rem;
+  border-radius: var(--radius-m);
+  background: var(--paper);
+  padding: 1.75rem;
+}
+
+@media (max-width: 72rem) {
+  .overview-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .operation {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+
+  .operation .message {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 48rem) {
+  .work,
+  .create,
+  .operation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .create-seal {
+    display: none;
+  }
+
+  .operation {
+    padding: 1.25rem;
+  }
+
+  .operation > .seal {
+    width: 9rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .overview-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .balance-card {
+    grid-column: auto;
+  }
+
+  .activity .record > div,
+  .message .record > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .create-form,
+  .open-by-address,
+  .change {
+    padding: 1.25rem;
+  }
+}

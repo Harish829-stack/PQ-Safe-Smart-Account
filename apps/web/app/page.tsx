@@ -1,34 +1,46 @@
 import './landing.css'
 import type { Metadata } from 'next'
+import { Algorithms } from '@/components/landing/algorithms.tsx'
 import { BreakIt } from '@/components/landing/break-it.tsx'
 import { FlowVideo } from '@/components/landing/flow-video.tsx'
-import { OurWork, Vision } from '@/components/landing/our-work.tsx'
-import { TryIt } from '@/components/landing/try-it.tsx'
 import { WhyNow } from '@/components/landing/why-now.tsx'
 import { Limits } from '@/components/limits.tsx'
+import { Seal } from '@/components/seal.tsx'
+import { StartSteps } from '@/components/setup/start-steps.tsx'
 
-export const metadata: Metadata = { title: { absolute: 'PQ Vault: ready for the day today’s signatures break' } }
+export const metadata: Metadata = { title: { absolute: 'PQ Vault: payments with a post-quantum signature' } }
 
 export default function Page() {
   return (
     <div className="landing">
-      <header className="page-head">
-        <h1>
-          One signature protects your crypto. <span>A quantum computer could one day forge it.</span>
-        </h1>
-        <p className="lede">
-          PQ Vault asks for a second one, built to resist that. See the difference in one click, without a wallet.
-        </p>
-        <p className="set-up">
-          Want to make a payment yourself? <a href="#try-it">Set up the demo in three steps</a>.
-        </p>
+      <header className="hero" id="try-it">
+        <div className="hero-text">
+          <h1>
+            Two signatures guard every payment. <span>One is post-quantum.</span>
+          </h1>
+          <p className="lede">
+            A large quantum computer could forge ECDSA, the signature behind every Ethereum account. PQ Vault asks for a
+            second one that is built to resist it, and a contract checks both.
+          </p>
+        </div>
+        <div className="hero-seal">
+          <Seal first="signed" second="signed" label="Two overlapping circles, one for each signature" />
+          <p className="seal-label-1">ECDSA</p>
+          <p className="seal-label-2">Post-quantum</p>
+        </div>
+        <div className="hero-start">
+          <h2>Make your first payment in three steps</h2>
+          <p className="phone-only">
+            These steps need Chrome on a computer. On a phone, you can <a href="#break-it">run the attack</a> or{' '}
+            <a href="#algorithms">check a real payment</a>.
+          </p>
+          <StartSteps on="overview" />
+        </div>
       </header>
       <BreakIt />
+      <Algorithms />
       <WhyNow />
       <FlowVideo />
-      <OurWork />
-      <Vision />
-      <TryIt />
       <Limits version={3} />
     </div>
   )

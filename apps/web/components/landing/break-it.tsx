@@ -3,15 +3,16 @@ import { decodeSignature, tryToForge, vaultAbi, verifyEcdsa } from '@pq-vault/si
 import { useMutation } from '@tanstack/react-query'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { formatExactEth, short } from '@/lib/format.ts'
+import { formatExactEth } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
+import { Seal } from '../seal.tsx'
 import { AddressValue, Button, ErrorNotice, Technical, TransactionLink } from '../ui.tsx'
 import { PAYMENT } from './payment.ts'
 
 type Outcome = 'waiting' | 'paid' | 'refused'
 
-/** A payment order. Its signature lines and its stamp show what the checks said. */
-function Slip({
+/** One account under attack. Its circles show the signatures that it asks for, and its color what happened. */
+function Target({
   title,
   about,
   outcome,
@@ -25,36 +26,14 @@ function Slip({
   children: ReactNode
 }) {
   return (
-    <article className="slip" data-outcome={outcome}>
+    <article className="target" data-outcome={outcome}>
       <header>
-        <h2>{title}</h2>
+        <h3>{title}</h3>
         <p>{about}</p>
       </header>
-      <dl>
-        <div>
-          <dt>Pay</dt>
-          <dd>{formatExactEth(PAYMENT.value)}</dd>
-        </div>
-        <div>
-          <dt>To</dt>
-          <dd className="mono">{short(PAYMENT.to)}</dd>
-        </div>
-      </dl>
-      <ol>{children}</ol>
-      <p className="stamp">{verdict}</p>
+      {children}
+      <p className="verdict">{verdict}</p>
     </article>
-  )
-}
-
-function Line({ name, state }: { name: string; state: 'empty' | 'forged' | 'refused' }) {
-  return (
-    <li data-state={state}>
-      <span className="line-value">
-        {state === 'forged' && 'Forged, and it passes'}
-        {state === 'refused' && 'Forged, and it fails'}
-      </span>
-      <span className="line-name">{name}</span>
-    </li>
   )
 }
 
@@ -79,45 +58,55 @@ export function BreakIt() {
     },
   })
   const { data, isPending, error } = attack
-  const line = data ? 'forged' : 'empty'
   const vaultAnswers = data?.attempts.filter(({ askedContract }) => askedContract === 'vault')
   const answerTo = (isForged: boolean) => vaultAnswers?.find((attempt) => attempt.isForged === isForged)?.answer
   return (
-    <section className="break-it" id="break-it" aria-label="Break the first signature">
-      <div className="break-it-action">
-        <Button pending={isPending && 'Asking the vault on Sepolia…'} onClick={() => attack.mutate()}>
-          {data ? 'Attack it again' : 'Break the first signature'}
-        </Button>
+    <section className="panel break-it" id="break-it" aria-labelledby="break-it-title">
+      <div className="break-it-text">
+        <h2 id="break-it-title">What happens on the day ECDSA breaks?</h2>
         <div role="status">
           {data ? (
             <p>
-              <strong>One broken signature empties an ordinary account. The vault refused.</strong> The contract on
-              Sepolia gave that answer just now.
+              <strong>The ordinary account pays the attacker. The vault refuses.</strong> The contract on Sepolia gave
+              that answer just now.
             </p>
           ) : (
-            <p>Play the attacker: a quantum computer can forge today’s signature. What happens to the money?</p>
+            <p>Take the attacker’s place: you can forge ECDSA, and you want the money. No wallet needed.</p>
           )}
         </div>
+        <Button pending={isPending && 'Asking the vault on Sepolia…'} onClick={() => attack.mutate()}>
+          {data ? 'Attack again' : 'Run the attack'}
+        </Button>
+        <ErrorNotice error={error} />
       </div>
-      <ErrorNotice error={error} />
-      <div className="slips">
-        <Slip
+      <div className="targets">
+        <Target
           title="Ordinary account"
-          about="Asks for one signature"
+          about="Asks for ECDSA only"
           outcome={data ? 'paid' : 'waiting'}
-          verdict={data ? 'Money gone' : ''}
+          verdict={data ? 'Money gone' : `A payment of ${formatExactEth(PAYMENT.value)}`}
         >
-          <Line name="ECDSA, today’s signature" state={line} />
-        </Slip>
-        <Slip
+          <Seal
+            first={data ? 'forged' : 'empty'}
+            label={data ? 'The ECDSA signature is forged' : 'One signature is needed: ECDSA'}
+          />
+        </Target>
+        <Target
           title="PQ Vault"
-          about="Asks for two signatures"
+          about="Asks for ECDSA and ML-DSA-65"
           outcome={data ? 'refused' : 'waiting'}
-          verdict={data ? 'Refused' : ''}
+          verdict={data ? 'Refused' : `A payment of ${formatExactEth(PAYMENT.value)}`}
         >
-          <Line name="ECDSA, today’s signature" state={line} />
-          <Line name="ML-DSA-65, post-quantum" state={data ? 'refused' : 'empty'} />
-        </Slip>
+          <Seal
+            first={data ? 'forged' : 'empty'}
+            second={data ? 'failed' : 'empty'}
+            label={
+              data
+                ? 'The ECDSA signature is forged, and the ML-DSA-65 signature fails the check'
+                : 'Two signatures are needed: ECDSA and ML-DSA-65'
+            }
+          />
+        </Target>
       </div>
       {data && (
         <Technical title="What just happened, exactly">

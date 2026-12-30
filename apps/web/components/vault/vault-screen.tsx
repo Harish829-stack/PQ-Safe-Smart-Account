@@ -61,7 +61,7 @@ const Alternatives = () => (
   </>
 )
 
-export function Connect() {
+function Connect() {
   const flask = useConnectors().find(({ id }) => id === FLASK_ID)
   const { mutate, isPending, error } = useSession().connect
   if (!flask)
@@ -85,7 +85,7 @@ export function Connect() {
   )
 }
 
-export function InstallPqSigner({ onDone }: { onDone: () => Promise<void> }) {
+function InstallPqSigner({ onDone }: { onDone: () => Promise<void> }) {
   const { provider } = useSession()
   const install = useMutation({
     mutationFn: async () => provider && connectPqSigner(provider),
@@ -175,7 +175,7 @@ interface Pending {
   again: () => void
 }
 
-export function ChangeForm({
+function ChangeForm({
   vault,
   isPending,
   onSubmit,
@@ -464,7 +464,7 @@ function OwnVaults({ v2 }: { v2: Vaults }) {
   )
 }
 
-export function WrongWallet() {
+function WrongWallet() {
   const { mutate: disconnect } = useDisconnect()
   return (
     <Notice kind="info">

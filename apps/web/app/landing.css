@@ -1,233 +1,297 @@
 /* Overview */
 
-main:has(.landing) {
-  max-width: 68rem;
-  padding-top: clamp(2rem, 4vw, 3rem);
-}
-
 .landing {
   display: grid;
-  gap: clamp(4rem, 9vw, 7rem);
-  width: 100%;
-}
-
-.landing > *,
-.landing section > * {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.landing h1 {
-  font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-}
-
-@media (min-width: 68rem) {
-  .landing h1 span {
-    display: block;
-  }
-}
-
-.landing section > h2 {
-  max-width: 26ch;
-  font-size: clamp(1.625rem, 1.25rem + 1.6vw, 2.375rem);
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-}
-
-.landing .lede {
-  max-width: 46rem;
-}
-
-.break-it-action p {
-  max-width: 40rem;
-}
-
-/* Two payment orders side by side. The signature lines and the stamp carry the result. */
-
-.landing .break-it {
-  margin-top: clamp(-4rem, -5vw, -2rem);
-  gap: 1.75rem;
-  scroll-margin-top: 2rem;
-}
-
-.slips {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
   width: 100%;
 }
 
-.slip {
-  position: relative;
+.landing > * {
+  min-width: 0;
+}
+
+.landing h2 {
+  max-width: 24ch;
+  font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.125rem);
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+}
+
+/* The first screen: what it is, and how to start */
+
+.hero {
   display: grid;
-  grid-template-rows: auto auto 1fr;
-  gap: 1rem;
-  padding: 1.5rem;
-  border: 1px solid var(--line);
-  border-top: 6px solid var(--field-line);
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  align-items: center;
+  gap: 1.75rem 4rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border-radius: var(--radius-l);
   background: var(--paper);
-  box-shadow:
-    0 1px 2px rgb(20 32 31 / 6%),
-    0 12px 32px -18px rgb(20 32 31 / 28%);
+  scroll-margin-top: 1rem;
 }
 
-.slip[data-outcome="paid"] {
-  border-top-color: var(--error);
-}
-
-.slip[data-outcome="refused"] {
-  border-top-color: var(--success);
-}
-
-.slip header p,
-.slip dt {
-  color: var(--ink-soft);
-}
-
-.slip dl {
+.hero-text {
   display: grid;
-  gap: 0.375rem;
-}
-
-.slip dl > div {
-  display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
-}
-
-.slip dd:not(.mono) {
-  font-weight: 600;
-}
-
-.slip ol {
-  display: grid;
-  align-content: end;
   gap: 1rem;
-  list-style: none;
 }
 
-.slip li {
+.landing h1 span {
+  display: block;
+}
+
+.landing h1 {
+  font-size: clamp(2.125rem, 1.2rem + 3.2vw, 3.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.hero .lede {
+  max-width: 36rem;
+}
+
+.hero-seal {
   display: grid;
-  gap: 0.25rem;
-}
-
-.line-value {
-  min-height: 1.75rem;
-  border-bottom: 2px solid var(--field-line);
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 0;
   font-weight: 600;
+  text-align: center;
 }
 
-.slip li[data-state="forged"] .line-value {
-  border-color: var(--error);
-  color: var(--error);
+.hero-seal .seal {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: auto;
 }
 
-.slip li[data-state="refused"] .line-value {
-  border-color: var(--success);
-  color: var(--success);
+.hero-start {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 1rem;
 }
 
-.line-name {
-  color: var(--ink-soft);
-  font-size: 0.9375rem;
+.landing .hero-start h2 {
+  max-width: none;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
 }
 
-.stamp {
-  position: absolute;
-  top: 4.75rem;
-  right: 1.25rem;
-  padding: 0.25rem 0.75rem;
-  border: 3px solid;
-  border-radius: 6px;
-  font-size: clamp(1.125rem, 0.9rem + 1vw, 1.5rem);
-  font-weight: 700;
-  line-height: 1.3;
-  rotate: -5deg;
-}
-
-.stamp:empty {
+.phone-only {
   display: none;
 }
 
-[data-outcome="paid"] .stamp {
-  color: var(--error);
+/* Sections */
+
+.panel {
+  gap: 1.5rem;
+  padding: clamp(1.5rem, 4vw, 3rem) clamp(1.25rem, 3vw, 2.5rem);
+  border-radius: var(--radius-l);
+  background: var(--paper);
+  scroll-margin-top: 1rem;
 }
 
-[data-outcome="refused"] .stamp {
-  color: var(--success);
-}
-
-.break-it-action {
+.panel-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 1rem 1.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem 4rem;
   width: 100%;
 }
 
-/* Our work and the outlook */
+/* The attack: two accounts side by side */
 
-.vision li {
-  padding-top: 1rem;
-  border-top: 3px solid var(--accent);
-}
-
-/* Why now */
-
-.band {
-  padding: clamp(2rem, 5vw, 3.5rem) clamp(1.25rem, 5vw, 3.5rem);
-  background: var(--accent-strong);
+.landing .break-it {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 2rem 4rem;
+  background: var(--ink);
   color: var(--paper);
 }
 
-.band .lede,
-.band a,
-.band .technical > summary {
-  color: #d5e4e3;
+.break-it-text {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
 }
 
-.band .lede strong {
+.break-it-text p {
+  color: #d9d6e6;
+  font-size: 1.125rem;
+}
+
+.break-it strong {
   color: var(--paper);
 }
 
-.band :focus-visible {
-  outline-color: var(--paper);
+.break-it .button.primary {
+  border-color: var(--paid);
+  background: var(--paid);
+  color: var(--ink);
+}
+
+.break-it .button.primary:hover {
+  background: var(--paper);
+}
+
+.break-it .button[aria-disabled] {
+  border-color: transparent;
+  background: #35304a;
+  color: var(--paper);
+}
+
+.break-it :focus-visible {
+  outline-color: var(--key-2);
+}
+
+.break-it > .technical {
+  grid-column: 1 / -1;
+}
+
+.break-it .technical > div {
+  padding: 1.5rem;
+  border-radius: var(--radius-m);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.break-it .technical strong {
+  color: inherit;
+}
+
+.targets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+}
+
+.target {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-m);
+  background: #241f38;
+  text-align: center;
+}
+
+.target header p {
+  color: #c3bfd4;
+  font-size: 0.9375rem;
+}
+
+.break-it .notice p {
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.break-it .notice .notice-title {
+  color: var(--error);
+}
+
+.target .seal {
+  justify-self: center;
+  align-self: center;
+  width: auto;
+  height: 8rem;
+}
+
+.verdict {
+  padding: 0.5rem;
+  border-radius: var(--radius-s);
+  background: #35304a;
+  font-weight: 600;
+}
+
+.target[data-outcome="paid"] .verdict {
+  background: #ff8f8a;
+  color: var(--ink);
+}
+
+.target[data-outcome="refused"] .verdict {
+  background: var(--paid);
+  color: var(--ink);
+}
+
+/* The algorithms */
+
+.algorithms th[scope="row"] {
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.algorithms th[scope="row"] .muted {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.measure {
+  width: 20%;
+  padding-right: 2rem;
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  height: 0.375rem;
+  margin-top: 0.375rem;
+  border-radius: 999px;
+}
+
+.bar rect {
+  fill: var(--line);
+}
+
+.bar .bar-value {
+  fill: #7566e0;
+}
+
+/* NIST's dates */
+
+.why-now {
+  justify-items: stretch;
+}
+
+.landing .why-now {
+  background: var(--key-1);
+}
+
+.why-now :is(.lede, a) {
+  color: var(--ink);
 }
 
 .timeline {
   display: grid;
   gap: 1rem;
   width: 100%;
-  margin: 0.5rem 0;
 }
 
 .timeline svg {
   width: 100%;
-  height: 1.5rem;
+  height: 1.25rem;
+  border-radius: 999px;
 }
 
 .phase-allowed {
-  fill: #5f9a97;
+  fill: #9bcf4a;
 }
 
 .phase-deprecated {
-  fill: #e0a93f;
+  fill: #f08c2e;
 }
 
 .phase-disallowed {
-  fill: #e2796f;
+  fill: #b3323a;
 }
 
 .phase-today {
-  fill: var(--paper);
+  fill: var(--ink);
 }
 
 .timeline ol {
   display: grid;
   grid-template-columns: 7fr 5fr 2fr;
-  gap: 0;
   list-style: none;
 }
 
@@ -239,107 +303,92 @@ main:has(.landing) {
   padding-right: 0;
 }
 
-/* The film and our work */
+/* The film */
 
 .how video {
+  display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--line);
-  background: var(--tint);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
 }
 
-.our-work th[scope="row"] {
-  color: var(--ink);
-  font-weight: 600;
+.landing .limits ul {
+  max-width: none;
+  columns: 2;
+  column-gap: 4rem;
+  display: block;
 }
 
-.built,
-.vision ol {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2rem;
-  width: 100%;
-  list-style: none;
+.landing .limits li {
+  margin-bottom: 0.875rem;
+  break-inside: avoid;
 }
 
-.built h3,
-.vision h3 {
-  margin-bottom: 0.375rem;
-}
-
-.landing .next {
-  padding-top: clamp(2rem, 5vw, 3rem);
-  border-top: 1px solid var(--line);
-}
-
-.next .steps {
-  width: 100%;
-}
-
-.next .step p {
-  max-width: 44rem;
-}
-
-.next .step ul {
-  list-style: disc;
-}
-
-@media (max-width: 48rem) {
-  /* A phone can't run Flask, and the button that needs no wallet has to stay on the first screen. */
-  .landing .set-up {
-    display: none;
-  }
-
-  .slips,
-  .break-it-action,
-  .built,
-  .vision ol,
-  .timeline ol {
+@media (max-width: 60rem) {
+  .hero {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .hero-seal {
+    display: none;
+  }
+
+  .panel-head,
+  .landing .break-it {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 48rem) {
+  /* A phone can't run Flask, so it shows first what works there. */
+  .phone-only {
+    display: block;
+  }
+
   .timeline ol {
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
   }
 
   /* In one column the phases no longer stand under their parts of the bar, so each one gets its color. */
   .timeline li {
     padding-left: 1rem;
-    border-left: 4px solid #5f9a97;
+    border-left: 4px solid #6fa81c;
   }
 
   .timeline li:nth-child(2) {
-    border-color: #e0a93f;
+    border-color: #f08c2e;
   }
 
   .timeline li:nth-child(3) {
-    border-color: #e2796f;
+    border-color: #b3323a;
+  }
+
+  .measure {
+    width: auto;
+  }
+
+  .landing .limits ul {
+    columns: 1;
   }
 }
 
 @media (max-width: 40rem) {
-  .our-work th[scope="row"] {
+  .targets {
+    gap: 0.75rem;
+  }
+
+  .target {
+    padding: 1rem 0.75rem;
+  }
+
+  .target .seal {
+    height: 4.5rem;
+  }
+
+  .algorithms th[scope="row"] {
     padding: 0.125rem 0;
     border: 0;
-    font-size: 1.0625rem;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .stamp {
-    animation: stamp 220ms ease-out;
-  }
-
-  .line-value {
-    transition:
-      color 160ms,
-      border-color 160ms;
-  }
-
-  @keyframes stamp {
-    from {
-      opacity: 0;
-      scale: 1.5;
-    }
   }
 }

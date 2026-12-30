@@ -309,7 +309,7 @@ test('the addresses of earlier pages lead to the page that replaced them', async
   }
   await page.goto('/v3')
   await expect(page).toHaveURL('/vault')
-  await expect(page.getByText('MetaMask Flask was not found')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Set up your vault' })).toBeVisible()
 })
 
 test('two keys have two vaults', async ({ page, wallet, vault }) => {

@@ -4,62 +4,65 @@
 <title>How a payment works</title>
 <style>
 /* The fonts and colors are those of app/globals.css. render.mjs replaces FONTS with the fonts' folder. */
-@font-face { font-family: Plex; src: url("FONTS/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2"); font-weight: 100 700; }
+@font-face { font-family: Rethink; src: url("FONTS/rethink-sans/files/rethink-sans-latin-wght-normal.woff2"); font-weight: 400 800; }
 * { box-sizing: border-box; margin: 0; }
-body { width: 1280px; height: 720px; overflow: hidden; background: #f2f5f5; color: #14201f; font: 400 24px/1.4 Plex; position: relative; }
-.caption { position: absolute; left: 80px; top: 64px; width: 470px; font-size: 46px; font-weight: 600; line-height: 1.12; letter-spacing: -.02em; }
-.caption small { display: block; margin-top: 22px; font-size: 25px; font-weight: 400; line-height: 1.4; letter-spacing: 0; color: #4a5958; }
-.slip { position: absolute; left: 640px; top: 90px; width: 540px; height: 540px; padding: 34px 38px; background: #fff; border: 1px solid #cdd6d5; border-top: 10px solid #72827f; box-shadow: 0 30px 60px -36px rgb(20 32 31 / 45%); }
-.slip h2 { font-size: 30px; font-weight: 600; }
-.row { display: flex; margin-top: 10px; }
-.row span { width: 110px; color: #4a5958; }
-.row b { font-weight: 600; }
-.line { position: absolute; left: 38px; right: 38px; }
-.value { height: 48px; border-bottom: 3px solid #72827f; font-size: 28px; font-weight: 600; white-space: nowrap; overflow: hidden; }
-.name { margin-top: 6px; font-size: 21px; color: #4a5958; display: flex; justify-content: space-between; }
-.stamp { position: absolute; right: 34px; top: 200px; padding: 4px 18px; border: 5px solid; border-radius: 10px; font-size: 34px; font-weight: 700; rotate: -5deg; }
-.track { position: absolute; left: 80px; bottom: 66px; width: 470px; display: flex; gap: 10px; }
-.track i { flex: 1; height: 5px; background: #cdd6d5; }
-.track i b { display: block; height: 100%; background: #0b4f54; }
+body { width: 1280px; height: 720px; overflow: hidden; background: #0e0b1a; color: #fff; font: 400 24px/1.4 Rethink; position: relative; }
+.caption { position: absolute; left: 80px; top: 72px; width: 460px; font-size: 52px; font-weight: 600; line-height: 1.06; letter-spacing: -.03em; }
+.caption small { display: block; margin-top: 24px; font-size: 26px; font-weight: 400; line-height: 1.4; letter-spacing: 0; color: #d9d6e6; }
+.card { position: absolute; left: 610px; top: 60px; width: 600px; height: 600px; border-radius: 40px; background: #fff; color: #0e0b1a; text-align: center; }
+.card h2 { margin-top: 36px; font-size: 30px; font-weight: 600; }
+.card p { font-size: 22px; color: #524e66; }
+svg { position: absolute; left: 65px; top: 128px; width: 470px; height: 301px; }
+.name { position: absolute; top: 436px; width: 250px; font-weight: 600; }
+.name span { display: block; font-size: 20px; font-weight: 400; color: #524e66; }
+.verdict { position: absolute; left: 40px; right: 40px; bottom: 32px; padding: 12px; border-radius: 16px; font-size: 28px; font-weight: 600; }
+.track { position: absolute; left: 80px; bottom: 72px; width: 460px; display: flex; gap: 10px; }
+.track i { flex: 1; height: 6px; border-radius: 3px; background: #35304a; overflow: hidden; }
+.track i b { display: block; height: 100%; background: #d2fb8f; }
 </style>
 <div class="caption" id="caption"></div>
-<div class="slip" id="slip">
+<div class="card">
   <h2 id="title"></h2>
-  <div class="row" style="margin-top:26px"><span>Pay</span><b>0.5 test ETH</b></div>
-  <div class="row"><span>To</span><b>A supplier</b></div>
-  <div class="line" id="l1"><div class="value"></div><div class="name"><span>ECDSA, today’s signature</span><span class="check"></span></div></div>
-  <div class="line" id="l2"><div class="value"></div><div class="name"><span>Post-quantum signature</span><span class="check"></span></div></div>
-  <div class="stamp" id="stamp"></div>
+  <p>Pays 0.5 test ETH to a supplier</p>
+  <svg viewBox="0 0 200 128">
+    <defs><clipPath id="lens"><circle cx="66" cy="64" r="60" /></clipPath></defs>
+    <circle id="o1" cy="64" r="60" fill="none" stroke="#8a86a0" stroke-width="1.6" stroke-dasharray="7 6" />
+    <circle id="o2" cx="134" cy="64" r="60" fill="none" stroke="#8a86a0" stroke-width="1.6" stroke-dasharray="7 6" />
+    <circle id="c1" cy="64" />
+    <circle id="c2" cx="134" cy="64" />
+    <circle id="both" cx="134" cy="64" r="60" fill="#d2fb8f" clip-path="url(#lens)" />
+    <path id="tick" d="M88 65l9 9 16-18" fill="none" stroke="#0e0b1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+    <path id="cross" d="M136 50l28 28M164 50l-28 28" fill="none" stroke="#0e0b1a" stroke-width="5" stroke-linecap="round" />
+  </svg>
+  <div class="name" id="n1">ECDSA<span></span></div>
+  <div class="name" id="n2">Post-quantum<span></span></div>
+  <div class="verdict" id="verdict"></div>
 </div>
 <div class="track" id="track"></div>
 <script>
-const INK = '#14201f', RED = '#96201d', GREEN = '#17583a', TEAL = '#0b4f54', GREY = '#72827f'
-// Every scene: its length in seconds, its words, and what the payment order shows t seconds into it.
+const KEY1 = '#ffd3a1', KEY2 = '#cdc6ff', PAID = '#d2fb8f', BAD = '#ff8f8a'
+// Every scene: its length in seconds, its words, and what the card shows t seconds into it. A signature is its color, its
+// words and the time since it was given.
 const SCENES = [
-  [4.5, 'Today, one signature moves your money', 'Whoever can sign can pay.', (t) => ({ title: 'Ordinary account', one: ['Signed by you', TEAL, t - .8], stamp: ['Paid', GREEN, t - 2.2] })],
-  [5, 'A quantum computer could one day forge it', 'The account can’t tell the difference.', (t) => ({ title: 'Ordinary account', one: ['Forged', RED, t - .6], stamp: ['Money gone', RED, t - 2] })],
+  [4.5, 'Today, one signature moves your money', 'Whoever can sign can pay.', (t) => ({ title: 'Ordinary account', one: [KEY1, 'Signed by you', t - .8], verdict: ['Paid', PAID, t - 2.2] })],
+  [5, 'A quantum computer could one day forge it', 'The account can’t tell the difference.', (t) => ({ title: 'Ordinary account', one: [BAD, 'Forged', t - .6], verdict: ['Money gone', BAD, t - 2] })],
   [4.5, 'PQ Vault asks for a second one', 'It uses mathematics chosen to resist quantum computers.', (t) => ({ title: 'PQ Vault', second: t - .5 })],
-  [6, 'You approve twice in MetaMask', 'Both signatures cover the same payment.', (t) => ({ title: 'PQ Vault', second: 9, one: ['Signed by you', TEAL, t - .8], two: ['Signed by you', TEAL, t - 2.8] })],
-  [5.5, 'A contract on Ethereum checks both', 'Only then does the money move.', (t) => ({ title: 'PQ Vault', second: 9, one: ['Signed by you', TEAL, 9], two: ['Signed by you', TEAL, 9], check1: t - .8, check2: t - 1.8, stamp: ['Paid', GREEN, t - 2.9] })],
-  [6, 'One forged signature is not enough', 'The second one fails, so the vault refuses.', (t) => ({ title: 'PQ Vault', second: 9, one: ['Forged', RED, t - .6], two: ['Fails the check', GREEN, t - 2], stamp: ['Refused', GREEN, t - 3.2] })],
-  [4.5, 'Anyone can check it again', 'The proof page repeats every check in your browser. Testnet demo, unaudited.', () => ({ title: 'PQ Vault', second: 9, one: ['Signed by you', TEAL, 9], two: ['Signed by you', TEAL, 9], check1: 9, check2: 9, stamp: ['Paid', GREEN, 9] })],
+  [6, 'You approve once with each key', 'Both signatures cover the same payment.', (t) => ({ title: 'PQ Vault', second: 9, one: [KEY1, 'Signed by you', t - .8], two: [KEY2, 'Signed by you', t - 2.8] })],
+  [5.5, 'A contract on Ethereum checks both', 'Only then does the money move.', (t) => ({ title: 'PQ Vault', second: 9, one: [KEY1, 'Signed by you', 9], two: [KEY2, 'Signed by you', 9], both: t - 1.2, verdict: ['Paid', PAID, t - 2.4] })],
+  [6, 'One forged signature is not enough', 'The second one fails, so the vault refuses.', (t) => ({ title: 'PQ Vault', second: 9, one: [BAD, 'Forged', t - .6], failed: t - 2, verdict: ['Refused', PAID, t - 3.2] })],
+  [4.5, 'Anyone can check it again', 'The proof page repeats every check in your browser. On the Sepolia testnet, not audited.', () => ({ title: 'PQ Vault', second: 9, one: [KEY1, 'Signed by you', 9], two: [KEY2, 'Signed by you', 9], both: 9, verdict: ['Paid', PAID, 9] })],
 ]
 const LENGTH = SCENES.reduce((sum, [length]) => sum + length, 0)
 const $ = (id) => document.getElementById(id)
 const ease = (t, length = .45) => { const x = Math.min(Math.max(t / length, 0), 1); return 1 - (1 - x) ** 3 }
 $('track').innerHTML = SCENES.map(() => '<i><b></b></i>').join('')
 
-function line(node, [text, color, t] = ['', GREY, -1], checked = -1) {
-  const [value, check] = [node.querySelector('.value'), node.querySelector('.check')]
-  value.textContent = text
-  value.style.color = color
-  value.style.borderColor = t > 0 ? color : GREY
-  value.style.clipPath = 'none'
-  value.style.textIndent = '0'
-  // Written from left to right, like a signature. The line itself stays visible.
-  value.textContent = text.slice(0, Math.round(text.length * Math.min(Math.max(t / .7, 0), 1)))
-  check.textContent = 'Checked'
-  check.style.cssText = `color:${GREEN};font-weight:600;opacity:${ease(checked)}`
+/** A signature fills its circle from the middle. */
+function sign(circle, name, [color, text, since] = [KEY1, '', -1], place = 1) {
+  circle.setAttribute('r', 60 * ease(since))
+  circle.setAttribute('fill', color)
+  name.lastElementChild.textContent = since > 0 ? text : 'Not signed'
+  name.style.opacity = place
 }
 /** Draws the moment `time`, in seconds. It depends on nothing else, so every frame can be made by itself. */
 function draw(time) {
@@ -67,20 +70,25 @@ function draw(time) {
   while (index < SCENES.length - 1 && time >= start + SCENES[index][0]) start += SCENES[index++][0]
   const [length, words, more, show] = SCENES[index]
   const t = time - start
-  const { title, second = -1, one, two, check1, check2, stamp } = show(t)
+  const { title, second = -1, one, two, both = -1, failed = -1, verdict } = show(t)
   $('caption').replaceChildren(words, Object.assign(document.createElement('small'), { textContent: more }))
   $('caption').style.opacity = index === SCENES.length - 1 ? ease(t) : Math.min(ease(t), 1 - ease(t - length + .25, .25))
   $('title').textContent = title
+  // The first circle makes room for the second one.
   const room = ease(second, .6)
-  $('l1').style.bottom = `${40 + 112 * room}px`
-  $('l2').style.bottom = '40px'
-  $('l2').style.opacity = room
-  line($('l1'), one, check1)
-  line($('l2'), two, check2)
-  const [text, color, since] = stamp ?? ['', INK, -1]
-  $('stamp').textContent = text
-  $('stamp').style.cssText = `color:${color};opacity:${since > 0 ? 1 : 0};scale:${1.5 - .5 * ease(since, .22)}`
-  $('slip').style.borderTopColor = since > 0 ? color : GREY
+  for (const id of ['o1', 'c1']) $(id).setAttribute('cx', 100 - 34 * room)
+  $('o2').style.opacity = room
+  $('n1').style.left = `${175 - 105 * room}px`
+  $('n2').style.left = '280px'
+  sign($('c1'), $('n1'), one)
+  sign($('c2'), $('n2'), two, room)
+  if (failed > 0) $('n2').lastElementChild.textContent = 'Fails the check'
+  $('both').style.opacity = ease(both)
+  $('tick').style.opacity = ease(both)
+  $('cross').style.opacity = ease(failed)
+  const [text, color, since] = verdict ?? ['', '#fff', -1]
+  $('verdict').textContent = text || '…'
+  $('verdict').style.cssText = `background:${color};opacity:${ease(since, .25)};translate:0 ${12 * (1 - ease(since, .25))}px`
   document.querySelectorAll('#track b').forEach((bar, i) => { bar.style.width = `${i < index ? 100 : i > index ? 0 : 100 * t / length}%` })
 }
 draw(Number(new URLSearchParams(location.search).get('t') ?? 0))

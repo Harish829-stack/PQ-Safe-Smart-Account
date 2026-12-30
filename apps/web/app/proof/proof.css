@@ -1,0 +1,72 @@
+/* The proof: the result on top, and everything behind it in halves */
+
+.proof > .page-head {
+  padding-bottom: 0.5rem;
+}
+
+.proof .card {
+  padding: 1.75rem;
+}
+
+.proof .record > div {
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+}
+
+.proof .verdict-card {
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem 2rem;
+}
+
+.verdict-card .seal-both {
+  fill: var(--paper);
+}
+
+.verdict-card .stack {
+  gap: 0.5rem;
+}
+
+.verdict-text {
+  max-width: 48rem;
+  font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.proof .limits ul {
+  max-width: 60rem;
+}
+
+.examples {
+  display: grid;
+  width: 100%;
+  list-style: none;
+}
+
+.examples li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.examples li:first-child {
+  border-top: 0;
+}
+
+@media (max-width: 40rem) {
+  .proof .card {
+    padding: 1.25rem;
+  }
+
+  .proof .record > div,
+  .proof .verdict-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .verdict-card .seal {
+    width: 7rem;
+  }
+}

@@ -1,19 +1,28 @@
+/* The colors carry a meaning on every page: apricot is the first key (ECDSA), violet the second one (post-quantum), and
+   lime is what both of them approved. */
 :root {
-  --ink: #14201f;
-  --ink-soft: #4a5958;
+  --ink: #0e0b1a;
+  --ink-soft: #524e66;
   --paper: #ffffff;
-  --tint: #f2f5f5;
-  --line: #cdd6d5;
-  --field-line: #72827f;
-  --accent: #0b4f54;
-  --accent-strong: #07383c;
-  --error: #96201d;
-  --error-tint: #fdf1f0;
-  --warning: #6d4300;
-  --warning-tint: #fdf5e4;
-  --success: #17583a;
-  --success-tint: #eef7f1;
-  --sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --sheet: #f6f5fa;
+  --canvas: #e8e7ef;
+  --line: #e0deea;
+  --field-line: #8a86a0;
+  --key-1: #ffd3a1;
+  --key-1-tint: #fff1e0;
+  --key-2: #cdc6ff;
+  --key-2-tint: #efecff;
+  --paid: #d2fb8f;
+  --paid-tint: #effcd9;
+  --error: #a11d2b;
+  --error-tint: #ffeceb;
+  --warning: #6b3a00;
+  --success: #2b5600;
+  --link: #3b2ba6;
+  --radius-l: 1.75rem;
+  --radius-m: 1.25rem;
+  --radius-s: 0.625rem;
+  --sans: "Rethink Sans Variable", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   color-scheme: light;
 }
@@ -24,19 +33,21 @@
 
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--canvas);
   color: var(--ink);
-  font: 400 1rem / 1.55 var(--sans);
+  font: 400 1rem / 1.5 var(--sans);
   -webkit-text-size-adjust: 100%;
 }
 
 h1,
 h2,
+h3,
 p,
 ul,
 ol,
 dl,
 dd,
+figure,
 fieldset,
 legend,
 table {
@@ -44,49 +55,52 @@ table {
   padding: 0;
 }
 
-h1 {
-  font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.375rem);
+h1,
+h2,
+h3 {
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
-h1:focus {
-  outline: none;
-}
-
-h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.4;
+h1 {
+  font-size: clamp(1.75rem, 1.45rem + 1.4vw, 2.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
 }
 
 h2 {
-  font-size: 1.1875rem;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+:is(h1, h2):focus {
+  outline: none;
 }
 
 a {
-  color: var(--accent);
+  color: var(--link);
   text-underline-offset: 0.18em;
 }
 
 a:hover {
-  color: var(--accent-strong);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--link);
   outline-offset: 2px;
 }
 
 .mono,
 code {
   font-family: var(--mono);
-  font-size: 0.9375em;
+  font-size: 0.9em;
   overflow-wrap: anywhere;
 }
 
@@ -94,10 +108,15 @@ code {
   color: var(--ink-soft);
 }
 
+/* An algorithm's name has hyphens, but it is one word. */
+.name {
+  white-space: nowrap;
+}
+
 .lede {
+  max-width: 38rem;
   color: var(--ink-soft);
   font-size: 1.125rem;
-  max-width: 38rem;
 }
 
 .visually-hidden {
@@ -109,14 +128,47 @@ code {
   white-space: nowrap;
 }
 
-/* Page frame */
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.link-button {
+  min-height: 1.5rem;
+  padding: 0.125rem 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: 500 0.9375rem / 1.4 var(--sans);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--ink);
+}
+
+.link-button:disabled {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+/* Page frame. The overview has its navigation on top. Every other page has it on the left, like an app. */
 
 .skip-link {
   position: absolute;
   left: 1rem;
   top: -4rem;
-  z-index: 1;
+  z-index: 2;
   padding: 0.5rem 1rem;
+  border-radius: var(--radius-s);
   background: var(--paper);
 }
 
@@ -124,56 +176,305 @@ code {
   top: 0.5rem;
 }
 
-.testnet-banner {
-  padding: 0.5rem 1.25rem;
-  background: var(--warning-tint);
-  color: var(--warning);
-  font-size: 0.9375rem;
-  text-align: center;
+.shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
 }
 
-.account {
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 2.5rem;
+  width: 100%;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 1rem 1.5rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand svg {
+  width: 2.5rem;
+  height: 1.625rem;
+}
+
+.nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav a:hover {
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.nav a[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+[data-page="home"] .nav .icon {
+  display: none;
+}
+
+/* On the overview, the next step has the only black button. */
+[data-page="home"] .nav a[aria-current] {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.topbar-end {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   margin-left: auto;
 }
 
-main {
-  max-width: 46rem;
-  margin: 0 auto;
-  padding: clamp(2rem, 6vw, 4rem) 1.25rem 5rem;
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.875rem;
+  border-radius: 999px;
+  background: var(--sheet);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  --link: var(--ink-soft);
 }
 
-main,
-.stack,
-.setup,
-.page-head,
-.deposit,
-main section {
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--field-line);
+}
+
+.dot[data-state="up"] {
+  background: #4f9a00;
+}
+
+.dot[data-state="down"] {
+  background: #d98200;
+}
+
+main {
   display: grid;
   gap: 1.5rem;
+  align-content: start;
   justify-items: start;
+  width: 100%;
+  max-width: 80rem;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0 1.5rem 3rem;
 }
 
-main {
-  gap: 2.5rem;
-}
-
-main > *,
-.stack > *,
-.setup > * {
+:where(main, .stack, .setup, main section) > * {
   min-width: 0;
   max-width: 100%;
 }
 
-.page-head {
-  gap: 1rem;
+/* A page of text and forms is one sheet of paper. The overview and the vault lay out their own cards. */
+main:not(:has(> .landing, > .dash)) {
+  align-self: start;
+  gap: 2.25rem;
+  width: calc(100% - 3rem);
+  max-width: 56rem;
+  margin-bottom: 3rem;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border-radius: var(--radius-l);
+  background: var(--paper);
 }
 
-main section,
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  width: 100%;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 2rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  --link: var(--ink-soft);
+}
+
+.footer p {
+  max-width: 42rem;
+}
+
+.footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  list-style: none;
+}
+
+@media (min-width: 60rem) {
+  .shell[data-page="app"] {
+    grid-template: "brand end" auto "nav main" 1fr "nav foot" auto / 7rem minmax(0, 1fr);
+  }
+
+  [data-page="app"] .topbar {
+    display: contents;
+  }
+
+  [data-page="app"] .brand {
+    grid-area: brand;
+    justify-self: center;
+    padding: 1.25rem 0;
+  }
+
+  [data-page="app"] .brand span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  /* It ends where the cards below it end. */
+  [data-page="app"] .topbar-end {
+    grid-area: end;
+    justify-content: end;
+    width: 100%;
+    max-width: 80rem;
+    margin-left: 0;
+    padding: 1rem 1.5rem 1rem 0;
+  }
+
+  [data-page="app"] .nav {
+    grid-area: nav;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  [data-page="app"] .nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    width: 5rem;
+    min-height: 4rem;
+    padding: 0.5rem 0.25rem;
+    border-radius: 1rem;
+    font-size: 0.8125rem;
+  }
+
+  [data-page="app"] :is(main, .footer) {
+    margin-left: 0;
+    padding-left: 0;
+  }
+
+  [data-page="app"] main {
+    grid-area: main;
+  }
+
+  [data-page="app"] main:not(:has(> .landing, > .dash)) {
+    padding-left: clamp(1.25rem, 4vw, 3rem);
+  }
+
+  [data-page="app"] .footer {
+    grid-area: foot;
+  }
+}
+
+@media (max-width: 60rem) {
+  .topbar {
+    flex-wrap: wrap;
+    padding: 0.875rem 1rem;
+  }
+
+  .topbar .nav {
+    order: 3;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0.25rem;
+    border-radius: 1rem;
+    background: var(--sheet);
+  }
+
+  .topbar .nav a {
+    justify-content: center;
+    flex: 1 1 auto;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  .topbar .nav .icon {
+    display: none;
+  }
+
+  main {
+    padding: 0 1rem 2rem;
+  }
+
+  main:not(:has(> .landing, > .dash)) {
+    width: calc(100% - 2rem);
+    margin-bottom: 2rem;
+  }
+
+  .footer {
+    padding: 1rem 1rem 2rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .topbar-end {
+    gap: 0.375rem;
+  }
+
+  .chip {
+    padding: 0.25rem 0.625rem;
+    font-size: 0.875rem;
+  }
+
+  .chip .optional {
+    display: none;
+  }
+}
+
+/* Vertical rhythm */
+
 .stack,
 .setup,
+.page-head,
+main section {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+  width: 100%;
+}
+
+.page-head {
+  gap: 0.75rem;
+}
+
 .record,
 .steps,
 .signatures,
@@ -183,61 +484,145 @@ table {
   width: 100%;
 }
 
+/* Cards */
+
+.card {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+  padding: 1.5rem;
+  border-radius: var(--radius-m);
+  background: var(--paper);
+}
+
+.card > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.card.key-1 {
+  background: var(--key-1);
+}
+
+.card.key-2 {
+  background: var(--key-2);
+}
+
+.card.paid {
+  background: var(--paid);
+}
+
+:is(.key-1, .key-2, .paid) {
+  --link: var(--ink);
+  --ink-soft: var(--ink);
+}
+
+.card-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+
+/* A page of cards, with the same gap everywhere */
+
+.dash {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+
+.dash > * {
+  min-width: 0;
+}
+
+.halves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.halves > * {
+  min-width: 0;
+}
+
+@media (max-width: 60rem) {
+  .halves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Controls */
 
 .button {
-  display: inline-block;
-  min-height: 2.75rem;
-  padding: 0.625rem 1.25rem;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  font: 500 1rem / 1.4 var(--sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.625rem 1.375rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-s);
+  font: 600 1rem / 1.3 var(--sans);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
 }
 
 .button.primary {
-  background: var(--accent);
+  background: var(--ink);
   color: var(--paper);
 }
 
 .button.primary:hover {
-  background: var(--accent-strong);
+  background: #2c2744;
 }
 
 .button.secondary {
-  background: var(--paper);
-  color: var(--accent);
+  background: transparent;
+  color: var(--ink);
 }
 
 .button.secondary:hover {
-  background: var(--tint);
+  background: rgb(14 11 26 / 6%);
+}
+
+.button.small {
+  min-height: 2.5rem;
+  padding: 0.375rem 1rem;
+  font-size: 0.9375rem;
+}
+
+.button.wide {
+  width: 100%;
 }
 
 .button:disabled,
 .button[aria-disabled] {
-  border-color: var(--line);
-  background: var(--tint);
+  border-color: transparent;
+  background: var(--line);
   color: var(--ink-soft);
   cursor: default;
 }
 
-.link-button {
-  min-height: 1.5rem;
-  padding: 0.125rem 0.25rem;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: 400 0.9375rem / 1.4 var(--sans);
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-  cursor: pointer;
+/* What the page waits for stays easy to read. */
+.button[aria-disabled]::before {
+  content: "";
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
 }
 
@@ -255,23 +640,24 @@ table {
 
 label,
 legend {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 input:not([type="checkbox"], [type="radio"]) {
   width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--field-line);
-  border-radius: 4px;
+  min-height: 3rem;
+  padding: 0.5rem 0.875rem;
+  border: 1.5px solid var(--field-line);
+  border-radius: var(--radius-s);
   background: var(--paper);
   color: var(--ink);
-  font: 400 1rem / 1.4 var(--sans);
+  font: 500 1rem / 1.4 var(--sans);
 }
 
 input.mono {
   font-family: var(--mono);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 input[aria-invalid] {
@@ -289,6 +675,7 @@ input[aria-invalid] {
 fieldset {
   display: grid;
   gap: 0.75rem;
+  min-width: 0;
   border: 0;
 }
 
@@ -309,52 +696,130 @@ fieldset:has([type="checkbox"]) .choice {
   flex-wrap: nowrap;
 }
 
+.choice > span {
+  min-width: 0;
+}
+
 .choice input {
   flex: none;
   width: 1.125rem;
   height: 1.125rem;
   margin: 0;
   translate: 0 0.1875rem;
-  accent-color: var(--accent);
+  accent-color: var(--ink);
+}
+
+/* Options as tiles. The whole tile is the label, and the radio button stays for the keyboard and for screen readers. */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.tiles legend {
+  grid-column: 1 / -1;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+  padding: 0.75rem 0.875rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-s);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.tile:hover {
+  border-color: var(--field-line);
+}
+
+.tile:has(:checked) {
+  border-color: var(--ink);
+  background: var(--key-2-tint);
+}
+
+.tile:has(:focus-visible) {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.tile input {
+  position: absolute;
+  opacity: 0;
+}
+
+.tile .muted {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pills legend {
+  width: 100%;
+}
+
+.pills .tile {
+  padding: 0.375rem 0.875rem;
+  border-radius: 999px;
+  font-weight: 500;
+}
+
+.pills .tile:has(:checked) {
+  background: var(--paid);
 }
 
 /* Messages */
 
 .notice {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.625rem;
   justify-items: start;
   width: 100%;
-  padding: 0.875rem 1rem;
-  border: 1px solid;
-  border-radius: 4px;
+  padding: 1rem 1.125rem;
+  border-radius: var(--radius-s);
+  background: var(--sheet);
   overflow-wrap: anywhere;
+  --link: currentcolor;
+}
+
+.notice-title {
+  font-weight: 600;
 }
 
 .notice.error {
   background: var(--error-tint);
+}
+
+.notice.error .notice-title {
   color: var(--error);
 }
 
 .notice.warning {
-  background: var(--warning-tint);
-  color: var(--warning);
+  background: var(--key-1-tint);
 }
 
 .notice.success {
-  background: var(--success-tint);
-  color: var(--success);
+  background: var(--paid);
 }
 
-.notice.info {
-  background: var(--tint);
-  color: var(--ink);
-  border-color: var(--line);
+.notice details {
+  width: 100%;
+  font-size: 0.9375rem;
 }
 
-.notice > a,
-.notice p a {
-  color: inherit;
+.notice summary {
+  width: fit-content;
+  color: var(--ink-soft);
+  cursor: pointer;
 }
 
 .empty {
@@ -363,79 +828,39 @@ fieldset:has([type="checkbox"]) .choice {
   justify-items: start;
 }
 
-/* Site header */
-
-.site-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 2rem;
-  padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.wordmark {
-  color: var(--ink);
-  font-weight: 600;
-  font-size: 1.125rem;
-  text-decoration: none;
-}
-
-.site-header nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 clamp(0.875rem, 4vw, 1.5rem);
-}
-
-.site-header nav a {
-  padding: 0.5rem 0;
-  color: var(--ink-soft);
-  text-decoration: none;
-  border-bottom: 2px solid transparent;
-}
-
-.site-header nav a:hover {
-  color: var(--ink);
-}
-
-.site-header nav a[aria-current] {
-  color: var(--ink);
-  border-color: var(--accent);
-}
-
 /* Records: what a payment, a key or a vault consists of */
 
 .record > div {
   display: grid;
-  grid-template-columns: 12rem minmax(0, 1fr);
+  grid-template-columns: 11rem minmax(0, 1fr);
   gap: 0.125rem 1.5rem;
   padding: 0.75rem 0;
   border-top: 1px solid var(--line);
 }
 
-.record > div:last-child {
-  border-bottom: 1px solid var(--line);
+.record > div:first-child {
+  border-top: 0;
 }
 
 .record dt {
   color: var(--ink-soft);
 }
 
+.record dd {
+  overflow-wrap: anywhere;
+}
+
 .record .amount {
   font-size: 1.375rem;
   font-weight: 600;
   line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.value .link-button {
-  margin-left: 0.25rem;
 }
 
 .balance {
-  font-size: clamp(2rem, 1.5rem + 2.4vw, 3rem);
-  font-weight: 400;
-  line-height: 1.2;
+  font-size: clamp(2rem, 1.5rem + 1.6vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -446,17 +871,25 @@ fieldset:has([type="checkbox"]) .choice {
   justify-content: space-between;
   gap: 1.5rem;
   width: 100%;
+  padding: 1.5rem;
+  border-radius: var(--radius-m);
+  background: var(--paid);
 }
 
-.vault-head h1 {
-  margin-bottom: 0.5rem;
-  font-size: 1.1875rem;
-  letter-spacing: 0;
+.vault-head h2 {
+  margin-bottom: 0.375rem;
+  font-size: 1rem;
+}
+
+.vault-head .muted {
+  color: var(--ink);
 }
 
 .deposit {
+  display: grid;
   grid-template-columns: minmax(0, 18rem) auto;
   align-items: end;
+  justify-content: start;
   gap: 0.75rem;
   width: 100%;
 }
@@ -485,8 +918,8 @@ fieldset:has([type="checkbox"]) .choice {
   border-top: 1px solid var(--line);
 }
 
-.step:last-child {
-  border-bottom: 1px solid var(--line);
+.step:first-child {
+  border-top: 0;
 }
 
 .step h2,
@@ -500,9 +933,9 @@ fieldset:has([type="checkbox"]) .choice {
 .step-state {
   flex: none;
   margin-left: auto;
-  font-weight: 400;
-  font-size: 1rem;
   color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 500;
 }
 
 .step[data-state="done"] .step-state {
@@ -510,16 +943,12 @@ fieldset:has([type="checkbox"]) .choice {
 }
 
 .step[data-state="current"] .step-state {
-  color: var(--accent);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .step[data-state="waiting"] h2 {
   color: var(--ink-soft);
-}
-
-.step-result > .link-button {
-  margin-left: -0.25rem;
 }
 
 .step-result {
@@ -586,12 +1015,12 @@ fieldset:has([type="checkbox"]) .choice {
   margin-top: 0.75rem;
 }
 
-/* The two signature lines, as at the foot of a payment order */
+/* The two approvals of versions 1 and 2, each in the color of its key */
 
 .signatures {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2rem 2.5rem;
+  gap: 1rem;
 }
 
 .signature {
@@ -599,23 +1028,26 @@ fieldset:has([type="checkbox"]) .choice {
   align-content: start;
   justify-items: start;
   gap: 0.5rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-m);
+  background: var(--key-1);
 }
 
-.signature h2 .muted {
+.signature + .signature {
+  background: var(--key-2);
+}
+
+.signature :is(.muted, h2 .muted) {
+  color: var(--ink);
   font-weight: 400;
 }
 
 .signature-line {
   width: 100%;
-  margin-top: 1.5rem;
+  margin-top: 0.75rem;
   padding-bottom: 0.375rem;
-  border-bottom: 2px solid var(--line);
+  border-bottom: 1.5px solid var(--ink);
   overflow-wrap: anywhere;
-}
-
-.signature-line:has(.mono),
-.signature[aria-current] .signature-line {
-  border-color: var(--accent);
 }
 
 .signature .button {
@@ -624,8 +1056,9 @@ fieldset:has([type="checkbox"]) .choice {
 
 .hash-check {
   padding: 0.25rem 0.5rem;
-  background: var(--tint);
-  font-size: 1.125rem;
+  border-radius: 0.375rem;
+  background: var(--paper);
+  font-size: 1.0625rem;
 }
 
 .progress {
@@ -637,20 +1070,20 @@ fieldset:has([type="checkbox"]) .choice {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding-left: 1rem;
+  padding: 0.25rem 0 0.25rem 1rem;
   border-left: 3px solid var(--line);
   color: var(--ink-soft);
 }
 
 .progress li[data-state="done"] {
-  border-color: var(--success);
+  border-color: #7fc21d;
   color: var(--ink);
 }
 
 .progress li[data-state="current"] {
-  border-color: var(--accent);
+  border-color: var(--ink);
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Payments */
@@ -662,15 +1095,20 @@ table {
 
 th,
 td {
-  padding: 0.625rem 1rem 0.625rem 0;
+  padding: 0.75rem 1rem 0.75rem 0;
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: baseline;
 }
 
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
 th {
   color: var(--ink-soft);
-  font-weight: 400;
+  font-size: 0.9375rem;
+  font-weight: 500;
 }
 
 .number {
@@ -685,55 +1123,8 @@ td:last-child {
 .limits ul {
   display: grid;
   gap: 0.75rem;
-  max-width: 40rem;
+  max-width: 44rem;
   padding-left: 1.125rem;
-}
-
-@media (max-width: 40rem) {
-  .record > div,
-  .signatures,
-  .events,
-  .deposit {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .account {
-    margin-left: 0;
-  }
-
-  /* Each payment becomes a short list, so nothing needs sideways scrolling. */
-  thead {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
-
-  tr {
-    display: grid;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  td,
-  td.number {
-    padding: 0.125rem 0;
-    border: 0;
-    text-align: left;
-  }
-
-  td[data-label]::before {
-    content: attr(data-label) ": ";
-    color: var(--ink-soft);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .button,
-  .link-button {
-    transition: background-color 120ms;
-  }
 }
 
 /* Details for technical readers */
@@ -745,8 +1136,7 @@ td:last-child {
 .technical > summary {
   width: fit-content;
   padding: 0.25rem 0;
-  color: var(--accent);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -766,7 +1156,7 @@ td:last-child {
   gap: 0.375rem;
 }
 
-/* The way to the first payment */
+/* The way to the first payment on the page of version 2 */
 
 .journey {
   display: grid;
@@ -778,18 +1168,18 @@ td:last-child {
 
 .journey li {
   padding-top: 0.5rem;
-  border-top: 3px solid var(--line);
+  border-top: 4px solid var(--line);
   color: var(--ink-soft);
   font-size: 0.9375rem;
   line-height: 1.35;
 }
 
 .journey li[data-state="done"] {
-  border-color: var(--success);
+  border-color: #7fc21d;
 }
 
 .journey li[data-state="current"] {
-  border-color: var(--accent);
+  border-color: var(--ink);
   color: var(--ink);
   font-weight: 600;
 }
@@ -803,6 +1193,217 @@ td:last-child {
   .journey li {
     padding: 0.125rem 0 0.125rem 0.75rem;
     border-top: 0;
-    border-left: 3px solid var(--line);
+    border-left: 4px solid var(--line);
+  }
+}
+
+@media (max-width: 40rem) {
+  .record > div,
+  .signatures,
+  .events,
+  .deposit,
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card {
+    padding: 1.25rem;
+  }
+
+  /* Each payment becomes a short list, so nothing needs sideways scrolling. */
+  thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  tr {
+    display: grid;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  td,
+  td.number {
+    padding: 0.125rem 0;
+    border: 0;
+    text-align: left;
+  }
+
+  td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--ink-soft);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  .link-button,
+  .nav a,
+  .tile {
+    transition:
+      background-color 140ms,
+      border-color 140ms;
+  }
+
+  .button[aria-disabled]::before {
+    animation: turn 900ms linear infinite;
+  }
+
+  @keyframes turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+}
+
+/* The mark: one circle for each signature, and what both of them approve in the middle */
+
+.seal circle,
+.seal-both {
+  stroke-width: 3;
+}
+
+.seal circle {
+  fill: transparent;
+  stroke: currentcolor;
+  stroke-dasharray: 7 6;
+}
+
+.seal circle[data-state="signed"],
+.seal circle[data-state="forged"] {
+  stroke: none;
+}
+
+.seal-1[data-state="signed"] {
+  fill: var(--key-1);
+}
+
+.seal-2[data-state="signed"] {
+  fill: var(--key-2);
+}
+
+.seal circle[data-state="forged"] {
+  fill: #ff8f8a;
+}
+
+.seal-1[data-state="waiting"] {
+  fill: var(--key-1-tint);
+}
+
+.seal-2[data-state="waiting"] {
+  fill: var(--key-2-tint);
+}
+
+.seal-both {
+  fill: transparent;
+}
+
+.seal-both[data-state="signed"] {
+  fill: #e6cddc;
+}
+
+.seal-both[data-state="paid"] {
+  fill: var(--paid);
+}
+
+.seal-check,
+.seal-cross {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.seal-cross {
+  stroke: currentcolor;
+}
+
+/* The three steps to the first payment */
+
+.start-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+  list-style: none;
+}
+
+.start-step {
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.625rem;
+  padding: 1.25rem;
+}
+
+.start-step h3 {
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.start-step[aria-current] {
+  outline: 2.5px solid var(--ink);
+  outline-offset: -2.5px;
+}
+
+.step-number {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--paper);
+  font-weight: 700;
+}
+
+.start-step[aria-current] .step-number {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.step-done {
+  font-weight: 600;
+}
+
+.start-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 0.375rem;
+}
+
+.start-step .button:disabled {
+  border-color: rgb(14 11 26 / 35%);
+  background: transparent;
+  color: var(--ink);
+}
+
+@media (max-width: 48rem) {
+  .start-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .seal :is(circle, .seal-both) {
+    transition: fill 260ms;
+  }
+
+  .seal circle[data-state="waiting"] {
+    animation: ask 1.6s ease-in-out infinite;
+  }
+
+  @keyframes ask {
+    50% {
+      stroke-dashoffset: 26;
+    }
   }
 }

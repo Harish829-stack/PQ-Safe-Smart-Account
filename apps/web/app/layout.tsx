@@ -1,17 +1,17 @@
-import '@fontsource-variable/ibm-plex-sans/wght.css'
+import '@fontsource-variable/rethink-sans/wght.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import './globals.css'
 import type { Metadata } from 'next'
 import { connection } from 'next/server'
 import type { ReactNode } from 'react'
-import { Header } from '@/components/header.tsx'
 import { Providers } from '@/components/providers.tsx'
+import { Shell } from '@/components/shell.tsx'
 import { getDeployment } from '@/lib/deployment.ts'
 
 export const metadata: Metadata = {
   title: { default: 'PQ Vault', template: '%s · PQ Vault' },
   description:
-    'A smart vault on the Sepolia testnet that needs two signatures for every payment: today’s ECDSA and a post-quantum one.',
+    'A smart vault on Ethereum’s Sepolia testnet. Every payment needs two signatures: ECDSA, and a post-quantum one.',
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -23,11 +23,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <a className="skip-link" href="#content">
           Skip to content
         </a>
-        <p className="testnet-banner">Sepolia testnet, experimental. The contracts are unaudited. Use test ETH only.</p>
         {deployment ? (
           <Providers deployment={deployment}>
-            <Header />
-            <main id="content">{children}</main>
+            <Shell>{children}</Shell>
           </Providers>
         ) : (
           <main id="content">

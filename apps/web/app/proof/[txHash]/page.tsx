@@ -1,3 +1,4 @@
+import '../proof.css'
 import type { Metadata } from 'next'
 import { isHash } from 'viem'
 import { ProofLookup } from '@/components/proof-lookup.tsx'

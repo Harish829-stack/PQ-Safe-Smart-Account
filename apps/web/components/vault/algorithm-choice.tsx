@@ -37,3 +37,39 @@ export function AlgorithmChoice({
     </fieldset>
   )
 }
+
+/** One line for each, for somebody who chooses for the first time. */
+const SHORT: Record<AlgorithmName, string> = {
+  'ML-DSA-44': 'NIST standard. A good first choice.',
+  'ML-DSA-65': 'NIST standard. Stronger, and dearer to use.',
+  'SLH-DSA-SHA2-128s': 'NIST standard. Relies on a hash function only.',
+  'Falcon-512': 'Cheapest to use. Its standard is not final.',
+}
+
+export function AlgorithmTiles({
+  legend,
+  value,
+  onChange,
+  disabled,
+  without,
+}: {
+  legend: string
+  value: AlgorithmName
+  onChange: (algorithm: AlgorithmName) => void
+  disabled?: boolean
+  /** The one that is in use already. */
+  without?: AlgorithmName
+}) {
+  return (
+    <fieldset className="tiles" disabled={disabled}>
+      <legend>{legend}</legend>
+      {ALGORITHM_NAMES.filter((name) => name !== without).map((name) => (
+        <label key={name} className="tile">
+          <input type="radio" name="algorithm" value={name} checked={name === value} onChange={() => onChange(name)} />
+          <strong>{name}</strong>
+          <span className="muted">{SHORT[name]}</span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}

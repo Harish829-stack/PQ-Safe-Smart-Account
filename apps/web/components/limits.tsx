@@ -1,10 +1,18 @@
+/** Everything that somebody has to know before relying on the vault, one click away on its own page. */
+export const LimitsDetails = () => (
+  <details className="limits-details">
+    <summary>Security and limits</summary>
+    <Limits version={3} />
+  </details>
+)
+
 const GAS = { 1: 'about 2.7', 2: '0.46 to 2.7', 3: '0.7 to 2.7' } as const
 
 /** What the vault protects and what it does not. The README states the same limits. */
 export function Limits({ version }: { version: 1 | 2 | 3 }) {
   return (
-    <section aria-labelledby="limits" className="limits">
-      <h2 id="limits">What this does and does not protect</h2>
+    <section aria-labelledby="limits" className="limits panel">
+      <h2 id="limits">Security and limits</h2>
       <ul>
         <li>
           <strong>Only the vault’s approval is post-quantum.</strong> The transaction that carries it, and Ethereum’s

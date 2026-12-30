@@ -3,9 +3,13 @@ import { Technical } from '../ui.tsx'
 /** Made by media/render.mjs. The text in the video is also below it, for everyone who can't watch it. */
 export function FlowVideo() {
   return (
-    <section id="how-it-works" aria-labelledby="how-title" className="how">
-      <h2 id="how-title">One payment, from approval to proof</h2>
-      <p className="lede">You approve twice in MetaMask. A contract checks both signatures before any money moves.</p>
+    <section id="how-it-works" aria-labelledby="how-title" className="panel how">
+      <div className="panel-head">
+        <h2 id="how-title">How a payment works</h2>
+        <p className="lede">
+          You approve once with each key in MetaMask. A contract checks both signatures before any money moves.
+        </p>
+      </div>
       <video
         controls
         muted

@@ -1,13 +1,14 @@
 'use client'
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Address, Hex } from 'viem'
-import { messageOf } from '@/lib/errors.ts'
+import { explain } from '@/lib/errors.ts'
 import { explorer, short } from '@/lib/format.ts'
 
 /** While `pending`, the button stays focusable but does nothing, and says what it is waiting for. */
 export function Button({
   pending,
   variant = 'primary',
+  className,
   children,
   onClick,
   ...rest
@@ -19,7 +20,7 @@ export function Button({
     <button
       type="button"
       {...rest}
-      className={`button ${variant}`}
+      className={`button ${variant}${className ? ` ${className}` : ''}`}
       aria-disabled={pending ? true : undefined}
       onClick={pending ? (event) => event.preventDefault() : onClick}
     >
@@ -38,10 +39,20 @@ export function Notice({ kind, children }: { kind: 'error' | 'warning' | 'succes
 
 export function ErrorNotice({ error, children }: { error: unknown; children?: ReactNode }) {
   if (!error) return null
+  const { title, help, detail } = explain(error)
   return (
     <Notice kind="error">
-      <p>{messageOf(error)}</p>
+      <div>
+        <p className="notice-title">{title}</p>
+        {help && <p>{help}</p>}
+      </div>
       {children}
+      {detail && (
+        <details>
+          <summary>Exact reason</summary>
+          <p className="mono">{detail}</p>
+        </details>
+      )}
     </Notice>
   )
 }
@@ -63,7 +74,7 @@ export function Value({ value, label, href, full }: { value: string; label: stri
         </a>
       ) : (
         text
-      )}
+      )}{' '}
       <button
         type="button"
         className="link-button"

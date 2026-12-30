@@ -26,6 +26,7 @@ import type { ReactNode } from 'react'
 import type { Address, Hash } from 'viem'
 import { formatBytes, formatEth, formatExactEth, formatGas, short } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
+import { Seal } from './seal.tsx'
 import { AddressValue, Button, ErrorNotice, Notice, Technical, TransactionLink, Value } from './ui.tsx'
 import { MessageRows, toWords } from './v3/message.tsx'
 
@@ -60,17 +61,23 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 function Verdict({ proof: { checks, isProven, key }, change }: { proof: Proof; change: 'key' | 'owner' | undefined }) {
   if (isProven && key)
     return (
-      <Notice kind="success">
-        <p>
-          This {change ? `change of the ${change}` : 'transfer'} was approved by two signatures: ECDSA and{' '}
-          {key.algorithm}, a{' '}
-          {isStandard(key.algorithm)
-            ? 'NIST post-quantum standard'
-            : 'post-quantum algorithm that is not a final standard yet'}
-          . The vault checked both on-chain before {change ? `it took the new ${change}` : 'moving funds'}.
-        </p>
-        <p>Your browser just repeated the checks. All {checks.length} passed.</p>
-      </Notice>
+      <div className="card paid verdict-card" role="status">
+        <Seal first="signed" second="signed" />
+        <div className="stack">
+          <p className="verdict-text">
+            This {change ? `change of the ${change}` : 'transfer'} was approved by two signatures: ECDSA and{' '}
+            <span className="name">{key.algorithm}</span>, a{' '}
+            {isStandard(key.algorithm)
+              ? 'NIST post-quantum standard'
+              : 'post-quantum algorithm that is not a final standard yet'}
+            .
+          </p>
+          <p>
+            The vault checked both on-chain before {change ? `it took the new ${change}` : 'moving funds'}. Your browser
+            just repeated the checks. All {checks.length} passed.
+          </p>
+        </div>
+      </div>
     )
   const failed = count(checks, 'fail')
   const notRun = count(checks, 'not-run')
@@ -138,7 +145,7 @@ function Forgery({
   const forgery = useMutation({ mutationFn: () => tryToForge(client, { verifier, signedHash }, operation) })
   const { data } = forgery
   return (
-    <section aria-labelledby={`forge-${operation.hash}`}>
+    <section className="card" aria-labelledby={`forge-${operation.hash}`}>
       <h2 id={`forge-${operation.hash}`}>Try to forge it</h2>
       <p>
         This changes one byte of the {short} signature, picked at random, and asks the live contracts on Sepolia again.
@@ -367,83 +374,97 @@ function VersionedProof({
         proof.data && <Verdict proof={proof.data} change={change} />
       )}
       <ErrorNotice error={proof.error} />
-      <dl className="record">
-        {calls?.map(({ to, value, data }, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the calls never change, and two can be the same
-          <Row key={index} label="Payment">
-            <span className="amount">{formatExactEth(value)}</span> to{' '}
-            <AddressValue address={to} label="recipient address" full />
-            {data !== '0x' && ` with ${formatBytes(data)} of data for that contract`}
-          </Row>
-        ))}
-        {changedTo && <Row label="Change of the key">The vault now uses a new {changedTo} key</Row>}
-        {newOwner && (
-          <Row label="Change of the owner">
-            The vault’s new ECDSA owner is <AddressValue address={newOwner} label="new owner address" full />
-          </Row>
-        )}
-        <Row label={change ? 'Vault' : 'From the vault'}>
-          <AddressValue address={packed.sender} label="vault address" full />
-        </Row>
-        <Row label="Transaction">
-          <TransactionLink hash={transaction.hash}>
-            <span className="mono">{short(transaction.hash, 8, 6)}</span>
-            <span className="visually-hidden"> on Etherscan</span>
-          </TransactionLink>{' '}
-          in block {transaction.blockNumber.toString()}
-        </Row>
-        <Row label="Operation hash">
-          <Value value={hash} label="operation hash" full />
-        </Row>
-      </dl>
-      {message && (
-        <section aria-labelledby={`message-${hash}`}>
-          <h2 id={`message-${hash}`}>What both keys signed</h2>
-          <p>
-            A message of the type {toWords(message.primaryType)}. Your browser built it again from the transaction, and
-            the checks below compare the signatures with it.
-          </p>
+      <div className={message ? 'halves' : 'dash'}>
+        <section className="card" aria-labelledby={`what-${hash}`}>
+          <h2 id={`what-${hash}`}>{change ? 'The change' : 'The payment'}</h2>
           <dl className="record">
-            <MessageRows message={message} />
+            {calls?.map(({ to, value, data }, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the calls never change, and two can be the same
+              <Row key={index} label="Payment">
+                <span className="amount">{formatExactEth(value)}</span> to{' '}
+                <AddressValue address={to} label="recipient address" full />
+                {data !== '0x' && ` with ${formatBytes(data)} of data for that contract`}
+              </Row>
+            ))}
+            {changedTo && <Row label="New key">The vault now uses a new {changedTo} key</Row>}
+            {newOwner && (
+              <Row label="New owner">
+                The vault’s new ECDSA owner is <AddressValue address={newOwner} label="new owner address" full />
+              </Row>
+            )}
+            <Row label={change ? 'Vault' : 'From the vault'}>
+              <AddressValue address={packed.sender} label="vault address" full />
+            </Row>
+            <Row label="Transaction">
+              <TransactionLink hash={transaction.hash}>
+                <span className="mono">{short(transaction.hash, 8, 6)}</span>
+                <span className="visually-hidden"> on Etherscan</span>
+              </TransactionLink>{' '}
+              in block {transaction.blockNumber.toString()}
+            </Row>
+            <Row label="Operation hash">
+              <Value value={hash} label="operation hash" full />
+            </Row>
           </dl>
         </section>
-      )}
+        {message && (
+          <section className="card" aria-labelledby={`message-${hash}`}>
+            <h2 id={`message-${hash}`}>What both keys signed</h2>
+            <p>
+              A message of the type {toWords(message.primaryType)}. Your browser built it again from the transaction,
+              and compares the signatures with it.
+            </p>
+            <dl className="record">
+              <MessageRows message={message} />
+            </dl>
+          </section>
+        )}
+      </div>
       {proof.data && (
         <>
-          {proof.data.isProven && key && verifier && (
-            <Forgery
-              operation={operation}
-              algorithm={key.algorithm}
-              verifier={verifier}
-              signedHash={proof.data.signedHash}
-            />
-          )}
-          <section aria-labelledby={`checks-${hash}`}>
-            <h2 id={`checks-${hash}`}>The checks</h2>
-            <p>
-              Your browser ran these with the transaction’s own data, not with a stored result. Each one shows what it
-              compared.
-            </p>
-            <details className="technical" open={!proof.data.isProven}>
-              <summary>
-                {count(proof.data.checks, 'pass')} of {proof.data.checks.length} passed. See what was compared
-              </summary>
-              <Checks checks={proof.data.checks} />
-            </details>
-            <Button
-              variant="secondary"
-              pending={proof.isFetching && 'Running the checks…'}
-              onClick={() => proof.refetch()}
-            >
-              Run the checks again
-            </Button>
-          </section>
-          <Technical title="Contracts, signatures, gas and events">
-            <Evidence transaction={transaction} operation={operation} proof={proof.data} contracts={contracts} />
-          </Technical>
-          <Link className="button secondary" href={VAULT_PAGE[version]}>
-            Go to the vault
-          </Link>
+          <div className={proof.data.isProven ? 'halves' : 'dash'}>
+            {proof.data.isProven && key && verifier && (
+              <Forgery
+                operation={operation}
+                algorithm={key.algorithm}
+                verifier={verifier}
+                signedHash={proof.data.signedHash}
+              />
+            )}
+            <section className="card" aria-labelledby={`checks-${hash}`}>
+              <h2 id={`checks-${hash}`}>The checks</h2>
+              <p>
+                Your browser ran these with the transaction’s own data, not with a stored result. Each one shows what it
+                compared.
+              </p>
+              <Button
+                variant="secondary"
+                pending={proof.isFetching && 'Running the checks…'}
+                onClick={() => proof.refetch()}
+              >
+                Run the checks again
+              </Button>
+              <details className="technical" open={!proof.data.isProven}>
+                <summary>
+                  {count(proof.data.checks, 'pass')} of {proof.data.checks.length} passed. See what was compared
+                </summary>
+                <Checks checks={proof.data.checks} />
+              </details>
+            </section>
+          </div>
+          <div className="card">
+            <Technical title="Contracts, signatures, gas and events">
+              <Evidence transaction={transaction} operation={operation} proof={proof.data} contracts={contracts} />
+            </Technical>
+          </div>
+          <div className="actions">
+            <Link className="button secondary" href={VAULT_PAGE[version]}>
+              Go to the vault
+            </Link>
+            <Link className="button secondary" href="/proof">
+              Check another payment
+            </Link>
+          </div>
         </>
       )}
     </>
@@ -452,7 +473,7 @@ function VersionedProof({
 
 function Scope({ hash }: { hash: Hash }) {
   return (
-    <section aria-labelledby="scope" className="limits">
+    <section aria-labelledby="scope" className="card limits">
       <h2 id="scope">What this does not prove</h2>
       <ul>
         <li>
@@ -478,7 +499,7 @@ export function ProofScreen({ hash }: { hash: Hash }) {
   })
   const { data } = transaction
   return (
-    <>
+    <div className="dash proof">
       <h1>Was this payment signed twice?</h1>
       {transaction.isPending && <p role="status">Reading the transaction from Sepolia…</p>}
       <ErrorNotice error={transaction.error}>
@@ -496,7 +517,7 @@ export function ProofScreen({ hash }: { hash: Hash }) {
         </Notice>
       ))}
       {data?.operations.length === 0 && (
-        <div className="empty">
+        <div className="card empty">
           <p>
             No vault sent a payment in this{' '}
             <TransactionLink hash={hash}>
@@ -513,6 +534,6 @@ export function ProofScreen({ hash }: { hash: Hash }) {
         <OperationProof key={operation.hash} transaction={data} operation={operation} />
       ))}
       {data && data.operations.length > 0 && <Scope hash={hash} />}
-    </>
+    </div>
   )
 }

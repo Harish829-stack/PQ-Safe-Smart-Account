@@ -9,12 +9,14 @@ export function WhyNow() {
   const year = now.getUTCFullYear() + now.getUTCMonth() / 12
   const today = Math.min(Math.max(year - FIRST, 0), YEARS)
   return (
-    <section className="why-now band" aria-labelledby="why-now">
-      <h2 id="why-now">Today’s signatures have an end date</h2>
-      <p className="lede">
-        NIST, the US standards body, has set the years in which ECDSA and RSA go out of use. Logins, payments and
-        blockchains rely on them today.
-      </p>
+    <section className="panel why-now" aria-labelledby="why-now">
+      <div className="panel-head">
+        <h2 id="why-now">Today’s signatures have an end date</h2>
+        <p className="lede">
+          NIST, the US standards body, has set the years in which ECDSA and RSA go out of use. Logins, payments and
+          blockchains rely on them today.
+        </p>
+      </div>
       <figure className="timeline">
         <svg viewBox={`0 0 ${YEARS} 1`} preserveAspectRatio="none" aria-hidden="true">
           <rect className="phase-allowed" x="0" y="0" width="7" height="1" />
@@ -25,7 +27,7 @@ export function WhyNow() {
         <ol>
           <li>
             <h3>Until 2030</h3>
-            <p>Still allowed. The replacements have been final standards since August 2024. The white mark is today.</p>
+            <p>Still allowed. The replacements have been final standards since August 2024. The dark mark is today.</p>
           </li>
           <li>
             <h3>After 2030: deprecated</h3>

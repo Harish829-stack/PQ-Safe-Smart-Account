@@ -1,8 +1,8 @@
 import { createRequire } from 'node:module'
 import { VaultError } from '@pq-vault/signing'
-import { parseEther } from 'viem'
+import { AbiDecodingZeroDataError, ContractFunctionExecutionError, HttpRequestError, parseEther } from 'viem'
 import { describe, expect, it } from 'vitest'
-import { canResubmit, messageOf } from '../lib/errors.ts'
+import { canResubmit, explain, isNodeTrouble, readAgain } from '../lib/errors.ts'
 import { formatEth, formatExactEth, parseAmount, parseRecipient } from '../lib/format.ts'
 import { rateLimiter } from '../lib/server/rate-limit.ts'
 
@@ -33,13 +33,50 @@ it('refuses addresses with a typing error, and the zero address', () => {
 
 describe('errors', () => {
   it('explains MetaMask’s own errors', () => {
-    expect(messageOf({ code: 4001, message: 'User rejected' })).toMatch(/You declined/)
-    expect(messageOf(new Error('outer', { cause: { code: 4001 } }))).toMatch(/You declined/)
-    expect(messageOf({ code: -32002, message: 'pending' })).toMatch(/still waiting/)
-    expect(messageOf({ code: -32603, message: 'Something else' })).toBe('This did not work: Something else')
-    expect(messageOf(undefined)).toBe('This did not work. Try again.')
+    expect(explain({ code: 4001, message: 'User rejected' }).title).toMatch(/You declined/)
+    expect(explain(new Error('outer', { cause: { code: 4001 } })).title).toMatch(/You declined/)
+    expect(explain({ code: -32002, message: 'pending' }).title).toMatch(/still waiting/)
+    expect(explain({ code: -32603, message: 'Something else' })).toMatchObject({ detail: 'Something else' })
+    expect(explain(undefined)).toEqual({ title: 'This did not work.', help: 'You can try again.' })
     const message = 'Failed to fetch snap "npm:pq-signer-snap": Failed to fetch.'
-    expect(messageOf({ code: -32603, message })).toMatch(/couldn’t get the Snap from npm/)
+    expect(explain({ code: -32603, message }).title).toMatch(/couldn’t get the Snap from npm/)
+    expect(explain({ code: -32000, message: 'insufficient funds for gas * price + value' }).title).toMatch(/MetaMask/)
+  })
+
+  it('blames the node, not the visitor, for an answer that nobody can decode', () => {
+    const inner = new AbiDecodingZeroDataError()
+    const error = new ContractFunctionExecutionError(inner, { abi: [], functionName: 'isVault' })
+    for (const e of [inner, error]) {
+      const { title, help, detail } = explain(e)
+      expect(title).toBe('Sepolia’s node gave no complete answer.')
+      expect(help).toMatch(/not affected/)
+      expect(`${title} ${help}`).not.toMatch(/0x|decode|ABI/)
+      expect(detail).toMatch(/0x/)
+    }
+  })
+
+  it('never says that the vault is short of ETH when the bundler is the problem', () => {
+    for (const code of ['BUNDLER_REJECTED', 'BUNDLER_OFFLINE'] as const) {
+      const { title, help, detail } = explain(new VaultError(code, 'The bundler refused: 0x'))
+      expect(title).toMatch(/^The bundler/)
+      expect(help).toMatch(/Nothing (left the vault|was sent)/)
+      expect(detail).toBe('The bundler refused: 0x')
+    }
+  })
+
+  it('reads again when the node hiccups, but asks nobody twice after a refusal', async () => {
+    const hiccup = new HttpRequestError({ url: 'http://localhost' })
+    let attempts = 0
+    const read = () => (++attempts < 3 ? Promise.reject(hiccup) : Promise.resolve('read'))
+    expect(await readAgain(read, 0)).toBe('read')
+    attempts = 0
+    const refusal = () => {
+      attempts++
+      return Promise.reject(new VaultError('USER_REJECTED', ''))
+    }
+    await expect(readAgain(refusal, 0)).rejects.toThrow()
+    expect(attempts).toBe(1)
+    expect(isNodeTrouble({ code: 4001 })).toBe(false)
   })
 
   it('keeps the signatures only when the operation may still be fine', () => {

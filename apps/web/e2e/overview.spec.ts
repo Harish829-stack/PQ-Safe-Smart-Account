@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test'
 import { env, expect, expectAccessible, test } from './fixtures.ts'
 import { MockBrowserFlask } from './mock-browser-wallet.ts'
 
-const attack = (page: Page) => page.getByRole('button', { name: 'Break the first signature' })
-const slip = (page: Page, name: string) => page.getByRole('article').filter({ hasText: name })
+const attack = (page: Page) => page.getByRole('button', { name: 'Run the attack' })
+const target = (page: Page, name: string) => page.getByRole('article').filter({ hasText: name })
 
 for (const [size, viewport] of [
   ['a large', { width: 1280, height: 800 }],
@@ -13,13 +13,12 @@ for (const [size, viewport] of [
     test.use({ viewport })
     test('one click shows the risk and the fix, without a wallet', async ({ page }) => {
       await page.goto('/')
-      await expect(attack(page)).toBeInViewport({ ratio: 1 })
       await expect(page.getByText('Money gone')).toBeHidden()
       await expectAccessible(page, 'Overview')
 
       await attack(page).click()
-      await expect(slip(page, 'Ordinary account')).toContainText('Money gone')
-      await expect(slip(page, 'PQ Vault')).toContainText('Refused')
+      await expect(target(page, 'Ordinary account')).toContainText('Money gone')
+      await expect(target(page, 'PQ Vault')).toContainText('Refused')
       for (const summary of await page.locator('summary').all()) await summary.click()
       const answers = page.locator('.break-it tbody tr')
       await expect(answers.nth(0)).toContainText('0, accepted')
@@ -47,7 +46,7 @@ test('the overview leads to the video, the proof and the vault', async ({ page, 
   for (const file of ['/how-it-works.mp4', '/how-it-works.png']) expect((await request.get(file)).status()).toBe(200)
   await expect(page.locator('video')).toBeVisible()
   await page.getByRole('link', { name: 'Open the vault' }).click()
-  await expect(page.getByRole('heading', { name: 'Your vault' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Set up your vault' })).toBeVisible()
   await expectAccessible(page, 'Vault without a wallet')
   await page.getByRole('link', { name: 'check a real payment' }).click()
   await expect(page.getByRole('heading', { name: 'Check a payment' })).toBeVisible()
@@ -56,47 +55,52 @@ test('the overview leads to the video, the proof and the vault', async ({ page, 
 test.describe('the three steps of the setup', () => {
   const step = (page: Page, title: string) =>
     page
-      .locator('#try-it')
+      .locator('.start-steps')
       .getByRole('listitem')
       .filter({ has: page.getByRole('heading', { name: title }) })
-  const SNAP_PAGE = 'https://harish829-stack.github.io/PQ-Safe-Smart-Account/'
 
-  test('without Flask, they lead to MetaMask’s store page and to the Snap’s page', async ({ page }) => {
+  test('all three are on the first screen, and lead to MetaMask’s store page', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
     await page.goto('/')
-    await page.getByRole('link', { name: 'Set up the demo in three steps' }).click()
-    const flask = step(page, '1. Install MetaMask Flask')
-    await expect(flask.getByRole('link', { name: 'Get MetaMask Flask' })).toBeInViewport()
-    await expect(flask.getByRole('link', { name: 'Get MetaMask Flask' })).toHaveAttribute(
+    const get = page.getByRole('link', { name: 'Get MetaMask Flask' })
+    for (const action of [
+      get,
+      page.getByRole('button', { name: 'Connect MetaMask' }),
+      page.getByRole('link', { name: 'Create a vault' }),
+    ])
+      await expect(action).toBeInViewport({ ratio: 1 })
+    await expect(get).toHaveAttribute(
       'href',
       /^https:\/\/chromewebstore\.google\.com\/detail\/[a-z-]+\/ljfoeinjpaedjfecbmggjgodbgkmjkjk$/,
     )
-    const signer = step(page, '2. Add PQ Signer')
-    await expect(signer.getByRole('link', { name: 'See PQ Signer’s own page' })).toHaveAttribute('href', SNAP_PAGE)
-    await expect(signer.getByRole('button')).toHaveCount(0)
+    await expect(step(page, 'Install MetaMask Flask')).toHaveAttribute('aria-current', 'step')
+    await expect(page.getByRole('button', { name: 'Connect MetaMask' })).toBeDisabled()
     await expect(page.getByRole('navigation').getByRole('link', { name: 'PQ Signer' })).toHaveAttribute(
       'href',
-      SNAP_PAGE,
+      'https://harish829-stack.github.io/PQ-Safe-Smart-Account/',
     )
   })
 
-  test('with Flask, the signer is added right there, and nothing is asked before the click', async ({ page }) => {
+  test('with Flask, one click connects and adds the signer, and nothing is asked before it', async ({ page }) => {
     const wallet = new MockBrowserFlask(env('E2E_RPC_URL'))
     await wallet.install(page)
     await page.goto('/')
-    await expect(step(page, '1. Install MetaMask Flask').getByText('Installed', { exact: true })).toBeVisible()
+    await expect(step(page, 'Install MetaMask Flask').getByText('Installed', { exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Get MetaMask Flask' })).toBeHidden()
-    const signer = step(page, '2. Add PQ Signer')
-    const add = signer.getByRole('button', { name: 'Add PQ Signer' })
-    await expect(add).toBeVisible()
+    const connect = step(page, 'Connect and add PQ Signer')
+    await expect(connect.getByRole('button', { name: 'Connect MetaMask' })).toBeEnabled()
+    expect(wallet.calls).not.toContain('wallet_requestPermissions')
     expect(wallet.flask.calls.filter((method) => method !== 'wallet_getSnaps')).toEqual([])
 
     wallet.flask.refuse.add('wallet_requestSnaps')
-    await add.click()
-    await expect(signer.getByText('You declined the request')).toBeVisible()
+    await connect.getByRole('button', { name: 'Connect MetaMask' }).click()
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('You declined the request')
     wallet.flask.refuse.clear()
-    await add.click()
-    await expect(signer.getByText('Added', { exact: true })).toBeVisible()
-    await expect(add).toBeHidden()
+    await connect.getByRole('button', { name: 'Connect MetaMask' }).click()
+    await expect(connect.getByText('Connected', { exact: true })).toBeVisible()
+    await expect(connect.getByRole('button')).toHaveCount(0)
     await expectAccessible(page, 'Setup with Flask')
+    await page.getByRole('link', { name: 'Create a vault' }).click()
+    await expect(page.getByRole('heading', { name: 'Create your vault' })).toBeVisible()
   })
 })

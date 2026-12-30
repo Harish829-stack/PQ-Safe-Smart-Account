@@ -8,7 +8,7 @@ test('from an empty wallet to a payment with both signatures', async ({ page, wa
 
   await test.step('setup', async () => {
     await page.goto('/v1')
-    await expect(page.getByText('Sepolia testnet, experimental')).toBeVisible()
+    await expect(page.getByText('runs on Ethereum’s Sepolia testnet')).toBeVisible()
     await expectAccessible(page, 'Setup')
     await page.getByRole('button', { name: 'Connect MetaMask' }).click()
     await page.getByRole('button', { name: 'Switch to Sepolia' }).click()

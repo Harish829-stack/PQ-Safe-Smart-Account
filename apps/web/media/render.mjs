@@ -23,7 +23,7 @@ const browser = await chromium.launch(
 const open = async () => {
   const tab = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   await tab.goto(pathToFileURL(page).href)
-  await tab.evaluate(() => document.fonts.load('600 20px Plex').then(() => document.fonts.ready))
+  await tab.evaluate(() => document.fonts.load('600 20px Rethink').then(() => document.fonts.ready))
   return tab
 }
 const tabs = await Promise.all(Array.from({ length: PAGES }, open))
