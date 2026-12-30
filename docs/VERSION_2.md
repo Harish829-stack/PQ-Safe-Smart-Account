@@ -6,8 +6,8 @@ messages instead of a hash. **Testnet only: the verifiers and these contracts ar
 
 **State:** live on Sepolia since 29 December 2026, with the addresses in
 [`deployments/sepolia-v2.json`](../deployments/sepolia-v2.json). The signing library, the proof page and the web app's
-page `/v2` support it. New vaults belong on the **Vault** page, which has version 3. A first real vault has made three
-payments and changed its algorithm three times. The transactions and their costs are in
+page `/v2` support it. New vaults belong on the **Vault** page, which has version 3. A first real vault has paid with
+all four algorithms and changed its algorithm three times. The transactions and their costs are in
 [the evidence](EVIDENCE.md#version-2-one-vault-all-four-algorithms). The automated tests use Pimlico's open-source
 bundler on a local chain, and a mock wallet.
 

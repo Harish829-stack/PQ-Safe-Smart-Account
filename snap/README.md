@@ -173,7 +173,8 @@ also when it was refused first. For the npm version, a stand-in on our computer 
 and both websites came from our disk at their real addresses.
 
 **The new method** `pq_signTypedData` gives the hash of the example in EIP-712 itself. The tests use MetaMask's simulator.
-Its window was not seen in a real MetaMask Flask yet.
+In a real MetaMask Flask, it signed the first two [payments of a version 3 vault](../docs/EVIDENCE.md#version-3-readable-messages)
+on Sepolia.
 
 **The tests notice mistakes.** Before version 0.4.0, we put 12 deliberate bugs into the Snap, such as signing without asking or accepting a
 31-byte hash. The tests caught all 12.

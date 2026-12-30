@@ -9,6 +9,8 @@ The first half needs no wallet and suits everybody. The second half shows a live
   too long. MetaMask Flask is unlocked and on Sepolia.
 - A third tab with the proof page of an earlier payment, in case a block takes long.
 - For engineers: a terminal in the project folder.
+- If the client wants to try it too, send them [the three steps](https://pq-safe-smart-account-web.netlify.app/#try-it)
+  before the meeting, and help them with Flask.
 
 ## The script
 
@@ -35,6 +37,7 @@ For engineers, open the **Technical details** on each screen, or run `pnpm verif
 | What does a payment cost? | 0.7 to 2.7 million gas, some 30 to 130 times a normal transfer. The key and signature travel with the payment, and their size sets most of the price |
 | Why not only a post-quantum signature? | These algorithms and their on-chain verifiers are young. Requiring both signatures means that a flaw in one is not enough |
 | Is it safe against quantum computers? | The vault's approval stays safe if only ECDSA breaks. Ethereum's own signatures don't have that protection yet |
+| Why do I need MetaMask Flask? | Regular MetaMask runs only Snaps that MetaMask has allowed, and ours is not on that list. Flask is for developers, and MetaMask advises against giving it to ordinary users. So use it for this demo only, in a separate Chrome profile with a new wallet |
 | Can I use it on mainnet? | No. Nothing here is audited, and the library refuses every network except Sepolia |
 | What if MetaMask or the bundler fails? | You can [run your own bundler](BUNDLER.md). Without either key, the vault is locked |
 

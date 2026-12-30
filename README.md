@@ -26,8 +26,11 @@ flowchart LR
 ## Try it
 
 You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22.18 or newer, and Chrome with
-[MetaMask Flask](https://docs.metamask.com/snaps/get-started/install-flask/), MetaMask's version for developers. Turn
-regular MetaMask off in that browser profile. On Windows, use WSL. You don't need an API key.
+[MetaMask Flask](https://docs.metamask.com/snaps/get-started/install-flask/), MetaMask's version for developers. Install it
+in a new Chrome profile and create a new wallet there. Never enter the recovery phrase of a wallet that holds real money.
+On Windows, use WSL. You don't need an API key.
+
+To try the demo without installing the project, open the [live site](https://pq-safe-smart-account-web.netlify.app/#try-it).
 
 The overview, the one-click attack and the proof page work without any wallet.
 

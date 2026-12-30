@@ -14,9 +14,10 @@ It also fixes the second case of **L-01**: after any change of a key, everything
 the old key comes back.
 
 **State:** the contracts are live on Sepolia since 30 December 2026, with the addresses in
-[`deployments/sepolia-v3.json`](../deployments/sepolia-v3.json). No vault or payment with them is recorded yet. The web
-app's **Vault** page uses version 3, and `/v2` keeps the vaults of version 2. Both need PQ Signer 0.4.0,
-which is on [npm](https://www.npmjs.com/package/pq-signer-snap) since the same day.
+[`deployments/sepolia-v3.json`](../deployments/sepolia-v3.json). The first vault made two real payments that day, see
+[the evidence](EVIDENCE.md#version-3-readable-messages). The web app's **Vault** page uses version 3, also on the
+[live site](https://pq-safe-smart-account-web.netlify.app/vault), and `/v2` keeps the vaults of version 2. Both need
+PQ Signer 0.4.0, which is on [npm](https://www.npmjs.com/package/pq-signer-snap).
 
 | Contract | Address | Gas to deploy |
 |---|---|---|
@@ -140,8 +141,10 @@ that asks for it goes live.
 | Compiler bug SOL-2026-10 | Not affected |
 | Live code on Sepolia | The three code hashes that the deployment read are those of a separate build of commit `2f42075`, checked on 30 December 2026 |
 
-**Unverified:** the messages in a real MetaMask Flask, a hosted bundler such as Pimlico's with a change to ML-DSA-65, and
-any vault or payment on Sepolia itself.
+**On Sepolia,** a vault and two payments with ML-DSA-44 worked with a real MetaMask Flask and Pimlico's hosted bundler.
+
+**Unverified there:** payments with the other three algorithms, a change of the algorithm, and a change of the owner. A
+change to ML-DSA-65 needs about 11 million gas, which a hosted bundler may refuse.
 
 ## Known limits
 

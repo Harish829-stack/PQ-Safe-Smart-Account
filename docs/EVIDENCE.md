@@ -7,7 +7,9 @@ pnpm verify:tx <transaction hash>            # exit code 0: proven
 pnpm verify:tx <transaction hash> --tamper   # one byte changed first. Exit code 1: not proven
 ```
 
-Every operation in the first two tables passes 8 of 8 checks. With one changed byte it passes 5 of 8, so it is not proven.
+Every operation of versions 1, 2 and 3 below passes 8 of 8 checks. Those until 29 December 2026 were also checked with one
+changed byte. They then pass 5 of 8, so they are not proven. The four of 30 December were checked on the live site's
+proof page, which runs the same checks in the browser.
 
 ## Version 1: payments
 
@@ -36,8 +38,7 @@ from MetaMask. Payment 2 came from
 Made on 29 December 2026 on the web app's V2 page, with our [PQ Signer](../snap/README.md) Snap. The vault
 [`0x80C8aE18e715fcf8531344b505646708FAb4C285`](https://sepolia.etherscan.io/address/0x80C8aE18e715fcf8531344b505646708FAb4C285)
 was [created](https://sepolia.etherscan.io/tx/0xa0c13a25813cdd281cb27c435cf38a885fd8dbf1e2e9a6857881002934916a00) with
-ML-DSA-44, for 6,435,908 gas. It changed its algorithm three times and kept its address. It has not made a payment with
-ML-DSA-65 yet.
+ML-DSA-44, for 6,435,908 gas. It changed its algorithm three times, kept its address, and has now paid with all four.
 
 | # | Transaction | Signed with ECDSA and | What it did | Gas used | Gas charged to the vault | Fee paid by the vault |
 |---|---|---|---|---|---|---|
@@ -47,9 +48,30 @@ ML-DSA-65 yet.
 | 4 | [`0x5b35fcac…74f2cb`](https://sepolia.etherscan.io/tx/0x5b35fcac7f78e5ef84cb36d299cc42a2b6055a81f39ef223cf76c93b0874f2cb), block 12436451 | SLH-DSA-SHA2-128s | **Changed to Falcon-512** | 1,146,494 | 1,784,863 | 0.000104 ETH |
 | 5 | [`0x57550aed…5aef9a`](https://sepolia.etherscan.io/tx/0x57550aedcd3817018c5ef9c407bd75d4a30eb0328e6108f8a6346d30dd5aef9a), block 12436458 | Falcon-512 | Paid 0.001 ETH | 483,858 | 639,468 | 0.000056 ETH |
 | 6 | [`0xd7b20efc…3be8d8`](https://sepolia.etherscan.io/tx/0xd7b20efcc02dd96f6e9b06e81430bcc18256ba387a7b84a9bb3b12acd93be8d8), block 12436469 | Falcon-512 | **Changed to ML-DSA-65** | 2,997,144 | 4,773,541 | 0.000556 ETH |
+| 7 | [`0x63c4b548…f8259e`](https://sepolia.etherscan.io/tx/0x63c4b548526ca3bd314afeb6b85a78be1ac78e5bf9b72b5766351ad853f8259e), block 12441090 | ML-DSA-65 | Paid 0.001 ETH | 2,730,904 | 4,131,874 | 0.000001 ETH |
 
 A change costs more than a payment, because it also carries the new key and that key's signature. The fees also differ
 because the gas price moved.
+
+A second vault, [`0x4897439563B00A9Efb90b6273862b25cB816B1A5`](https://sepolia.etherscan.io/address/0x4897439563B00A9Efb90b6273862b25cB816B1A5),
+started with ML-DSA-65. Its first payment,
+[`0xa415abff…f5b41f`](https://sepolia.etherscan.io/tx/0xa415abff820d2a8f3f7680d53cfcfcaf0dd00f08079ad406f2f7ef8e52f5b41f) in block 12441217, sent
+0.029 ETH for 2,730,904 gas. Pimlico first refused to estimate it, and the library now asks in a
+[lighter way](ARCHITECTURE.md#a-payment).
+
+## Version 3: readable messages
+
+Made on 30 December 2026 with a real MetaMask Flask, PQ Signer 0.4.0 from npm and Pimlico's hosted bundler. The vault
+[`0xfb6f3Ef0c60746A38D28a7E4537f3e46E12F9272`](https://sepolia.etherscan.io/address/0xfb6f3Ef0c60746A38D28a7E4537f3e46E12F9272) was
+[created](https://sepolia.etherscan.io/tx/0x3a28ebf86c3126c3b9ce291b5bab75875a9abd66dcef5de060744b1af66bb90d) with ML-DSA-44, for 5,259,947 gas.
+
+| # | Transaction | Signed with ECDSA and | What it did | Gas used | Gas charged to the vault | Fee paid by the vault |
+|---|---|---|---|---|---|---|
+| 1 | [`0xe8143581…eb509d`](https://sepolia.etherscan.io/tx/0xe81435819c24e9eec32cfe513a6944c7bcfcc874d05dd6781bacf1a426eb509d), block 12441226 | ML-DSA-44 | Paid 0.001 ETH | 1,592,216 | 2,828,837 | 0.000066 ETH |
+| 2 | [`0x2ceb8783…4463b7`](https://sepolia.etherscan.io/tx/0x2ceb8783b940a8d048aa55e0a80460fef67843c5cd8980ad816d7f47584463b7), block 12441329 | ML-DSA-44 | Paid 0.001 ETH | 1,592,216 | 2,730,434 | 0.000066 ETH |
+
+For payment 1, the proof page also changed one byte of the ML-DSA-44 signature. The live verifier and the live vault both
+refused it. No change of a key has been made with version 3 on Sepolia so far.
 
 ## Payments from the prototype
 
@@ -86,6 +108,6 @@ that it doesn't know.
 - **Version 2:** the live code of all six contracts has the hashes in
   [`deployments/sepolia-v2.json`](../deployments/sepolia-v2.json), checked on 29 December 2026.
 - **[Version 3](VERSION_3.md):** the code hashes in [`deployments/sepolia-v3.json`](../deployments/sepolia-v3.json) are
-  those of a separate build of the same commit. No vault or payment is recorded yet.
+  those of a separate build of the same commit.
 
 The raw records of each run are in [`evidence/`](evidence/README.md).
