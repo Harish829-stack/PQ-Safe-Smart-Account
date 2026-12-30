@@ -1,6 +1,7 @@
 import {
   bytesToHex,
   concatHex,
+  formatEther,
   type Hash,
   type Hex,
   hexToBigInt,
@@ -68,7 +69,7 @@ const MESSAGE_BYTE_GAS = 25n
 export async function getFees(bundler: BundlerClient): Promise<Fees> {
   const request = bundler.request as (args: { method: string; params: [] }) => Promise<unknown>
   const { standard } = (await request({ method: 'pimlico_getUserOperationGasPrice', params: [] }).catch((error) => {
-    throw bundlerError(error)
+    throw bundlerError(error, false)
   })) as { standard: { maxFeePerGas: Hex; maxPriorityFeePerGas: Hex } }
   return {
     maxFeePerGas: hexToBigInt(standard.maxFeePerGas),
@@ -134,6 +135,7 @@ export async function prepareOperation({
     bundler,
     isPayment ? draft : { ...draft, callData: STAND_IN },
     refusedSignature(vault.key),
+    funds.balance - value + funds.deposit,
   )
   const { minVerificationGas } = ALGORITHMS[vault.key.algorithm]
   const extraBytes = isPayment ? 0 : size(callData) - size(STAND_IN)
@@ -157,7 +159,7 @@ export async function prepareOperation({
 
   const fee = maxFee(operation)
   const feeFromBalance = max(fee - funds.deposit, 0n)
-  if (funds.balance < value + feeFromBalance) throw cannotPayFee()
+  if (funds.balance < value + feeFromBalance) throw cannotPayFee(` The fee can be up to ${formatEther(fee)} ETH.`)
   return { operation, hash: await checkHashes(client, vault, operation), maxFee: fee }
 }
 
@@ -178,10 +180,19 @@ export async function isCurrent({
 /** ERC-7769's code for an operation that passed validation, and then its call reverted. */
 const CALL_REVERTED = -32521
 
-const cannotPayFee = (cause?: unknown) =>
-  new VaultError('INSUFFICIENT_FUNDS', 'The vault cannot pay for this and the network fee.', cause)
+/** More than any operation of a vault needs. A vault that can pay for this much gas is not short of ETH. */
+const AMPLE_GAS = 30_000_000n
 
-async function estimateWithBundler(bundler: BundlerClient, operation: Operation, signature: Hex) {
+const cannotPayFee = (detail = '', cause?: unknown) =>
+  new VaultError('INSUFFICIENT_FUNDS', `The vault cannot pay for this and the network fee.${detail}`, cause)
+
+async function estimateWithBundler(
+  bundler: BundlerClient,
+  operation: Operation,
+  signature: Hex,
+  /** What is left for the fee after the payment, in wei. */
+  leftForFee: bigint,
+) {
   try {
     // The fields without a value yet are the ones to estimate.
     const { callGasLimit: _, verificationGasLimit: __, preVerificationGas: ___, ...known } = operation
@@ -191,8 +202,11 @@ async function estimateWithBundler(bundler: BundlerClient, operation: Operation,
       entryPointAddress: ENTRY_POINT,
     } as unknown as Parameters<typeof bundler.estimateUserOperationGas>[0])
   } catch (cause) {
-    // The call has just worked on its own. The bundler takes the fee from the vault first, and then it fails.
-    if (findError<RpcRequestError>(cause, 'RpcRequestError')?.code === CALL_REVERTED) throw cannotPayFee(cause)
-    throw bundlerError(cause)
+    // The call has just worked on its own. The bundler takes the fee from the vault first, so with little ETH left the
+    // fee is the reason. With plenty left, the bundler's own simulation failed, and the vault's ETH is not the problem.
+    const isShort = leftForFee < AMPLE_GAS * operation.maxFeePerGas
+    if (isShort && findError<RpcRequestError>(cause, 'RpcRequestError')?.code === CALL_REVERTED)
+      throw cannotPayFee('', cause)
+    throw bundlerError(cause, false)
   }
 }

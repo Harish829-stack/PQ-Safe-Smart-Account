@@ -24,6 +24,9 @@ export type VaultErrorCode =
   | 'CALL_REVERTS'
   // Bundler
   | 'BUNDLER_REJECTED'
+  /** It did not answer a question before anything was signed or sent. */
+  | 'BUNDLER_OFFLINE'
+  /** It did not answer after it got the operation, so it may still have it. */
   | 'BUNDLER_UNREACHABLE'
   | 'FEES_TOO_LOW'
   | 'INCLUSION_TIMEOUT'

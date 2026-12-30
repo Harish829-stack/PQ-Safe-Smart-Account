@@ -1,4 +1,4 @@
-import { type Hex, hexToBigInt, parseEther, slice, toHex } from 'viem'
+import { type Hex, HttpRequestError, hexToBigInt, parseEther, slice, toHex } from 'viem'
 import type { PackedUserOperation } from 'viem/account-abstraction'
 import { describe, expect, test } from 'vitest'
 import {
@@ -150,11 +150,13 @@ describe('preparing', () => {
     ['the bundler is out of balance', -32500, 'BUNDLER_REJECTED', 'the bundler is out of balance'],
     // Alto's words when its own simulation ran out of gas. The vault's ETH has nothing to do with it.
     [`${SIMULATION} Sender does not implement validateUserOp`, -32500, 'BUNDLER_REJECTED', 'Sender does not implement'],
-    [`${SIMULATION} 0x`, -32521, 'INSUFFICIENT_FUNDS', 'cannot pay for this and the network fee'],
-  ])('tells why the bundler could not estimate: %s', async (message, rpcCode, code, text) => {
+    // The same answer means two things. With 1 ETH left for the fee, the vault's ETH is not the reason either.
+    [`${SIMULATION} 0x`, -32521, 'BUNDLER_REJECTED', 'The bundler refused'],
+    [`${SIMULATION} 0x`, -32521, 'INSUFFICIENT_FUNDS', 'cannot pay for this and the network fee', '1.0000000001'],
+  ])('tells why the bundler could not estimate: %s, %i, %s', async (message, rpcCode, code, text, balance = '2') => {
     const { client } = mockNode(
       { getNonce: 5n, balanceOf: 0n },
-      { eth_getBalance: () => toHex(parseEther('2')), eth_estimateGas: () => '0x1' },
+      { eth_getBalance: () => toHex(parseEther(balance)), eth_estimateGas: () => '0x1' },
     )
     const { bundler } = mockBundler({
       eth_estimateUserOperationGas: () => {
@@ -164,5 +166,17 @@ describe('preparing', () => {
     const refusal = prepareOperation({ client, bundler, vault, calls: ONE_ETH, fees: FEES })
     await expect(refusal).rejects.toMatchObject({ code })
     await expect(refusal).rejects.toThrow(text)
+  })
+
+  test('a bundler that does not answer has nothing yet, so nothing can be paid', async () => {
+    const { client } = mockNode({ getNonce: 5n, balanceOf: 0n }, { eth_getBalance: () => toHex(parseEther('2')) })
+    const { bundler } = mockBundler({
+      pimlico_getUserOperationGasPrice: () => {
+        throw new HttpRequestError({ url: 'http://localhost', details: 'no answer' })
+      },
+    })
+    await expect(prepareOperation({ client, bundler, vault, calls: ONE_ETH })).rejects.toMatchObject({
+      code: 'BUNDLER_OFFLINE',
+    })
   })
 })

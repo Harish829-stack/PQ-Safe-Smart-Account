@@ -16,11 +16,15 @@ export function reasonError(reason: string, fallback: VaultErrorCode, cause: unk
   return known ? new VaultError(known[1], known[2], cause) : new VaultError(fallback, reason, cause)
 }
 
-/** Tells a bundler that said no from one that did not answer, which may still have accepted the operation. */
-export function bundlerError(error: unknown): unknown {
+/**
+ * Tells a bundler that said no from one that did not answer. One that already got the operation may still have accepted
+ * it. Before that, nothing can have happened.
+ */
+export function bundlerError(error: unknown, hasOperation = true): unknown {
   const refusal = findError<RpcRequestError>(error, 'RpcRequestError')
   if (refusal) return reasonError(`The bundler refused: ${refusal.details}`, 'BUNDLER_REJECTED', error)
   if (!(error instanceof Error && 'shortMessage' in error)) return error // not from the request
   const { details, shortMessage } = error as BaseError
-  return new VaultError('BUNDLER_UNREACHABLE', `The bundler did not answer: ${details || shortMessage}`, error)
+  const code = hasOperation ? 'BUNDLER_UNREACHABLE' : 'BUNDLER_OFFLINE'
+  return new VaultError(code, `The bundler did not answer: ${details || shortMessage}`, error)
 }
