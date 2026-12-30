@@ -12,7 +12,7 @@
     "setup": "bash scripts/setup.sh",
     "build": "bash scripts/build.sh",
     "verify:tx": "node packages/signing/scripts/verify-tx.ts",
-    "app": "pnpm --filter @pq-vault/web build && pnpm --filter @pq-vault/web start",
+    "app": "node scripts/check-port.mjs 3000 && pnpm --filter @pq-vault/web build && pnpm --filter @pq-vault/web start",
     "fmt": "forge fmt --check contracts && biome format .",
     "lint": "forge lint && biome lint .",
     "typecheck": "pnpm -r typecheck",

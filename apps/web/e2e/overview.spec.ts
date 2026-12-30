@@ -45,7 +45,7 @@ test('the overview leads to the video, the proof and the vault', async ({ page, 
   await page.goto('/')
   for (const file of ['/how-it-works.mp4', '/how-it-works.png']) expect((await request.get(file)).status()).toBe(200)
   await expect(page.locator('video')).toBeVisible()
-  await page.getByRole('link', { name: 'Open the vault' }).click()
+  await page.getByRole('link', { name: 'Vault', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Set up your vault' })).toBeVisible()
   await expectAccessible(page, 'Vault without a wallet')
   await page.getByRole('link', { name: 'check a real payment' }).click()
@@ -75,10 +75,6 @@ test.describe('the three steps of the setup', () => {
     )
     await expect(step(page, 'Install MetaMask Flask')).toHaveAttribute('aria-current', 'step')
     await expect(page.getByRole('button', { name: 'Connect MetaMask' })).toBeDisabled()
-    await expect(page.getByRole('navigation').getByRole('link', { name: 'PQ Signer' })).toHaveAttribute(
-      'href',
-      'https://harish829-stack.github.io/PQ-Safe-Smart-Account/',
-    )
   })
 
   test('with Flask, one click connects and adds the signer, and nothing is asked before it', async ({ page }) => {

@@ -76,6 +76,7 @@ than a few days, set `SEPOLIA_RPC_URL` to [a node that keeps old events](docs/AR
 | Problem | What to do |
 |---|---|
 | The first step still says **Get MetaMask Flask** | Use Chrome, install Flask, turn regular MetaMask off, and load the page again |
+| `pnpm run app` says that port 3000 is taken, or a page has no colors | An older start of the app still runs. Stop it with Ctrl+C, then start again |
 | The bundler refuses the payment, or is not answering | Wait a few minutes, or [run your own bundler](docs/BUNDLER.md). The vault and its ETH are not affected |
 | Sepolia's node gives no complete answer | Try again. If it stays, copy `.env.example` to `.env` and add your own Sepolia node |
 

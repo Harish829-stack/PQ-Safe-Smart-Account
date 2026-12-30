@@ -6,6 +6,7 @@ The web app for PQVault. **Sepolia testnet only.** Nothing here is audited.
 |---|---|
 | `/` | The overview for clients: the three steps to the first payment, the attack in one click, our algorithms with a real payment each, NIST's dates, the video and the limits. No wallet needed |
 | `/vault` | From connecting MetaMask Flask to the first payment in three clicks. It uses [version 3](../../docs/VERSION_3.md): readable messages, and both keys can be replaced |
+| `/signer` | PQ Signer's own page: create a key, sign and see the check, with MetaMask Flask or without |
 | `/proof` | Lets anyone check a payment, without a wallet |
 | `/v1` | The first version, for regular MetaMask and for existing vaults |
 | `/v2` | [Version 2](../../docs/VERSION_2.md), for existing vaults |

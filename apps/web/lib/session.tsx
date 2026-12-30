@@ -9,7 +9,16 @@ import {
   type WalletProvider,
 } from '@pq-vault/signing'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useSyncExternalStore } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { type Address, http, type PublicClient } from 'viem'
 import { type BundlerClient, createBundlerClient } from 'viem/account-abstraction'
 import { sepolia } from 'viem/chains'
@@ -22,6 +31,8 @@ export type Stage = 'loading' | 'connect' | 'network' | 'snap' | 'key' | 'create
 export interface Session {
   stage: Stage
   connect: UseConnectReturnType
+  /** Whether the page has looked for an earlier connection and for installed wallets. Before that, nothing is known. */
+  isSettled: boolean
   deployment: DeploymentInfo
   client: PublicClient
   bundler: BundlerClient
@@ -40,11 +51,25 @@ export interface Session {
 
 const SessionContext = createContext<Session | null>(null)
 
+const never = () => () => {}
+/**
+ * False on the server, and in the browser until a component has taken over what the server sent. A page can do that later
+ * than the frame around it, when the wallet has answered already. Its first version must still be the server's.
+ */
+export const useIsHydrated = () =>
+  useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  )
+
 /** For everything inside SessionProvider. */
 export function useSession(): Session {
   const session = useContext(SessionContext)
+  const isHydrated = useIsHydrated()
   if (!session) throw new Error('useSession needs a SessionProvider')
-  return session
+  if (isHydrated) return session
+  return { ...session, stage: 'loading', isSettled: false, provider: undefined, owner: undefined, vault: undefined }
 }
 
 // The chosen key is remembered by its public half only.
@@ -68,6 +93,13 @@ export function SessionProvider({ deployment, children }: { deployment: Deployme
   const { status, address: owner, chainId, connector } = useConnection()
   const connect = useConnect()
   const isConnected = status === 'connected'
+  // Wallets answer the page's first question within a few milliseconds, and wagmi reconnects right after.
+  const [hasWaited, setHasWaited] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setHasWaited(true), 250)
+    return () => clearTimeout(timer)
+  }, [])
+  const isSettled = isConnected || (hasWaited && status === 'disconnected')
   const isOnSepolia = isConnected && chainId === sepolia.id
 
   const provider = useQuery({
@@ -121,7 +153,7 @@ export function SessionProvider({ deployment, children }: { deployment: Deployme
 
   let stage: Stage
   if (connect.isPending) stage = 'connect'
-  else if (status === 'connecting' || status === 'reconnecting') stage = 'loading'
+  else if (!isSettled) stage = 'loading'
   else if (!isConnected) stage = 'connect'
   else if (!isOnSepolia) stage = 'network'
   else if (!snap.data) stage = 'loading'
@@ -133,6 +165,7 @@ export function SessionProvider({ deployment, children }: { deployment: Deployme
   const session: Session = {
     stage,
     connect,
+    isSettled,
     deployment,
     client,
     bundler,

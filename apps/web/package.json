@@ -14,6 +14,7 @@
   "dependencies": {
     "@fontsource-variable/rethink-sans": "6.0.0",
     "@fontsource/ibm-plex-mono": "6.0.1",
+    "@noble/post-quantum": "0.8.1",
     "@pq-vault/signing": "workspace:*",
     "@tanstack/react-query": "5.109.0",
     "next": "16.5.3",

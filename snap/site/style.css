@@ -38,6 +38,11 @@
   min-width: 0;
 }
 
+/* The page fills the screen. Beyond a laptop's width everything grows with it, so that lines don't get too long. */
+html {
+  font-size: calc(100% + clamp(0px, (100vw - 90rem) * 0.005, 0.625rem));
+}
+
 body {
   margin: 0;
   background: var(--canvas);
@@ -153,7 +158,6 @@ code {
   display: flex;
   align-items: center;
   gap: 0.75rem 2.5rem;
-  max-width: 80rem;
   margin: 0 auto;
   padding: 1rem 1.5rem;
 }
@@ -198,7 +202,6 @@ code {
 main {
   display: grid;
   gap: 1.5rem;
-  max-width: 80rem;
   margin: 0 auto;
   padding: 0 1.5rem 4rem;
 }

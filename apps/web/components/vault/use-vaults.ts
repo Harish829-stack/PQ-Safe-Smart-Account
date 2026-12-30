@@ -18,19 +18,26 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { sepolia } from 'viem/chains'
-import { useConnection } from 'wagmi'
+import { useConnection, useConnectors } from 'wagmi'
 import type { DeploymentV2Info } from '@/lib/deployment.ts'
-import { useSession } from '@/lib/session.tsx'
+import { useIsHydrated, useSession } from '@/lib/session.tsx'
 
 export const FLASK_ID = 'io.metamask.flask'
+
+/** MetaMask Flask, if it is in this browser. */
+export function useFlaskConnector() {
+  const flask = useConnectors().find(({ id }) => id === FLASK_ID)
+  return useIsHydrated() ? flask : undefined
+}
 
 /** The first thing that is still missing. */
 export type Stage = 'loading' | 'connect' | 'flask' | 'network' | 'snap' | 'ready'
 
 /** Whether MetaMask Flask is connected on Sepolia. If not, `stage` says what is missing. */
 export function useFlask(): { isUsable: boolean; stage?: Stage } {
-  const { provider, owner, connect } = useSession()
+  const { provider, owner, connect, isSettled } = useSession()
   const { status, chainId, connector } = useConnection()
+  if (!isSettled && !connect.isPending) return { isUsable: false, stage: 'loading' }
   if (connect.isPending || status === 'disconnected') return { isUsable: false, stage: 'connect' }
   if (status !== 'connected') return { isUsable: false, stage: 'loading' }
   if (connector?.id !== FLASK_ID) return { isUsable: false, stage: 'flask' }

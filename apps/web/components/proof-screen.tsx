@@ -27,6 +27,7 @@ import type { Address, Hash } from 'viem'
 import { formatBytes, formatEth, formatExactEth, formatGas, short } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 import { Seal } from './seal.tsx'
+import { ProofSkeleton } from './skeleton.tsx'
 import { AddressValue, Button, ErrorNotice, Notice, Technical, TransactionLink, Value } from './ui.tsx'
 import { MessageRows, toWords } from './v3/message.tsx'
 
@@ -501,7 +502,7 @@ export function ProofScreen({ hash }: { hash: Hash }) {
   return (
     <div className="dash proof">
       <h1>Was this payment signed twice?</h1>
-      {transaction.isPending && <p role="status">Reading the transaction from Sepolia…</p>}
+      {transaction.isPending && <ProofSkeleton />}
       <ErrorNotice error={transaction.error}>
         <Button variant="secondary" onClick={() => transaction.refetch()}>
           Try again

@@ -86,6 +86,8 @@ export function useV3(recorded: DeploymentV2Info): V3 {
       return openVaultV3(client, deployment, selected.address, keys)
     },
     enabled: isUsable && selected !== undefined,
+    // After a change of its keys, the same vault stays on the page while it is read again. A form keeps what is in it.
+    placeholderData: (previous, query) => (query?.queryKey[2] === selected?.address ? previous : undefined),
   })
 
   return {

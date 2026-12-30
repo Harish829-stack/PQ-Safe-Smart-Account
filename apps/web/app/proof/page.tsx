@@ -1,4 +1,3 @@
-import './proof.css'
 import type { Metadata } from 'next'
 import { ProofLookup } from '@/components/proof-lookup.tsx'
 

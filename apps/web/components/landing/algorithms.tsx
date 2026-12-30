@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { REPOSITORY, SNAP_PAGE } from '@/lib/links.ts'
+import { REPOSITORY } from '@/lib/links.ts'
 import { AddressValue, Technical } from '../ui.tsx'
 
 /** Every payment is in docs/EVIDENCE.md, with the gas from its receipt. */
@@ -41,7 +41,7 @@ export const ALGORITHMS = [
 const most = (key: 'signature' | 'gas') => Math.max(...ALGORITHMS.map((algorithm) => algorithm[key]))
 
 /** The number, and a bar that compares it with the others in its column. */
-function Measure({ value, max, unit }: { value: number; max: number; unit?: string }) {
+export function Measure({ value, max, unit }: { value: number; max: number; unit?: string }) {
   return (
     <>
       {value.toLocaleString('en-US')}
@@ -89,7 +89,7 @@ export function Algorithms() {
                 <Measure value={gas} max={most('gas')} />
               </td>
               <td>
-                <Link href={`/proof/${payment}`}>
+                <Link prefetch={false} href={`/proof/${payment}`}>
                   Check it<span className="visually-hidden">: the payment with {name}</span>
                 </Link>
               </td>
@@ -115,11 +115,9 @@ export function Algorithms() {
             . The ML-DSA-65 payment in the table came from our first vault.
           </li>
           <li>
-            <a href={SNAP_PAGE} target="_blank" rel="noreferrer">
-              PQ Signer
-            </a>
-            , our signer for MetaMask, has five algorithms. All of them were compared with the independent library
-            liboqs, and the three with final standards also passed NIST’s ACVP test data.{' '}
+            <Link href="/signer">PQ Signer</Link>, our signer for MetaMask, has five algorithms. All of them were
+            compared with the independent library liboqs, and the three with final standards also passed NIST’s ACVP
+            test data.{' '}
             <a href={`${REPOSITORY}/blob/main/snap/README.md`} target="_blank" rel="noreferrer">
               See the results
             </a>

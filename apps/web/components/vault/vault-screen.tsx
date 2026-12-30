@@ -21,9 +21,9 @@ import { useMutation } from '@tanstack/react-query'
 import Link from 'next/link'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import type { Hex } from 'viem'
-import { useConnectors, useDisconnect } from 'wagmi'
+import { useDisconnect } from 'wagmi'
 import { formatEth, formatExactEth, short } from '@/lib/format.ts'
-import { FLASK_GUIDE, SNAP_PAGE } from '@/lib/links.ts'
+import { FLASK_GUIDE } from '@/lib/links.ts'
 import { useSession } from '@/lib/session.tsx'
 import { confirmTransaction } from '@/lib/transaction.ts'
 import { type Payment, PaymentForm } from '../payment-parts.tsx'
@@ -33,7 +33,7 @@ import { Deposit, History, useFunds, useHistory } from '../vault-parts.tsx'
 import { AlgorithmChoice } from './algorithm-choice.tsx'
 import { Journey } from './journey.tsx'
 import { OperationFlow } from './operation-flow.tsx'
-import { FLASK_ID, unusedKey, useVaults, type Vaults } from './use-vaults.ts'
+import { unusedKey, useFlaskConnector, useVaults, type Vaults } from './use-vaults.ts'
 
 function FlaskLink() {
   return (
@@ -62,7 +62,7 @@ const Alternatives = () => (
 )
 
 function Connect() {
-  const flask = useConnectors().find(({ id }) => id === FLASK_ID)
+  const flask = useFlaskConnector()
   const { mutate, isPending, error } = useSession().connect
   if (!flask)
     return (
@@ -95,10 +95,7 @@ function InstallPqSigner({ onDone }: { onDone: () => Promise<void> }) {
     <>
       <p>
         PQ Signer adds the second signature to MetaMask. It is our own add-on, a Snap, and it asks you before it creates
-        a key or signs.{' '}
-        <a href={SNAP_PAGE} target="_blank" rel="noreferrer">
-          See its own page
-        </a>
+        a key or signs. <Link href="/signer">See its own page</Link>
       </p>
       <Button pending={install.isPending && 'Waiting for MetaMask…'} onClick={() => install.mutate()}>
         Install PQ Signer

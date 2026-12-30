@@ -102,6 +102,8 @@ export function useOperation(provider: WalletProvider | undefined) {
             queryClient.invalidateQueries({ queryKey: vaultQueryKey(vault, part) })
         }
     },
+    // A change of a key is on the page before the visitor goes back to the vault.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['v3'] }),
     // The network's state on top of the page has to agree with what just happened.
     onError: () => queryClient.invalidateQueries({ queryKey: ['health'] }),
   })

@@ -5,15 +5,15 @@ import type { ReactNode } from 'react'
 import { useDisconnect } from 'wagmi'
 import { short } from '@/lib/format.ts'
 import { useHealth } from '@/lib/health.ts'
-import { REPOSITORY, SNAP_PAGE } from '@/lib/links.ts'
+import { REPOSITORY } from '@/lib/links.ts'
 import { useSession } from '@/lib/session.tsx'
-import { HomeIcon, ProofIcon, SignerIcon, VaultIcon } from './icons.tsx'
 import { Seal } from './seal.tsx'
 
 const PAGES = [
-  ['/', 'Overview', HomeIcon],
-  ['/vault', 'Vault', VaultIcon],
-  ['/proof', 'Proof', ProofIcon],
+  ['/', 'Overview'],
+  ['/vault', 'Vault'],
+  ['/proof', 'Proof'],
+  ['/signer', 'PQ Signer'],
 ] as const
 
 /** The network, and whether the services behind this site answer. */
@@ -63,10 +63,14 @@ function Footer() {
           </a>
         </li>
         <li>
-          <Link href="/v2">Version 2 vaults</Link>
+          <Link href="/v2" prefetch={false}>
+            Version 2 vaults
+          </Link>
         </li>
         <li>
-          <Link href="/v1">Version 1 vaults</Link>
+          <Link href="/v1" prefetch={false}>
+            Version 1 vaults
+          </Link>
         </li>
       </ul>
     </footer>
@@ -75,38 +79,29 @@ function Footer() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
-  const isHome = pathname === '/'
   return (
-    <div className="shell" data-page={isHome ? 'home' : 'app'}>
+    <div className="shell">
       <header className="topbar">
-        <Link href="/" className="brand">
+        <Link href="/" className="brand" prefetch>
           <Seal first="signed" second="signed" />
-          <span>PQ Vault</span>
+          PQ Vault
         </Link>
         <nav className="nav" aria-label="Main">
-          {PAGES.map(([href, label, PageIcon]) => (
+          {PAGES.map(([href, label]) => (
+            // The whole page is fetched in advance, so that a click shows it at once.
             <Link
               key={href}
               href={href}
+              prefetch
               aria-current={pathname === href || (href !== '/' && pathname.startsWith(`${href}/`)) ? 'page' : undefined}
             >
-              <PageIcon />
               {label}
             </Link>
           ))}
-          <a href={SNAP_PAGE} target="_blank" rel="noreferrer">
-            <SignerIcon />
-            PQ Signer
-          </a>
         </nav>
         <div className="topbar-end">
-          {!isHome && <Health />}
+          <Health />
           <Account />
-          {isHome && (
-            <Link className="button secondary small" href="/vault">
-              Open the vault
-            </Link>
-          )}
         </div>
       </header>
       <main id="content">{children}</main>

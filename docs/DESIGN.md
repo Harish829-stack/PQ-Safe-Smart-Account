@@ -29,7 +29,11 @@ Text is Rethink Sans, and addresses and hashes are IBM Plex Mono. All values are
 5. **Never blame the vault for the node or the bundler.** The page watches both, and says so before somebody signs.
 6. **The limits stay visible.** The network and "no independent audit" are at the foot of every page, and the loss of a key
    is next to the button that creates a vault. No page calls the vault safe for real money.
-7. **WCAG 2.2 AA.** The browser tests run axe on every screen, at 1280 and at 320 pixels, and check that nothing scrolls
+7. **The same navigation everywhere.** It is on top of every page, at the same place. PQ Signer is one of these pages.
+8. **Every page fills the screen.** Beyond 1440 pixels the text and the cards grow with it.
+9. **A click shows the next page at once.** The pages behind the navigation are fetched in advance, and all styles come with
+   the first page. While values are being read, empty cards stand where the values will be.
+10. **WCAG 2.2 AA.** The browser tests run axe on every screen, at 1280 and at 320 pixels, and check that nothing scrolls
    sideways.
 
 ## Clicks on the page to the first payment
@@ -53,6 +57,7 @@ The approvals in MetaMask are the same as before, because each of them protects 
 | The payment's proof runs right after it | Only on its own page | It shows that nobody has to trust the page. It costs a few more requests to the node |
 | Versions 1 and 2 keep their flow | The new flow for all | MetaMask can show their payments only as raw data, so a separate look at the hash still matters there |
 | One page of CSS with custom properties | A component library | Nothing new to audit, and the strict Content Security Policy stays as it is |
+| PQ Signer has a page in the app, `/signer` | Only the page on GitHub Pages | One look and one navigation, and it is always as new as the app. The page on GitHub Pages stays, because npm links to it |
 
 ## Two errors that this fixed
 

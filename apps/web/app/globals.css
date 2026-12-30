@@ -22,13 +22,18 @@
   --radius-l: 1.75rem;
   --radius-m: 1.25rem;
   --radius-s: 0.625rem;
-  --sans: "Rethink Sans Variable", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --sans: var(--font-sans), system-ui, sans-serif;
+  --mono: var(--font-mono), ui-monospace, monospace;
   color-scheme: light;
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* Every page fills the screen. Beyond a laptop's width everything grows with it, so that lines don't get too long. */
+html {
+  font-size: calc(100% + clamp(0px, (100vw - 90rem) * 0.005, 0.625rem));
 }
 
 body {
@@ -160,7 +165,7 @@ code {
   cursor: default;
 }
 
-/* Page frame. The overview has its navigation on top. Every other page has it on the left, like an app. */
+/* Page frame. The navigation stays at the same place on every page, also while somebody scrolls. */
 
 .skip-link {
   position: absolute;
@@ -187,7 +192,6 @@ code {
   align-items: center;
   gap: 0.75rem 2.5rem;
   width: 100%;
-  max-width: 80rem;
   margin: 0 auto;
   padding: 1rem 1.5rem;
 }
@@ -232,17 +236,8 @@ code {
   color: var(--ink);
 }
 
+/* White, not black: the only black button on a page is its next step. */
 .nav a[aria-current] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-[data-page="home"] .nav .icon {
-  display: none;
-}
-
-/* On the overview, the next step has the only black button. */
-[data-page="home"] .nav a[aria-current] {
   background: var(--paper);
   color: var(--ink);
 }
@@ -289,7 +284,6 @@ main {
   align-content: start;
   justify-items: start;
   width: 100%;
-  max-width: 80rem;
   min-width: 0;
   margin: 0 auto;
   padding: 0 1.5rem 3rem;
@@ -305,7 +299,6 @@ main:not(:has(> .landing, > .dash)) {
   align-self: start;
   gap: 2.25rem;
   width: calc(100% - 3rem);
-  max-width: 56rem;
   margin-bottom: 3rem;
   padding: clamp(1.25rem, 4vw, 3rem);
   border-radius: var(--radius-l);
@@ -318,7 +311,6 @@ main:not(:has(> .landing, > .dash)) {
   justify-content: space-between;
   gap: 0.75rem 2rem;
   width: 100%;
-  max-width: 80rem;
   margin: 0 auto;
   padding: 1rem 1.5rem 2rem;
   color: var(--ink-soft);
@@ -337,69 +329,17 @@ main:not(:has(> .landing, > .dash)) {
   list-style: none;
 }
 
+/* On a phone it would take too much of the screen. */
 @media (min-width: 60rem) {
-  .shell[data-page="app"] {
-    grid-template: "brand end" auto "nav main" 1fr "nav foot" auto / 7rem minmax(0, 1fr);
+  html {
+    scroll-padding-top: 5.5rem;
   }
 
-  [data-page="app"] .topbar {
-    display: contents;
-  }
-
-  [data-page="app"] .brand {
-    grid-area: brand;
-    justify-self: center;
-    padding: 1.25rem 0;
-  }
-
-  [data-page="app"] .brand span {
-    position: absolute;
-    clip-path: inset(50%);
-  }
-
-  /* It ends where the cards below it end. */
-  [data-page="app"] .topbar-end {
-    grid-area: end;
-    justify-content: end;
-    width: 100%;
-    max-width: 80rem;
-    margin-left: 0;
-    padding: 1rem 1.5rem 1rem 0;
-  }
-
-  [data-page="app"] .nav {
-    grid-area: nav;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  [data-page="app"] .nav a {
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.25rem;
-    width: 5rem;
-    min-height: 4rem;
-    padding: 0.5rem 0.25rem;
-    border-radius: 1rem;
-    font-size: 0.8125rem;
-  }
-
-  [data-page="app"] :is(main, .footer) {
-    margin-left: 0;
-    padding-left: 0;
-  }
-
-  [data-page="app"] main {
-    grid-area: main;
-  }
-
-  [data-page="app"] main:not(:has(> .landing, > .dash)) {
-    padding-left: clamp(1.25rem, 4vw, 3rem);
-  }
-
-  [data-page="app"] .footer {
-    grid-area: foot;
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--canvas);
   }
 }
 
@@ -424,10 +364,6 @@ main:not(:has(> .landing, > .dash)) {
     padding: 0.375rem 0.5rem;
     border-radius: 0.75rem;
     font-size: 0.9375rem;
-  }
-
-  .topbar .nav .icon {
-    display: none;
   }
 
   main {
@@ -643,7 +579,8 @@ legend {
   font-weight: 600;
 }
 
-input:not([type="checkbox"], [type="radio"]) {
+input:not([type="checkbox"], [type="radio"]),
+select {
   width: 100%;
   min-height: 3rem;
   padding: 0.5rem 0.875rem;
@@ -652,6 +589,12 @@ input:not([type="checkbox"], [type="radio"]) {
   background: var(--paper);
   color: var(--ink);
   font: 500 1rem / 1.4 var(--sans);
+}
+
+.picker select {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.9375rem;
 }
 
 input.mono {
@@ -1404,6 +1347,50 @@ td:last-child {
   @keyframes ask {
     50% {
       stroke-dashoffset: 26;
+    }
+  }
+}
+
+/* What a page shows until its values are there: the same cards, still empty */
+
+.skeleton {
+  min-height: 14.25rem;
+}
+
+.skeleton.tall {
+  min-height: 24rem;
+}
+
+.skeleton::before {
+  content: "";
+  width: 40%;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: rgb(14 11 26 / 9%);
+}
+
+.skeleton::after {
+  content: "";
+  width: 70%;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: rgb(14 11 26 / 6%);
+}
+
+/* Which step is next is known a moment after the page. Until then no step claims to be it. */
+.start-steps[data-settling] .start-action {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton::before,
+  .skeleton::after {
+    animation: wait 1.4s ease-in-out infinite;
+  }
+
+  @keyframes wait {
+    50% {
+      opacity: 0.45;
     }
   }
 }

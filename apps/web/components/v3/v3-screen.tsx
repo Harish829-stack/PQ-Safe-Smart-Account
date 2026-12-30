@@ -7,6 +7,7 @@ import { short } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 import { LimitsDetails } from '../limits.tsx'
 import { StartSteps } from '../setup/start-steps.tsx'
+import { VaultSkeleton } from '../skeleton.tsx'
 import { Button, ErrorNotice, Notice } from '../ui.tsx'
 import { CreateVault, OpenByAddress } from './create-vault.tsx'
 import { Dashboard } from './dashboard.tsx'
@@ -64,7 +65,7 @@ function Vaults({ v3 }: { v3: V3 }) {
       {v3.vault && provider ? (
         <Dashboard key={v3.vault.address} v3={v3} vault={v3.vault} provider={provider} />
       ) : (
-        !v3.error && <p role="status">Reading the vault…</p>
+        !v3.error && <VaultSkeleton />
       )}
       <div className="actions">
         <button type="button" className="link-button" onClick={() => setView('create')}>
@@ -92,7 +93,7 @@ function DeployedScreen({ recorded }: { recorded: DeploymentV2Info }) {
           Try again
         </Button>
       </ErrorNotice>
-      {v3.stage === 'loading' && !v3.error && <p role="status">Reading your wallet…</p>}
+      {v3.stage === 'loading' && !v3.error && <VaultSkeleton />}
       {isReady ? (
         <Vaults v3={v3} />
       ) : (

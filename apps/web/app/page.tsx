@@ -1,4 +1,3 @@
-import './landing.css'
 import type { Metadata } from 'next'
 import { Algorithms } from '@/components/landing/algorithms.tsx'
 import { BreakIt } from '@/components/landing/break-it.tsx'

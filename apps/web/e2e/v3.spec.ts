@@ -135,6 +135,7 @@ test('a vault that replaces both keys', async ({ page }) => {
     await expect(page.getByText(`Write down the vault’s address, ${address}`)).toBeVisible()
     await button(page, 'Back to the vault').click()
     await expect(key(page, 1).locator('.mono')).toHaveAttribute('title', secondOwner.address)
+    await expect(page.locator('.skeleton')).toHaveCount(0) // the form stays, with what is in it
     await page.getByLabel('To', { exact: true }).fill(newAddress())
     await page.getByLabel('Amount in ETH').fill('0.001')
     await button(page, 'Send 0.001 ETH').click()

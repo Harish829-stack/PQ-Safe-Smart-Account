@@ -3,9 +3,9 @@ import { assertPqSigner, connectPqSigner, VaultError, type WalletProvider } from
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { sepolia } from 'viem/chains'
-import { useConnection, useConnectors, useDisconnect, useSwitchChain } from 'wagmi'
+import { useConnection, useDisconnect, useSwitchChain } from 'wagmi'
 import { useSession } from '@/lib/session.tsx'
-import { FLASK_ID } from '../vault/use-vaults.ts'
+import { FLASK_ID, useFlaskConnector } from '../vault/use-vaults.ts'
 
 async function hasPqSigner(provider: WalletProvider): Promise<boolean> {
   try {
@@ -23,8 +23,8 @@ async function hasPqSigner(provider: WalletProvider): Promise<boolean> {
  * Before the first click it only looks what is there already, which MetaMask answers without a window.
  */
 export function useSetup() {
-  const { connect } = useSession()
-  const flask = useConnectors().find(({ id }) => id === FLASK_ID)
+  const { connect, isSettled } = useSession()
+  const flask = useFlaskConnector()
   const { status, connector, chainId } = useConnection()
   const { mutateAsync: disconnect } = useDisconnect()
   const { mutateAsync: switchChain } = useSwitchChain()
@@ -63,6 +63,8 @@ export function useSetup() {
     },
   })
   return {
+    /** Whether it is known what is there already. */
+    isKnown: isSettled && !(flask && signer.isPending),
     isInstalled: flask !== undefined,
     isReady: isConnected && chainId === sepolia.id && signer.data === true,
     run: () => setup.mutate(),

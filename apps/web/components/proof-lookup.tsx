@@ -58,7 +58,7 @@ export function ProofLookup({ refused = '' }: { refused?: string }) {
                 <span>
                   ECDSA and <strong className="name">{name}</strong>
                 </span>
-                <Link className="name" href={`/proof/${payment}`}>
+                <Link className="name" prefetch={false} href={`/proof/${payment}`}>
                   Check it<span className="visually-hidden">: the payment with {name}</span>
                 </Link>
               </li>

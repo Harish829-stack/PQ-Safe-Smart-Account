@@ -1,0 +1,64 @@
+/* PQ Signer's page. The frame and the steps are those of the overview. */
+
+.landing.signer .hero {
+  grid-template-rows: auto;
+  min-height: 0;
+}
+
+.signer .hero-text {
+  grid-column: 1 / -1;
+}
+
+.landing.signer h1 {
+  font-size: clamp(2rem, 1.1rem + 2.4vw, 3.5rem);
+}
+
+.signer .hero .lede {
+  max-width: 48rem;
+}
+
+.signer .hero-start {
+  display: grid;
+}
+
+.signer .hero-start:empty {
+  display: none;
+}
+
+/* The buttons follow their fields, because the cards have different lengths. */
+.signer .start-step {
+  grid-template-rows: auto auto auto 1fr;
+}
+
+.step-form {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.landing .signature-panel {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 1.5rem 3rem;
+}
+
+.bytes {
+  display: block;
+  width: 100%;
+  height: 24rem;
+}
+
+.bytes[data-signed] {
+  cursor: pointer;
+}
+
+.signature-panel .record > div {
+  grid-template-columns: 7rem minmax(0, 1fr);
+}
+
+@media (max-width: 60rem) {
+  .landing .signature-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
