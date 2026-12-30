@@ -6,21 +6,22 @@ messages instead of a hash. **Testnet only: the verifiers and these contracts ar
 
 **State:** live on Sepolia since 29 December 2026, with the addresses in
 [`deployments/sepolia-v2.json`](../deployments/sepolia-v2.json). The signing library, the proof page and the web app's
-**Vault** page support it. A first real vault has made three payments and changed its algorithm three times. The transactions
-and their costs are in [the evidence](EVIDENCE.md#version-2-one-vault-all-four-algorithms). The automated tests use
-Pimlico's open-source bundler on a local chain, and a mock wallet.
+page `/v2` support it. New vaults belong on the **Vault** page, which has version 3. A first real vault has made three
+payments and changed its algorithm three times. The transactions and their costs are in
+[the evidence](EVIDENCE.md#version-2-one-vault-all-four-algorithms). The automated tests use Pimlico's open-source
+bundler on a local chain, and a mock wallet.
 
 ## Use it
 
 You need MetaMask Flask, because our Snap, [PQ Signer](../snap/README.md), can't go into regular MetaMask. Turn regular
-MetaMask off in that browser profile. Open <https://pq-safe-smart-account-web.netlify.app/vault>, or run the web app
+MetaMask off in that browser profile. Open <https://pq-safe-smart-account-web.netlify.app/v2>, or run the web app
 yourself:
 
 ```sh
 pnpm install && pnpm app
 ```
 
-and open <http://127.0.0.1:3000/vault>. Connect, install PQ Signer, choose an algorithm and create the vault. For any other
+and open <http://127.0.0.1:3000/v2>. Connect, install PQ Signer, choose an algorithm and create the vault. For any other
 address, see [the Snap's README](../snap/README.md#use-it-from-a-website).
 
 ## The algorithms
@@ -37,7 +38,7 @@ Measured with `handleOps` on a local chain with Sepolia's rules (Amsterdam). The
 
 ## Changing the algorithm
 
-On the vault page, **Change the algorithm** asks for four approvals: the new key, the new key's signature, ECDSA, and the
+On the page `/v2`, **Change the algorithm** asks for four approvals: the new key, the new key's signature, ECDSA, and the
 current post-quantum key. A change used 1.2 to 5.5 million gas in the tests, and the vault was charged up to 6.1 million.
 On Sepolia, the first three used 1.1 to 3.0 million.
 

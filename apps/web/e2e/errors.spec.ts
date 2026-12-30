@@ -307,7 +307,7 @@ test('the addresses of earlier pages lead to the page that replaced them', async
     await expect(page).toHaveURL('/v1')
     await expect(button(page, 'Connect MetaMask')).toBeVisible()
   }
-  await page.goto('/v2')
+  await page.goto('/v3')
   await expect(page).toHaveURL('/vault')
   await expect(page.getByText('MetaMask Flask was not found')).toBeVisible()
 })

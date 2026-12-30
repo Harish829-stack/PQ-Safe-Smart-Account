@@ -21,6 +21,7 @@ import {
   type WalletProvider,
 } from '@pq-vault/signing'
 import { useMutation } from '@tanstack/react-query'
+import Link from 'next/link'
 import { type FormEvent, useState } from 'react'
 import { type Address, type Hex, isAddressEqual } from 'viem'
 import type { DeploymentV2Info } from '@/lib/deployment.ts'
@@ -490,10 +491,14 @@ export function V3Screen() {
   return (
     <>
       <header className="page-head">
-        <h1>Read what you sign, and replace either key</h1>
+        <h1>Your vault</h1>
         <p className="lede">
-          Both wallets show the payment itself, not a hash. You can replace the post-quantum key and the ECDSA owner,
-          and the vault keeps its address.
+          It pays only when two different signatures approve: the one Ethereum uses today, and a post-quantum one. Both
+          wallets show you the payment itself, and you can replace either key.
+        </p>
+        <p>
+          Did you create your vault before 30 December 2026? Then it is on the <Link href="/v2">page of version 2</Link>
+          .
         </p>
       </header>
       {v3 ? (

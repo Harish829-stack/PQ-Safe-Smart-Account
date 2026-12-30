@@ -15,7 +15,7 @@ the old key comes back.
 
 **State:** the contracts are live on Sepolia since 30 December 2026, with the addresses in
 [`deployments/sepolia-v3.json`](../deployments/sepolia-v3.json). No vault or payment with them is recorded yet. The web
-app has a page for version 3, `/v3`, and its **Vault** page keeps version 2 and links there. Both need PQ Signer 0.4.0,
+app's **Vault** page uses version 3, and `/v2` keeps the vaults of version 2. Both need PQ Signer 0.4.0,
 which is on [npm](https://www.npmjs.com/package/pq-signer-snap) since the same day.
 
 | Contract | Address | Gas to deploy |

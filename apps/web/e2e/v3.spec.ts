@@ -27,7 +27,7 @@ test('a vault with readable messages that replaces both keys', async ({ page }) 
   await node.setBalance({ address: wallet.account.address, value: parseEther('10') })
   await wallet.install(page)
 
-  await page.goto('/v3')
+  await page.goto('/vault')
   await expectAccessible(page, 'Start')
   await button(page, 'Connect MetaMask Flask').click()
   await button(page, 'Install PQ Signer').click()
@@ -112,7 +112,7 @@ test('a vault with readable messages that replaces both keys', async ({ page }) 
 
   await test.step('found again with the new owner alone', async () => {
     wallet.flask.accounts.splice(0, 1) // only the second owner stays connected
-    await page.goto('/v3')
+    await page.goto('/vault')
     await expect(page.locator('.record .mono').first()).toHaveText(address)
     await page.evaluate(() => window.localStorage.removeItem('pq-vault:v3-vaults'))
     await page.reload()

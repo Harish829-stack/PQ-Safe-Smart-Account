@@ -37,7 +37,7 @@ export default function Page() {
           </Link>
         </div>
       </section>
-      <Limits version={2} />
+      <Limits version={3} />
     </div>
   )
 }

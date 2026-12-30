@@ -30,7 +30,7 @@ import { AddressValue, Button, ErrorNotice, Notice, Technical, TransactionLink, 
 import { MessageRows, toWords } from './v3/message.tsx'
 
 /** Where the vaults of each version are. */
-const VAULT_PAGE = { 1: '/v1', 2: '/vault', 3: '/v3' } as const
+const VAULT_PAGE = { 1: '/v1', 2: '/v2', 3: '/vault' } as const
 
 const STATUS = { pass: 'Passed', fail: 'Failed', 'not-run': 'Did not run' } as const
 

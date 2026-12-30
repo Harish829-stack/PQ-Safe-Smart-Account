@@ -19,7 +19,7 @@ The first half needs no wallet and suits everybody. The second half shows a live
 | 0:30 | **Today's signatures have an end date** | "This is why it matters now. NIST deprecates ECDSA and RSA after 2030, and disallows them after 2035." |
 | 0:50 | The video, or **We have built this** for engineers | "You approve twice, a contract checks both. We have done it with four post-quantum algorithms." |
 | 1:20 | **Vault**, then **Send ETH**. Use your own address and 0.0001 | "Now a real payment on the test network." |
-| 1:35 | Sign in MetaMask, then in PQ Signer | "The first signature is the ordinary one. The second comes from a post-quantum key. It shows the same operation hash as the app." |
+| 1:35 | Sign in MetaMask, then in PQ Signer | "The first signature is the ordinary one. The second comes from a post-quantum key. Both windows show the amount and the recipient, not just a hash." |
 | 2:00 | **Send ETH: done**, then **See the proof** | "You don't have to believe this app. The proof page reads the transaction from Sepolia and repeats eight checks here in the browser." |
 | 2:25 | **Change one byte and ask again** | "One changed byte, and the live contracts refuse it." |
 | 2:40 | **What this does and does not protect** | "What it is not: only the vault's approval is post-quantum, not Ethereum itself and not my normal account. Nothing here is audited, so this is a testnet demo. And if I lose either key, the vault is locked." |
@@ -32,7 +32,7 @@ For engineers, open the **Technical details** on each screen, or run `pnpm verif
 |---|---|
 | Is the attack on the overview real? | The answers are. Nobody can forge ECDSA today, so the test uses the valid ECDSA signature of a real payment and changes the post-quantum one. The live vault then refuses it. The ordinary account is a comparison: the browser checks that the ECDSA signature is valid, which is all that such an account asks for |
 | Does NIST's date apply to Ethereum? | Not by law. [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final), final since October 2026, covers NIST's standards and US federal systems. But Ethereum's accounts use ECDSA too, and the same attack breaks it |
-| What does a payment cost? | 0.46 to 2.7 million gas, some 20 to 130 times a normal transfer. The key and signature travel with the payment, and their size sets most of the price |
+| What does a payment cost? | 0.7 to 2.7 million gas, some 30 to 130 times a normal transfer. The key and signature travel with the payment, and their size sets most of the price |
 | Why not only a post-quantum signature? | These algorithms and their on-chain verifiers are young. Requiring both signatures means that a flaw in one is not enough |
 | Is it safe against quantum computers? | The vault's approval stays safe if only ECDSA breaks. Ethereum's own signatures don't have that protection yet |
 | Can I use it on mainnet? | No. Nothing here is audited, and the library refuses every network except Sepolia |

@@ -1,3 +1,5 @@
+const GAS = { 1: 'about 2.7', 2: '0.46 to 2.7', 3: '0.7 to 2.7' } as const
+
 /** What the vault protects and what it does not. The README states the same limits. */
 export function Limits({ version }: { version: 1 | 2 | 3 }) {
   return (
@@ -44,8 +46,7 @@ export function Limits({ version }: { version: 1 | 2 | 3 }) {
           </>
         )}
         <li>
-          <strong>Payments use a lot of gas,</strong>{' '}
-          {version === 1 ? 'about 2.7 million each' : '0.46 to 2.7 million each'}. The post-quantum key and signature
+          <strong>Payments use a lot of gas,</strong> {GAS[version]} million each. The post-quantum key and signature
           travel with every payment, and their size sets most of the price.
         </li>
       </ul>

@@ -5,10 +5,10 @@ The web app for PQVault. **Sepolia testnet only.** Nothing here is audited.
 | Page | What it is for |
 |---|---|
 | `/` | The overview for clients: the attack in one click, NIST's dates, the video, our work and the limits. No wallet needed |
-| `/vault` | One flow from connecting MetaMask Flask to the first payment. It uses [version 2](../../docs/VERSION_2.md) |
+| `/vault` | One flow from connecting MetaMask Flask to the first payment. It uses [version 3](../../docs/VERSION_3.md): readable messages, and both keys can be replaced |
 | `/proof` | Lets anyone check a payment, without a wallet |
 | `/v1` | The first version, for regular MetaMask and for existing vaults |
-| `/v3` | [Version 3](../../docs/VERSION_3.md): readable messages, and both keys can be replaced |
+| `/v2` | [Version 2](../../docs/VERSION_2.md), for existing vaults |
 
 Every page says the plain result first. The exact values are one click away, under **Technical details**.
 
@@ -27,7 +27,8 @@ Until `scripts/deploy.sh` has recorded a factory in `deployments/sepolia.json`, 
 - **Every decision about keys and signatures is in [`@pq-vault/signing`](../../packages/signing).** The app shows it.
 - **`components/landing/break-it.tsx`** attacks a recorded real payment. The browser checks its ECDSA signature, and the
   live contracts answer for the second one. It shows a result only if every answer is the expected one.
-- **`components/vault/`** is the main flow. `journey.tsx` shows the next step until the first payment.
+- **`components/v3/`** is the main flow, and shares its parts with version 2 in `components/vault/`. `journey.tsx` shows
+  the next step until the first payment.
 - **`lib/session.tsx`** knows how far the user of version 1 is: wallet, network, Snap, key, vault. The key hash check in `openVault`
   has to pass before any screen shows a deposit form.
 - **`components/v1/send-screen.tsx`** goes through one payment: form, review, approval 1, approval 2, submit, result. If the

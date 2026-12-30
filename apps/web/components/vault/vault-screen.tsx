@@ -475,7 +475,7 @@ export function WrongWallet() {
   )
 }
 
-/** Everything on one page: connect, add the signer, create the vault, fund it, send. The proof is the last step. */
+/** Version 2, kept for the vaults that exist. New ones start at /vault, which has version 3. */
 export function VaultScreen() {
   const v2 = useVaults()
   const { deployment } = useSession()
@@ -484,16 +484,12 @@ export function VaultScreen() {
   return (
     <>
       <header className="page-head">
-        <h1>Your vault</h1>
-        <p className="lede">
-          It pays only when two different signatures approve: the one Ethereum uses today, and a post-quantum one.
+        <h1>Version 2 vaults</h1>
+        <p className="lede">This page is for vaults that you already have. They still need both signatures.</p>
+        <p>
+          MetaMask shows their payments as raw data, and PQ Signer as a hash. That can’t change, because a vault can’t
+          be upgraded. <Link href="/vault">Create a new vault</Link> to read what you sign, then send your ETH there.
         </p>
-        {deployment.v3 && (
-          <p>
-            <Link href="/v3">Version 3</Link> shows the payment itself in both wallets instead of a hash, and can
-            replace the ECDSA key too.
-          </p>
-        )}
       </header>
       <Journey
         stage={v2.stage}

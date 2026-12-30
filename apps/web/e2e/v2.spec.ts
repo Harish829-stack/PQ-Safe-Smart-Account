@@ -18,7 +18,7 @@ test('one vault with every algorithm', async ({ page }) => {
   await node.setBalance({ address: wallet.account.address, value: parseEther('10') })
   await wallet.install(page)
 
-  await page.goto('/vault')
+  await page.goto('/v2')
   await button(page, 'Connect MetaMask Flask').click()
   await button(page, 'Install PQ Signer').click()
   await expect(page.getByRole('heading', { name: 'Create a vault' })).toBeVisible()
@@ -90,7 +90,7 @@ test('one vault with every algorithm', async ({ page }) => {
   await test.step('without the current key', async () => {
     const [first] = wallet.flask.keys
     wallet.flask.keys.splice(0, wallet.flask.keys.length, ...(first ? [first] : []))
-    await page.goto('/vault')
+    await page.goto('/v2')
     await expect(page.getByText('PQ Signer does not have the ML-DSA-65 key')).toBeVisible()
   })
 })
@@ -99,7 +99,7 @@ test('regular MetaMask is sent to Flask', async ({ page, wallet }) => {
   await page.goto('/v1')
   await page.getByRole('button', { name: 'Connect MetaMask' }).click()
   await expect(page.getByRole('button', { name: 'Create the ML-DSA key' })).toBeVisible()
-  await page.goto('/vault')
+  await page.goto('/v2')
   await expect(page.getByText('You are connected with regular MetaMask')).toBeVisible()
   await expectAccessible(page, 'Regular MetaMask')
   expect(wallet.calls).not.toContain('wallet_requestSnaps')
