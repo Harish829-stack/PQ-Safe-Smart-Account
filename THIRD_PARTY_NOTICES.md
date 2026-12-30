@@ -36,7 +36,8 @@ talks to the official deployment.
 | [wevm/wagmi](https://github.com/wevm/wagmi) | 3.7.12 | MIT |
 | [TanStack/query](https://github.com/TanStack/query) | 5.109.0 | MIT |
 | [colinhacks/zod](https://github.com/colinhacks/zod) | 4.6.7 | MIT |
-| [IBM Plex Sans and Mono](https://github.com/IBM/plex), packaged by [Fontsource](https://github.com/fontsource/font-files) | 6.0.1 | OFL-1.1 |
+| [Rethink Sans](https://github.com/hans-thiessen/Rethink-Sans), packaged by [Fontsource](https://github.com/fontsource/font-files) | 6.0.0 | OFL-1.1 |
+| [IBM Plex Mono](https://github.com/IBM/plex), packaged by Fontsource | 6.0.1 | OFL-1.1 |
 
 The app and the Snap's test page serve the font files unchanged from their own server. Their licence text is in each
 `@fontsource` package.

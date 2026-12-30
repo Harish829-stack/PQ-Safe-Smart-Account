@@ -4,8 +4,8 @@ The web app for PQVault. **Sepolia testnet only.** Nothing here is audited.
 
 | Page | What it is for |
 |---|---|
-| `/` | The overview for clients: the attack in one click, NIST's dates, the video, our work, the setup in three steps and the limits. No wallet needed |
-| `/vault` | One flow from connecting MetaMask Flask to the first payment. It uses [version 3](../../docs/VERSION_3.md): readable messages, and both keys can be replaced |
+| `/` | The overview for clients: the three steps to the first payment, the attack in one click, our algorithms with a real payment each, NIST's dates, the video and the limits. No wallet needed |
+| `/vault` | From connecting MetaMask Flask to the first payment in three clicks. It uses [version 3](../../docs/VERSION_3.md): readable messages, and both keys can be replaced |
 | `/proof` | Lets anyone check a payment, without a wallet |
 | `/v1` | The first version, for regular MetaMask and for existing vaults |
 | `/v2` | [Version 2](../../docs/VERSION_2.md), for existing vaults |
@@ -27,10 +27,15 @@ Until `scripts/deploy.sh` has recorded a factory in `deployments/sepolia.json`, 
 - **Every decision about keys and signatures is in [`@pq-vault/signing`](../../packages/signing).** The app shows it.
 - **`components/landing/break-it.tsx`** attacks a recorded real payment. The browser checks its ECDSA signature, and the
   live contracts answer for the second one. It shows a result only if every answer is the expected one.
-- **`components/landing/try-it.tsx`** leads visitors to MetaMask Flask and adds PQ Signer with one click. It asks MetaMask
-  for nothing before that click.
-- **`components/v3/`** is the main flow, and shares its parts with version 2 in `components/vault/`. `journey.tsx` shows
-  the next step until the first payment.
+- **`components/setup/`** has the three steps, on the overview and on the vault's page. `use-setup.ts` runs everything that
+  is missing with one click: the connection, the network and PQ Signer. It asks MetaMask for nothing before that click.
+- **`components/v3/`** is the main flow. `use-operation.ts` runs a whole operation with one click, from the fee to the block,
+  and `operation.tsx` shows it. After an error it goes on from there, and asks for no signature twice unless the old one
+  has become worthless.
+- **`components/vault/`** is version 2, with a click for each approval.
+- **`lib/errors.ts`** says who has the problem: the visitor's wallet, the node, the bundler or the vault. The exact reason
+  is one click away. `lib/health.ts` asks the node and the bundler whether they work, before anybody signs.
+- **`components/seal.tsx`** draws the two circles. [Design](../../docs/DESIGN.md) says what they and the colors mean.
 - **`lib/session.tsx`** knows how far the user of version 1 is: wallet, network, Snap, key, vault. The key hash check in `openVault`
   has to pass before any screen shows a deposit form.
 - **`components/v1/send-screen.tsx`** goes through one payment: form, review, approval 1, approval 2, submit, result. If the

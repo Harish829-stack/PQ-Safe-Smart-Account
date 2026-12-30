@@ -6,7 +6,7 @@ The first half needs no wallet and suits everybody. The second half shows a live
 
 - The app's overview, at <http://localhost:3000> or on the public site.
 - A vault with some Sepolia ETH, made as in the [README](../README.md#try-it), in a second tab. Creating one live takes
-  too long. MetaMask Flask is unlocked and on Sepolia.
+  too long, because it needs three approvals and two blocks. MetaMask Flask is unlocked and on Sepolia.
 - A third tab with the proof page of an earlier payment, in case a block takes long.
 - For engineers: a terminal in the project folder.
 - If the client wants to try it too, send them [the three steps](https://pq-safe-smart-account-web.netlify.app/#try-it)
@@ -17,16 +17,16 @@ The first half needs no wallet and suits everybody. The second half shows a live
 | Time | Show | Say |
 |---|---|---|
 | 0:00 | **Overview** | "One signature protects a crypto account today. A large quantum computer could forge it." |
-| 0:10 | Click **Break the first signature** | "The ordinary account asks for nothing else, so the money would be gone. Our vault asks for a second signature, and its contract on Sepolia just refused." |
-| 0:30 | **Today's signatures have an end date** | "This is why it matters now. NIST deprecates ECDSA and RSA after 2030, and disallows them after 2035." |
-| 0:50 | The video, or **We have built this** for engineers | "You approve twice, a contract checks both. We have done it with four post-quantum algorithms." |
-| 1:20 | **Vault**, then **Send ETH**. Use your own address and 0.0001 | "Now a real payment on the test network." |
-| 1:35 | Sign in MetaMask, then in PQ Signer | "The first signature is the ordinary one. The second comes from a post-quantum key. Both windows show the amount and the recipient, not just a hash." |
-| 2:00 | **Send ETH: done**, then **See the proof** | "You don't have to believe this app. The proof page reads the transaction from Sepolia and repeats eight checks here in the browser." |
+| 0:10 | Click **Run the attack** | "The ordinary account asks for nothing else, so the money would be gone. Our vault asks for a second signature, and its contract on Sepolia just refused." |
+| 0:30 | **Four post-quantum algorithms** | "One vault has paid with all four, and kept its address at every change." |
+| 0:50 | **Today's signatures have an end date** | "This is why it matters now. NIST deprecates ECDSA and RSA after 2030, and disallows them after 2035." |
+| 1:20 | **Vault**, then **Send 0.001 ETH**. **Use my MetaMask account** fills in the recipient | "Now a real payment on the test network, with one click." |
+| 1:35 | Approve in MetaMask, then in PQ Signer. The windows open one after the other | "The first signature is the ordinary one. The second comes from a post-quantum key. Both windows show the amount and the recipient, not just a hash." |
+| 2:00 | **0.001 ETH sent**, then **See the proof** | "You don't have to believe this app. The browser has just read the transaction from Sepolia and repeated eight checks." |
 | 2:25 | **Change one byte and ask again** | "One changed byte, and the live contracts refuse it." |
-| 2:40 | **What this does and does not protect** | "What it is not: only the vault's approval is post-quantum, not Ethereum itself and not my normal account. Nothing here is audited, so this is a testnet demo. And if I lose either key, the vault is locked." |
+| 2:40 | **Security and limits** | "What it is not: only the vault's approval is post-quantum, not Ethereum itself and not my normal account. Nothing here is audited, so this is a testnet demo. And if I lose either key, the vault is locked." |
 
-For engineers, open the **Technical details** on each screen, or run `pnpm verify:tx <hash> --tamper` in the terminal.
+For engineers, open **Contracts behind this vault** and **Everything that both keys sign**, or run `pnpm verify:tx <hash> --tamper` in the terminal.
 
 ## Questions you may get
 
@@ -44,6 +44,7 @@ For engineers, open the **Technical details** on each screen, or run `pnpm verif
 ## If something goes wrong
 
 - **The payment waits for longer than 30 seconds:** continue with the proof page in the third tab, and say so.
-- **The bundler refuses it:** show the error, and explain that a hosted bundler may do that.
+- **The bundler refuses it or is not answering:** the page says so, and that the vault is not affected. Look at the dot next to
+  **Sepolia** before you start: it is green when the node and the bundler both answer.
 - **The attack shows an error:** the Sepolia node did not answer. Click again. The page never shows a stored result.
 - Never show a recorded result as if it were live.

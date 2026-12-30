@@ -49,15 +49,14 @@ pnpm run app
 
 `setup` downloads the pinned sources and packages. `app` builds the app and serves it at <http://localhost:3000>.
 
-**3. Make your first payment.** Open the vault at <http://localhost:3000/vault>. It guides you through these steps:
+**3. Make your first payment.** Open the vault at <http://localhost:3000/vault>. Three clicks on the page lead to it, and
+MetaMask asks you to approve each part:
 
-| Step | What you do |
+| Click | What happens |
 |---|---|
-| Connect | Connect MetaMask Flask, and switch to Sepolia |
-| Add the signer | Install our Snap, [PQ Signer](snap/README.md) |
-| Create the vault | Confirm the risk. PQ Signer makes the post-quantum key, and a normal MetaMask transaction creates the vault |
-| Add test ETH | Send some Sepolia ETH to the vault. The app offers this only after it has checked the vault's keys |
-| Send a payment | Enter an address and an amount, then approve once in MetaMask and once in PQ Signer |
+| **Connect MetaMask** | MetaMask Flask connects, switches to Sepolia and adds our Snap, [PQ Signer](snap/README.md) |
+| **Create the vault with 0.01 ETH** | PQ Signer makes the post-quantum key. A normal MetaMask transaction creates the vault. Once the page has checked the vault's keys, a second one adds the test ETH |
+| **Send 0.001 ETH** | You approve once in MetaMask and once in PQ Signer. Both show the amount and the recipient. The recipient is filled in with your own account, and you can change it |
 
 **With regular MetaMask,** use the [first version](http://localhost:3000/v1) of the vault. It works with the QuantumShield
 Snap and ML-DSA-65 only. Its existing vaults stay available there.
@@ -76,9 +75,9 @@ than a few days, set `SEPOLIA_RPC_URL` to [a node that keeps old events](docs/AR
 
 | Problem | What to do |
 |---|---|
-| MetaMask Flask was not found | Use Chrome, install Flask, turn regular MetaMask off, and load the page again |
-| The bundler refuses the payment | [Run your own bundler](docs/BUNDLER.md) |
-| Requests are slow or refused | Copy `.env.example` to `.env` and add your own Sepolia node |
+| The first step still says **Get MetaMask Flask** | Use Chrome, install Flask, turn regular MetaMask off, and load the page again |
+| The bundler refuses the payment, or is not answering | Wait a few minutes, or [run your own bundler](docs/BUNDLER.md). The vault and its ETH are not affected |
+| Sepolia's node gives no complete answer | Try again. If it stays, copy `.env.example` to `.env` and add your own Sepolia node |
 
 ## What this does and does not protect
 
@@ -88,7 +87,7 @@ than a few days, set `SEPOLIA_RPC_URL` to [a node that keeps old events](docs/AR
 - **The ML-DSA verifier is unaudited** and marked as not for production by its authors. Nobody outside this project has
   reviewed the vault either.
 - **Losing either key locks the vault.** There is no recovery. Your MetaMask recovery phrase does not restore the ML-DSA
-  key, which lives only in the Snap. You confirm this before you create a vault. The app never asks for the Snap's
+  key, which lives only in the Snap. The page says so before you create a vault. The app never asks for the Snap's
   exported secret key, and you should never paste it anywhere.
 - **Keys of version 1 cannot be rotated.** To change them, create a new vault and send the funds there.
   [Version 2](docs/VERSION_2.md) can change its post-quantum key, and [version 3](docs/VERSION_3.md) both keys.
@@ -125,6 +124,7 @@ the contracts of version 1. For the others, see [`sepolia-v2.json`](deployments/
 | [PQ Signer Snap](snap/README.md) | How do I try ML-DSA-44, SLH-DSA and Falcon in MetaMask Flask? |
 | [Version 2](docs/VERSION_2.md) | How do I choose the post-quantum algorithm, and change it later? |
 | [Version 3](docs/VERSION_3.md) | How do I read what I sign, and replace the ECDSA key too? |
+| [Design](docs/DESIGN.md) | How does the app look and speak, and why? |
 | [Hosting](docs/HOSTING.md) | How do I put the app on Netlify? |
 | [Demo script](docs/DEMO_SCRIPT.md) | How do I show this in three minutes? |
 | [Security policy](SECURITY.md), [contributing](CONTRIBUTING.md) | How do I report a problem or change something? |
