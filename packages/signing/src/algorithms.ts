@@ -23,7 +23,7 @@ export interface Algorithm {
   readonly keyBytes: number
   /** The signature as the on-chain verifier reads it. */
   readonly signatureBytes: number
-  /** Never sign an operation with a lower verification gas limit, whatever the bundler says. */
+  /** Covers the verifier's work with a margin. What the bundler estimates for the rest of the validation comes on top. */
   readonly minVerificationGas: bigint
   /** From `@noble/post-quantum`, which shares no code with the contracts. */
   readonly signer: Signer

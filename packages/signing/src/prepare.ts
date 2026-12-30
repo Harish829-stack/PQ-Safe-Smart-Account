@@ -1,8 +1,18 @@
-import { bytesToHex, concatHex, type Hash, type Hex, hexToBigInt, type PublicClient, size, toHex } from 'viem'
+import {
+  bytesToHex,
+  concatHex,
+  type Hash,
+  type Hex,
+  hexToBigInt,
+  type PublicClient,
+  type RpcRequestError,
+  size,
+  toHex,
+} from 'viem'
 import type { BundlerClient } from 'viem/account-abstraction'
 import { ALGORITHMS, type AlgorithmName } from './algorithms.ts'
 import { ENTRY_POINT } from './constants.ts'
-import { VaultError } from './errors.ts'
+import { findError, VaultError } from './errors.ts'
 import { checkHashes } from './messages.ts'
 import { type Call, encodeCalls, type Operation } from './operation.ts'
 import { bundlerError } from './reasons.ts'
@@ -29,10 +39,7 @@ export const MIN_VERIFICATION_GAS = ALGORITHMS['ML-DSA-65'].minVerificationGas
 const withMargin = (gas: bigint) => (gas * 12n) / 10n
 const max = (a: bigint, b: bigint) => (a > b ? a : b)
 
-/**
- * A signature for gas estimates. It has the vault's real key and a real post-quantum signature by a throwaway key, so the
- * verifier does all of its work. Random bytes would fail early and give an estimate that is far too low.
- */
+/** A complete signature that is valid for nobody: the given key, and a real post-quantum signature by a throwaway one. */
 export function sampleSignature(expandedKey: Hex, algorithm: AlgorithmName = 'ML-DSA-65'): Hex {
   const { signer, toVerifierSignature } = ALGORITHMS[algorithm]
   const { secretKey } = signer.keygen()
@@ -44,9 +51,9 @@ export function sampleSignature(expandedKey: Hex, algorithm: AlgorithmName = 'ML
 }
 
 /**
- * The same size, but with another key, which a vault refuses before it calls the verifier. A bundler looks for the lowest
- * gas limit by validating an operation about ten times inside one call. With the verifier's work in each of them, that
- * can need more gas than one transaction may use.
+ * The signature for gas estimates. It has the size of a real one, but another key, which a vault refuses before it calls
+ * the verifier. A bundler looks for the lowest gas limit by validating an operation about ten times inside one call. With
+ * the verifier's work in each of them, that needs more gas than Pimlico allows for a new vault with ML-DSA-65.
  */
 export function refusedSignature({ expanded, algorithm }: Vault['key']): Hex {
   // No zero byte, because those are cheaper to send.
@@ -126,7 +133,7 @@ export async function prepareOperation({
   const estimate = await estimateWithBundler(
     bundler,
     isPayment ? draft : { ...draft, callData: STAND_IN },
-    vault.version === 3 ? refusedSignature(vault.key) : sampleSignature(vault.key.expanded, vault.key.algorithm),
+    refusedSignature(vault.key),
   )
   const { minVerificationGas } = ALGORITHMS[vault.key.algorithm]
   const extraBytes = isPayment ? 0 : size(callData) - size(STAND_IN)
@@ -138,11 +145,12 @@ export async function prepareOperation({
       vault.version === 3 && !isPayment
         ? callGas + callGas / 20n + 30_000n
         : withMargin(max(estimate.callGasLimit, callGas)),
-    // For version 3 the bundler did not run the verifier. These contracts never change, so the measured gas stays right.
+    // The bundler estimated everything around the verifier, such as the storage that a first payment creates. It did not
+    // run the verifier. That contract never changes, so its measured gas stays right.
     verificationGasLimit:
-      vault.version === 3
-        ? minVerificationGas + MESSAGE_BYTE_GAS * BigInt(size(callData))
-        : max(withMargin(estimate.verificationGasLimit), minVerificationGas),
+      minVerificationGas +
+      withMargin(estimate.verificationGasLimit) +
+      (vault.version === 3 ? MESSAGE_BYTE_GAS * BigInt(size(callData)) : 0n),
     // Charged in full whether it is needed or not, and the bundler checks it with the same formula: no margin.
     preVerificationGas: estimate.preVerificationGas + DATA_BYTE_GAS * BigInt(extraBytes),
   }
@@ -167,6 +175,9 @@ export async function isCurrent({
   return nonce === operation.nonce && fees.maxFeePerGas <= operation.maxFeePerGas
 }
 
+/** ERC-7769's code for an operation that passed validation, and then its call reverted. */
+const CALL_REVERTED = -32521
+
 const cannotPayFee = (cause?: unknown) =>
   new VaultError('INSUFFICIENT_FUNDS', 'The vault cannot pay for this and the network fee.', cause)
 
@@ -180,9 +191,8 @@ async function estimateWithBundler(bundler: BundlerClient, operation: Operation,
       entryPointAddress: ENTRY_POINT,
     } as unknown as Parameters<typeof bundler.estimateUserOperationGas>[0])
   } catch (cause) {
-    const error = bundlerError(cause)
     // The call has just worked on its own. The bundler takes the fee from the vault first, and then it fails.
-    if (error instanceof VaultError && /reverted during simulation/i.test(error.message)) throw cannotPayFee(cause)
-    throw error
+    if (findError<RpcRequestError>(cause, 'RpcRequestError')?.code === CALL_REVERTED) throw cannotPayFee(cause)
+    throw bundlerError(cause)
   }
 }

@@ -105,7 +105,8 @@ flowchart LR
   code, so nobody can upgrade it. Full copies would have cost 14 to 22 million gas each.
 - **The library measures the verifier's gas once, not for each payment.** A bundler finds a gas limit by validating an
   operation about ten times inside one call, and with a real signature that can exceed the limit of a transaction. So the
-  library sends it a sample that the vault refuses at once, and uses the measured gas of the algorithm.
+  library sends it a sample that the vault refuses at once, and adds the measured gas of the algorithm to the bundler's
+  answer. It does the same for versions 1 and 2.
 - **OpenZeppelin stays at 5.1.0,** the copy that versions 1 and 2 share. 5.7.0 is the current release. No advisory was
   found for the parts in use.
 

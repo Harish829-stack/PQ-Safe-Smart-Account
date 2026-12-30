@@ -105,7 +105,10 @@ bytes:
 4. Only if all of this holds, it emits `HybridSignatureVerified` and returns 0. Otherwise it returns 1, and the
    EntryPoint refuses the operation.
 
-Step 3 also runs when step 2 failed, so that a bundler's gas estimate with a sample signature includes it.
+Step 3 also runs when step 2 failed, so that a bundler's gas estimate with a sample signature includes it. The app
+doesn't rely on that: it sends the bundler a signature that step 1 refuses, and adds the measured gas of the verifier. A
+bundler repeats the validation about ten times for one estimate, and with the verifier's work in each of them, Pimlico's
+failed for a new vault with ML-DSA-65.
 
 ## Proving a payment
 
@@ -130,7 +133,8 @@ The vault is charged more than the transaction uses, because the bundler adds it
 
 Without configuration, the app and the scripts read Sepolia through a public node. That node keeps events for about a
 week, and refuses searches over more than 50,000 blocks. For older payments, set `SEPOLIA_RPC_URL` in `.env` to a node
-that keeps all events. The app then still asks the public node when yours fails.
+that keeps all events. The app then still asks the public node when yours fails, unless `SEPOLIA_RPC_FALLBACK_URL` names
+another one. Take that one from another provider, because both would fail together otherwise.
 
 ## Limits by design
 

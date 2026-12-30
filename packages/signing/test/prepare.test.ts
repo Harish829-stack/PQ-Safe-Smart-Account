@@ -80,11 +80,12 @@ describe('preparing', () => {
     expect(maxFee).toBe((callGasLimit + verificationGasLimit + preVerificationGas) * FEES.maxFeePerGas)
   })
 
-  test("estimates with a complete signature and the vault's real key", async () => {
+  test('estimates with a signature of the real size that the vault refuses before the expensive part', async () => {
     const { estimated } = await prepare({})
     const { mldsa, expandedKey } = decodeSignature(estimated[0]?.signature ?? '0x')
     expect(mldsa).toHaveLength(2 + 2 * 3309)
-    expect(expandedKey).toBe(vault.key.expanded)
+    expect(expandedKey).toHaveLength(vault.key.expanded.length)
+    expect(expandedKey).not.toBe(vault.key.expanded)
   })
 
   test('takes the fees from the bundler, with 20% room for the base fee to rise, unless they are given', async () => {
@@ -106,11 +107,15 @@ describe('preparing', () => {
     expect(await isCurrent({ client, bundler, prepared })).toBe(expected)
   })
 
-  test.each([
-    ['the minimum when the estimate is low', 100_000n, MIN_VERIFICATION_GAS],
-    ['the estimate plus 20% when that is more', 2_000_000n, 2_400_000n],
-  ])('sets the verification gas to %s', async (_, verificationGas, expected) => {
-    expect((await prepare({ verificationGas })).operation.verificationGasLimit).toBe(expected)
+  test("adds the verifier's measured gas to the bundler's estimate plus 20%", async () => {
+    // Pimlico's answers on Sepolia, for a vault's first payment and for a later one.
+    for (const [estimate, withMargin] of [
+      [239_564n, 287_476n],
+      [91_249n, 109_498n],
+    ] as const)
+      expect((await prepare({ verificationGas: estimate })).operation.verificationGasLimit).toBe(
+        MIN_VERIFICATION_GAS + withMargin,
+      )
   })
 
   test.each([
@@ -140,18 +145,24 @@ describe('preparing', () => {
     })
   })
 
-  test('passes on why the bundler could not estimate', async () => {
+  const SIMULATION = 'UserOperation reverted during simulation with reason:'
+  test.each([
+    ['the bundler is out of balance', -32500, 'BUNDLER_REJECTED', 'the bundler is out of balance'],
+    // Alto's words when its own simulation ran out of gas. The vault's ETH has nothing to do with it.
+    [`${SIMULATION} Sender does not implement validateUserOp`, -32500, 'BUNDLER_REJECTED', 'Sender does not implement'],
+    [`${SIMULATION} 0x`, -32521, 'INSUFFICIENT_FUNDS', 'cannot pay for this and the network fee'],
+  ])('tells why the bundler could not estimate: %s', async (message, rpcCode, code, text) => {
     const { client } = mockNode(
       { getNonce: 5n, balanceOf: 0n },
       { eth_getBalance: () => toHex(parseEther('2')), eth_estimateGas: () => '0x1' },
     )
     const { bundler } = mockBundler({
       eth_estimateUserOperationGas: () => {
-        throw rpcError('eth_estimateUserOperationGas', 'the bundler is out of balance')
+        throw rpcError('eth_estimateUserOperationGas', message, rpcCode)
       },
     })
     const refusal = prepareOperation({ client, bundler, vault, calls: ONE_ETH, fees: FEES })
-    await expect(refusal).rejects.toMatchObject({ code: 'BUNDLER_REJECTED' })
-    await expect(refusal).rejects.toThrow('the bundler is out of balance')
+    await expect(refusal).rejects.toMatchObject({ code })
+    await expect(refusal).rejects.toThrow(text)
   })
 })
