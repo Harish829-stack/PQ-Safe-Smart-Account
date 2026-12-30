@@ -21,7 +21,13 @@ const upstreamAnswer = z.object({
   error: z.object({ code: z.number(), message: z.string(), data: z.unknown().optional() }).optional(),
 })
 
-/** Asks one upstream server. Throws if it gives no JSON-RPC answer. */
+/** Only these may answer null, for something that is not in a block yet. */
+const MAY_BE_NULL = ['eth_getTransactionByHash', 'eth_getTransactionReceipt', 'eth_getUserOperationReceipt']
+
+/**
+ * Asks one upstream server. Throws if it gives no JSON-RPC answer. A busy node can answer without a result. Passed on as
+ * null, that looks to the page like a contract without code, or a vault that doesn't exist.
+ */
 export async function askUpstream(url: string, request: RpcRequest, timeoutMs = 20_000): Promise<RpcAnswer> {
   const response = await fetch(url, {
     method: 'POST',
@@ -30,8 +36,11 @@ export async function askUpstream(url: string, request: RpcRequest, timeoutMs = 
     signal: AbortSignal.timeout(timeoutMs),
     cache: 'no-store',
   })
-  const answer = upstreamAnswer.parse(await response.json())
-  return answer.error ? { error: answer.error } : { result: answer.result ?? null }
+  const { result, error } = upstreamAnswer.parse(await response.json())
+  if (error) return { error }
+  if (result === undefined || (result === null && !MAY_BE_NULL.includes(request.method)))
+    throw new Error('The answer has no result.')
+  return { result }
 }
 
 /** Reads at most `limit` bytes, whatever Content-Length says. Returns undefined if there are more. */

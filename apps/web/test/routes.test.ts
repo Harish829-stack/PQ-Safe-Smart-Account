@@ -1,9 +1,10 @@
 // The two server routes. The upstream servers are MOCKS here: no request leaves this process.
 import { ENTRY_POINT } from '@pq-vault/signing'
+import { createPublicClient, http, parseAbi } from 'viem'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const SECRET = 'mock-key-that-must-not-leak'
-const VAULT = `0x${'11'.repeat(20)}`
+const VAULT = `0x${'11'.repeat(20)}` as const
 const HASH = `0x${'22'.repeat(32)}`
 
 const mockUpstream = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
@@ -187,5 +188,46 @@ describe('chain route', () => {
     const { json } = await post('rpc', rpc('eth_call', [{ to: VAULT, data: '0x' }, 'latest']))
     expect(json.error).toEqual(error)
     expect(mockUpstream).toHaveBeenCalledTimes(1)
+  })
+
+  // Read as "0x", they would look like a contract without code, or a vault that doesn't exist.
+  const EMPTY = [
+    ['no result', {}],
+    ['null', { jsonrpc: '2.0', id: 1, result: null }],
+  ] as const
+
+  it.each(EMPTY)('never passes on an answer with %s', async (_, answer) => {
+    vi.stubEnv('SEPOLIA_RPC_URL', 'https://node.example')
+    const call = rpc('eth_call', [{ to: VAULT, data: '0x' }, 'latest'])
+    mockUpstream.mockResolvedValueOnce(Response.json(answer))
+    expect((await post('rpc', call)).json.result).toBe('0x1') // from the second node
+    expect(mockUpstream).toHaveBeenCalledTimes(2)
+
+    mockUpstream.mockImplementation(async () => Response.json(answer))
+    const { status, json } = await post('rpc', call)
+    expect([status, json.result]).toEqual([502, undefined])
+  })
+
+  it.each(EMPTY)('lets the page read a contract although every node first answers with %s', async (_, answer) => {
+    vi.stubEnv('SEPOLIA_RPC_URL', 'https://node.example')
+    const word = `0x${'00'.repeat(12)}${'11'.repeat(20)}`
+    mockUpstream
+      .mockImplementation(async () => Response.json({ jsonrpc: '2.0', id: 1, result: word }))
+      .mockResolvedValueOnce(Response.json(answer))
+      .mockResolvedValueOnce(Response.json(answer))
+    const { POST } = await import('../app/api/rpc/route.ts')
+    const transport = http('http://localhost/api/rpc', { fetchFn: (url, init) => POST(new Request(url, init)) })
+    const owner = await createPublicClient({ transport }).readContract({
+      address: VAULT,
+      abi: parseAbi(['function ecdsaOwner() view returns (address)']),
+      functionName: 'ecdsaOwner',
+    })
+    expect(owner).toBe(VAULT)
+  })
+
+  it('passes on null for a transaction that is not in a block yet', async () => {
+    mockUpstream.mockResolvedValueOnce(Response.json({ jsonrpc: '2.0', id: 1, result: null }))
+    const { status, json } = await post('rpc', rpc('eth_getTransactionReceipt', [HASH]))
+    expect([status, json.result]).toEqual([200, null])
   })
 })
