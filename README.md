@@ -104,7 +104,9 @@ than a few days, set `SEPOLIA_RPC_URL` to [a node that keeps old events](docs/AR
 | Keccak helper | [`0x305407fA59519Eb3fF6C4D9800A5b09645F1cD72`](https://sepolia.etherscan.io/address/0x305407fA59519Eb3fF6C4D9800A5b09645F1cD72) | Bytecode from [fireblocks-labs/evm-ml-dsa-verifier](https://github.com/fireblocks-labs/evm-ml-dsa-verifier) |
 | EntryPoint v0.9 | [`0x433709009B8330FDa32311DF1C2AFA402eD8D009`](https://sepolia.etherscan.io/address/0x433709009B8330FDa32311DF1C2AFA402eD8D009#code) | [eth-infinitism/account-abstraction](https://github.com/eth-infinitism/account-abstraction/tree/v0.9.0) |
 
-Transactions, code hashes and compiler settings are in [`deployments/sepolia.json`](deployments/sepolia.json).
+Transactions, code hashes and compiler settings are in [`deployments/sepolia.json`](deployments/sepolia.json). These are
+the contracts of version 1. For the others, see [`sepolia-v2.json`](deployments/sepolia-v2.json) and
+[`sepolia-v3.json`](deployments/sepolia-v3.json).
 
 ## Documentation
 
@@ -119,7 +121,7 @@ Transactions, code hashes and compiler settings are in [`deployments/sepolia.jso
 | [Your own bundler](docs/BUNDLER.md) | What if no hosted bundler takes the payments? |
 | [PQ Signer Snap](snap/README.md) | How do I try ML-DSA-44, SLH-DSA and Falcon in MetaMask Flask? |
 | [Version 2](docs/VERSION_2.md) | How do I choose the post-quantum algorithm, and change it later? |
-| [Version 3](docs/VERSION_3.md) | How do I read what I sign, and replace the ECDSA key too? Not deployed yet |
+| [Version 3](docs/VERSION_3.md) | How do I read what I sign, and replace the ECDSA key too? |
 | [Hosting](docs/HOSTING.md) | How do I put the app on Netlify? |
 | [Demo script](docs/DEMO_SCRIPT.md) | How do I show this in three minutes? |
 | [Security policy](SECURITY.md), [contributing](CONTRIBUTING.md) | How do I report a problem or change something? |

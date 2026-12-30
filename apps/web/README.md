@@ -8,7 +8,7 @@ The web app for PQVault. **Sepolia testnet only.** Nothing here is audited.
 | `/vault` | One flow from connecting MetaMask Flask to the first payment. It uses [version 2](../../docs/VERSION_2.md) |
 | `/proof` | Lets anyone check a payment, without a wallet |
 | `/v1` | The first version, for regular MetaMask and for existing vaults |
-| `/v3` | [Version 3](../../docs/VERSION_3.md): readable messages, and both keys can be replaced. Says so until it is deployed |
+| `/v3` | [Version 3](../../docs/VERSION_3.md): readable messages, and both keys can be replaced |
 
 Every page says the plain result first. The exact values are one click away, under **Technical details**.
 

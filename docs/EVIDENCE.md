@@ -75,6 +75,8 @@ that it doesn't know.
 | 2 | Falcon verifier | [`0x6f04db7f…37b959`](https://sepolia.etherscan.io/tx/0x6f04db7f92c767ba7aac0fa8791099b3ede67b449324c69b4ad7e6bc9137b959) | 27,466,452 |
 | 2 | Falcon adapter | [`0x3ac20ce0…26108c`](https://sepolia.etherscan.io/tx/0x3ac20ce0e236b8cb7d6bbfaad3f1f6b861152535e32200debfafa86b2026108c) | 1,592,820 |
 | 2 | Vault factory | [`0x69c02639…569a31`](https://sepolia.etherscan.io/tx/0x69c02639e0849fdc017702ca83ce1c2fde577ddef5b6b546001d733783569a31) | 9,272,290 |
+| 3 | `PQKeys` | [`0x36cb42ce…4738c2`](https://sepolia.etherscan.io/tx/0x36cb42ceec2c4e4af91e94a8460b704c27b4deac1ccca135b51175613a4738c2) | 13,373,147 |
+| 3 | Vault factory, with the vault's code | [`0x8ddf6a46…6c38c4`](https://sepolia.etherscan.io/tx/0x8ddf6a46cc7d11ccff22008337211ccad75f4f17ddab8a961216ad66486c38c4) | 17,787,831 |
 
 - **The live factory of version 1 is this code.** `pnpm test:fork` compares its bytecode, and that of a vault it
   creates, with a fresh build. The bytecode includes a hash of the sources.
@@ -83,5 +85,7 @@ that it doesn't know.
   hand-written bytecode without Solidity source. The verifier checks its code hash.
 - **Version 2:** the live code of all six contracts has the hashes in
   [`deployments/sepolia-v2.json`](../deployments/sepolia-v2.json), checked on 29 December 2026.
+- **[Version 3](VERSION_3.md):** the code hashes in [`deployments/sepolia-v3.json`](../deployments/sepolia-v3.json) are
+  those of a separate build of the same commit. No vault or payment is recorded yet.
 
 The raw records of each run are in [`evidence/`](evidence/README.md).

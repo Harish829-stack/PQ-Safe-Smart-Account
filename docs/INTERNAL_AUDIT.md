@@ -25,8 +25,9 @@ It is rated as if the vaults held real funds. On a testnet, nothing here is urge
 
 **The deployed contracts can't be changed,** so versions 1 and 2 keep every finding.
 
-**[Version 3](VERSION_3.md) fixes M-01, M-02 and L-04, and the second case of L-01.** Its contracts were written after this
-review, by the same assistant, and are not part of it. H-01, M-03, L-02, I-01 and I-02 are open there as well.
+**[Version 3](VERSION_3.md), live on Sepolia since 30 December 2026, fixes M-01, M-02 and L-04, and the second case of
+L-01.** Its contracts were written after this review, by the same assistant, and are not part of it. H-01, M-03, L-02,
+I-01 and I-02 are open there as well.
 
 | ID | Finding | v1 | v2 |
 |---|---|---|---|

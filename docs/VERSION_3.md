@@ -13,8 +13,18 @@ are unaudited.**
 It also fixes the second case of **L-01**: after any change of a key, everything signed before is worthless, also when
 the old key comes back.
 
-**State:** not deployed yet. [`deployments/sepolia-v3.json`](../deployments/sepolia-v3.json) gets the addresses. Until
-then, the web app's page `/v3` says so. The **Vault** page keeps version 2, and links to version 3 once it is deployed.
+**State:** the contracts are live on Sepolia since 30 December 2026, with the addresses in
+[`deployments/sepolia-v3.json`](../deployments/sepolia-v3.json). No vault or payment with them is recorded yet. The web
+app has a page for version 3, `/v3`, and its **Vault** page keeps version 2 and links there. Both need PQ Signer 0.4.0,
+which is on [npm](https://www.npmjs.com/package/pq-signer-snap) since the same day.
+
+| Contract | Address | Gas to deploy |
+|---|---|---|
+| Factory | [`0x6Df88317027055D936DFCD21141Ba07A9399c472`](https://sepolia.etherscan.io/address/0x6Df88317027055D936DFCD21141Ba07A9399c472) | 17,787,831, with the vault's code |
+| Vault's code, made by the factory | [`0xdA512baAFcD9457e1e6D0034307b4565224Ecf1F`](https://sepolia.etherscan.io/address/0xdA512baAFcD9457e1e6D0034307b4565224Ecf1F) | In the line above |
+| `PQKeys` | [`0xbaec71B9b9568F5eBE18C5407ac1b67E38100196`](https://sepolia.etherscan.io/address/0xbaec71B9b9568F5eBE18C5407ac1b67E38100196) | 13,373,147 |
+
+The Keccak helper and the four verifiers are those of versions 1 and 2.
 
 ## What you sign
 
@@ -101,17 +111,18 @@ flowchart LR
 
 ## Deploy
 
-Publish PQ Signer 0.4.0 first, because the web app asks for exactly that version, for version 2 as well.
+The contracts are deployed. This is how to repeat it:
 
 ```sh
-cd snap && npm publish && cd ..
 scripts/deploy-v3.sh <keystore-account>
 scripts/verify-source-v3.sh
 ```
 
-The deployment sends two transactions, which use about 31 million gas together. It shows the cost and asks first. If one
-fails, run it again. The last command is optional, and puts the source on Etherscan. Then commit
-`deployments/sepolia-v3.json` and build the web app again.
+The first command sent two transactions, which used 31,160,978 gas and cost 0.00157 test ETH. It shows the cost and asks
+first. A second run skips what exists. The second command puts the source on Etherscan.
+
+The web app asks for exactly PQ Signer 0.4.0, for version 2 as well. A newer Snap has to be on npm before the web app
+that asks for it goes live.
 
 ## What was checked
 
@@ -126,9 +137,10 @@ fails, run it again. The last command is optional, and puts the source on Ethers
 | Deliberate bugs in the contracts | 27 of 29 caught. The other two only remove a check of a signature's length, which every verifier repeats |
 | Slither | [Triaged](SLITHER.md) |
 | Compiler bug SOL-2026-10 | Not affected |
+| Live code on Sepolia | The three code hashes that the deployment read are those of a separate build of commit `2f42075`, checked on 30 December 2026 |
 
 **Unverified:** the messages in a real MetaMask Flask, a hosted bundler such as Pimlico's with a change to ML-DSA-65, and
-anything on Sepolia itself.
+any vault or payment on Sepolia itself.
 
 ## Known limits
 
