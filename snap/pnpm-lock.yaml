@@ -21,9 +21,9 @@ importers:
         specifier: 2.58.15
         version: 2.58.15(typescript@7.1.2)
     devDependencies:
-      '@fontsource-variable/ibm-plex-sans':
-        specifier: 6.0.1
-        version: 6.0.1
+      '@fontsource-variable/rethink-sans':
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/ibm-plex-mono':
         specifier: 6.0.1
         version: 6.0.1
@@ -328,8 +328,8 @@ packages:
   '@ethersproject/web@5.8.0':
     resolution: {integrity: sha512-j7+Ksi/9KfGviws6Qtf9Q7KCqRhpwrYKQPs+JBA/rKVFF/yaWLHJEH3zfVP2plVu+eys0d2DlFmhoQJayFewcw==}
 
-  '@fontsource-variable/ibm-plex-sans@6.0.1':
-    resolution: {integrity: sha512-1JKylNcfUTqACAuvHqRrbdDrBOzDWximB7Ja8hkjTccIbOTi71I98LIet5qVmV0UO7HZ7D3r+lc7Yyy+Wo0WCQ==}
+  '@fontsource-variable/rethink-sans@6.0.0':
+    resolution: {integrity: sha512-Q8L1AK6NO1gT97ukCVHLYmjaaj5D/aomBKkpoiJdmh1wKjxTpMiYNZ3Sh347xlaU1xK4ndz0tve43ghprS5XJw==}
 
   '@fontsource/ibm-plex-mono@6.0.1':
     resolution: {integrity: sha512-toZqdB27XPNgxVFgI9Tb+plJW+bYpppIKFObbFZCG31Vf5RC3e5xvRK1n7vxTTVGf3Z7qfHvFmTZ/GaawWpY5w==}
@@ -3613,7 +3613,7 @@ snapshots:
       '@ethersproject/properties': 5.8.0
       '@ethersproject/strings': 5.8.0
 
-  '@fontsource-variable/ibm-plex-sans@6.0.1': {}
+  '@fontsource-variable/rethink-sans@6.0.0': {}
 
   '@fontsource/ibm-plex-mono@6.0.1': {}
 

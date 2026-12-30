@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PQ Signer Snap: post-quantum signatures in MetaMask</title>
-<meta name="description" content="Try ML-DSA, SLH-DSA and Falcon signatures in MetaMask Flask or directly in your browser, and see each one checked.">
+<title>PQ Signer: post-quantum signatures in MetaMask</title>
+<meta name="description" content="Create an ML-DSA, SLH-DSA or Falcon key in MetaMask Flask or in your browser, sign a message, and see the signature checked.">
 <link rel="icon" href="images/icon.svg">
-<link rel="preload" href="fonts/ibm-plex-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/rethink-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
 {
@@ -20,189 +20,132 @@
 <script type="module" src="main.mjs"></script>
 </head>
 <body>
-<a class="skip-link" href="#demo">Skip to the demo</a>
-<p class="testnet-banner">Experimental, for testing only. Nobody independent has audited the cryptography.</p>
-<header class="site-header">
-  <a class="wordmark" href="./">PQ Signer Snap</a>
-  <nav aria-label="Main">
-    <a href="#demo">Demo</a>
+<a class="skip-link" href="#start">Skip to the three steps</a>
+<header class="topbar">
+  <a class="brand" href="./">
+    <svg viewBox="0 0 200 128" aria-hidden="true"><circle cx="66" cy="64" r="60" fill="#ffd3a1"/><circle cx="134" cy="64" r="60" fill="#cdc6ff"/><path d="M100 14.56A60 60 0 0 1 100 113.44A60 60 0 0 1 100 14.56Z" fill="#d2fb8f"/></svg>
+    PQ Signer
+  </a>
+  <nav class="nav" aria-label="Main">
     <a href="#algorithms">Algorithms</a>
     <a href="#how">How it works</a>
-    <a href="https://pq-safe-smart-account-web.netlify.app/">Vault demo</a>
     <a href="https://github.com/Harish829-stack/PQ-Safe-Smart-Account/tree/main/snap">Source</a>
   </nav>
+  <a class="button secondary small" href="https://pq-safe-smart-account-web.netlify.app/vault">Open PQ Vault</a>
 </header>
 
 <main>
-  <section class="hero">
-    <div class="page-head">
-      <h1>Post-quantum signatures, inside MetaMask</h1>
-      <p class="lede">Quantum computers may one day forge the signatures that wallets use today. PQ Signer adds five kinds
-        of signature that are designed to resist them. Sign a message, watch it being checked, then try to break it.</p>
-      <div class="actions">
-        <a class="button primary" href="#demo">Try the demo</a>
-        <a class="button secondary" href="#algorithms">Compare the algorithms</a>
-      </div>
+  <section class="hero" id="start" aria-labelledby="title">
+    <div class="hero-text">
+      <h1 id="title">Post-quantum signatures inside MetaMask</h1>
+      <p class="lede">Create a key, sign a message and see it checked. PQ Signer adds five kinds of signature that are
+        designed to resist quantum computers.</p>
     </div>
-    <figure class="sizes">
-      <div class="size slh"><b>SLH-DSA-SHA2-128s</b> 7,856 bytes
-        <div class="size mldsa"><b>ML-DSA-44</b> 2,420 bytes
-          <div class="size falcon1024"><b>Falcon-1024</b> 1,280 bytes
-            <div class="size falcon512"><b>Falcon-512</b> 666 bytes
-              <div class="size ecdsa"></div>
-              <span class="today"><b>Today</b> 65 bytes</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <figcaption>The price is size. Each area shows how much data one signature takes, next to the ECDSA signature that
-        Ethereum uses today.</figcaption>
-    </figure>
-  </section>
 
-  <section id="demo" class="demo" aria-labelledby="demo-title">
-    <h2 id="demo-title" class="title">Sign something yourself</h2>
-    <ol class="steps">
-      <li class="step" id="step-connect">
-        <h3 tabindex="-1">Choose where your key lives <span class="step-state"></span></h3>
-        <div class="step-now">
-          <div class="stack" id="with-flask" hidden>
-            <p id="flask-text"></p>
-            <div class="actions">
-              <button type="button" class="button primary" id="connect">Connect MetaMask Flask</button>
-              <button type="button" class="button secondary" data-temporary>Use a temporary key</button>
-            </div>
-          </div>
-          <div class="stack" id="without-flask">
-            <p>This browser doesn’t have MetaMask Flask, the developer version of MetaMask. You can still try everything
-              with a temporary key. It makes real signatures, but it exists only in this page.</p>
-            <div class="actions">
-              <button type="button" class="button primary" data-temporary>Use a temporary key</button>
-              <a class="button secondary" href="https://docs.metamask.com/snaps/get-started/install-flask/">Get MetaMask
-                Flask</a>
-            </div>
-          </div>
-        </div>
-        <div class="step-done">
-          <p id="place"></p>
-          <button type="button" class="link-button" id="change-place">Choose again</button>
+    <ol class="start-steps">
+      <li class="card key-1" id="step-flask">
+        <div class="card-head"><span class="step-number">1</span><span class="step-done"></span></div>
+        <h2 tabindex="-1">Get MetaMask Flask</h2>
+        <p id="flask-text">MetaMask’s edition for developers keeps your key. Use a new Chrome profile and a new wallet,
+          without real funds.</p>
+        <div class="start-action" id="flask-actions">
+          <a class="button primary" id="get-flask" target="_blank" rel="noreferrer"
+            href="https://chromewebstore.google.com/detail/metamask-flask-developmen/ljfoeinjpaedjfecbmggjgodbgkmjkjk">Get
+            MetaMask Flask</a>
+          <button type="button" class="button primary" id="reload" hidden>I have installed it</button>
+          <a href="https://docs.metamask.com/snaps/get-started/install-flask/" target="_blank" rel="noreferrer">Guide<span
+            class="visually-hidden"> by MetaMask for installing Flask</span></a>
         </div>
       </li>
 
-      <li class="step" id="step-key">
-        <h3 tabindex="-1">Create a key <span class="step-state"></span></h3>
-        <form class="step-now stack" id="create">
-          <fieldset id="algorithms-choice">
-            <legend class="visually-hidden">Algorithm</legend>
-          </fieldset>
-          <div class="actions">
+      <li class="card key-2" id="step-key">
+        <div class="card-head"><span class="step-number">2</span><span class="step-done"></span></div>
+        <h2 tabindex="-1">Create a key</h2>
+        <form id="create">
+          <div class="field">
+            <label for="algorithm">Algorithm</label>
+            <select id="algorithm"></select>
+            <p id="algorithm-hint"></p>
+          </div>
+          <div class="start-action">
             <button class="button primary" id="create-key">Create the key</button>
-            <button type="button" class="button secondary" id="keep-key" hidden>Go back to my key</button>
+            <button type="button" class="link-button" id="use-key" hidden>Use a key I have</button>
           </div>
+          <p class="small" id="place"></p>
         </form>
-        <div class="step-done">
-          <fieldset id="keys">
-            <legend class="visually-hidden">Key to sign with</legend>
-          </fieldset>
-          <button type="button" class="link-button" id="another-key">Create another key</button>
-        </div>
       </li>
 
-      <li class="step" id="step-sign">
-        <h3 tabindex="-1">Sign a message <span class="step-state"></span></h3>
-        <form class="step-now stack" id="sign">
+      <li class="card paid" id="step-sign">
+        <div class="card-head"><span class="step-number">3</span><span class="step-done"></span></div>
+        <h2 tabindex="-1">Sign a message</h2>
+        <form id="sign">
+          <div class="field" id="keys-field" hidden>
+            <label for="keys">Key</label>
+            <select id="keys"></select>
+          </div>
           <div class="field">
             <label for="message">Your message</label>
             <input id="message" value="I approve invoice 1042" maxlength="200" autocomplete="off" required>
           </div>
-          <div class="field">
-            <span id="hash-text"></span>
-            <output class="mono hash-check" id="hash" for="message"></output>
+          <div class="start-action">
+            <button class="button primary" id="sign-message" disabled>Sign the message</button>
           </div>
-          <button class="button primary" id="sign-message">Sign the message</button>
+          <p class="small" id="hash-note" hidden>Approve in MetaMask only if it shows this hash:
+            <output class="mono" id="hash" for="message"></output></p>
         </form>
       </li>
     </ol>
+  </section>
 
-    <div class="panel" id="panel" data-state="empty">
-      <h3>The signature</h3>
+  <section class="panel" id="panel" data-state="empty" aria-labelledby="panel-title">
+    <div class="panel-side">
+      <h2 id="panel-title" tabindex="-1">Your signature</h2>
       <div class="notice" id="verdict" role="status"></div>
-      <div class="bytes">
-        <canvas id="bytes" aria-hidden="true"></canvas>
-        <p id="bytes-text">Your signature will appear here, one square for each byte.</p>
-      </div>
-      <div class="actions" id="tamper-actions" hidden>
-        <button type="button" class="button secondary" id="tamper">Change one bit</button>
+      <p id="bytes-text"></p>
+      <div class="start-action" id="tamper-actions" hidden>
+        <button type="button" class="button primary" id="tamper">Change one bit</button>
         <button type="button" class="button secondary" id="copy-signature">Copy the signature</button>
       </div>
       <dl class="record" id="result" hidden></dl>
     </div>
+    <canvas id="bytes" aria-hidden="true"></canvas>
   </section>
 
-  <section id="algorithms" aria-labelledby="algorithms-title">
-    <h2 id="algorithms-title" class="title">Five algorithms, five trade-offs</h2>
+  <section class="sheet" id="algorithms" aria-labelledby="algorithms-title">
+    <div class="sheet-head">
+      <h2 id="algorithms-title">Five algorithms, five trade-offs</h2>
+      <p class="lede">The price of a post-quantum signature is its size. Ethereum’s ECDSA signature today has 65 bytes.</p>
+    </div>
     <table>
       <thead>
-        <tr><th scope="col">Algorithm</th><th scope="col">Choose it for</th><th scope="col">Standard</th>
-          <th scope="col">Strength</th><th scope="col" class="number">Public key</th>
-          <th scope="col" class="number">Signature</th></tr>
+        <tr><th scope="col">Algorithm</th><th scope="col">Standard</th><th scope="col">Strength</th>
+          <th scope="col">Public key</th><th scope="col">Signature</th></tr>
       </thead>
-      <tbody>
-        <tr><th scope="row">ML-DSA-44</th>
-          <td data-label="Choose it for">A first choice, with moderate sizes</td>
-          <td data-label="Standard"><a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a>, final</td>
-          <td data-label="Strength">Category 2</td>
-          <td data-label="Public key" class="number">1,312 bytes</td>
-          <td data-label="Signature" class="number">2,420 bytes</td></tr>
-        <tr><th scope="row">ML-DSA-65</th>
-          <td data-label="Choose it for">More strength than ML-DSA-44, for larger sizes</td>
-          <td data-label="Standard"><a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a>, final</td>
-          <td data-label="Strength">Category 3</td>
-          <td data-label="Public key" class="number">1,952 bytes</td>
-          <td data-label="Signature" class="number">3,309 bytes</td></tr>
-        <tr><th scope="row">SLH-DSA-SHA2-128s</th>
-          <td data-label="Choose it for">The fewest assumptions: it relies only on a hash function</td>
-          <td data-label="Standard"><a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205</a>, final</td>
-          <td data-label="Strength">Category 1</td>
-          <td data-label="Public key" class="number">32 bytes</td>
-          <td data-label="Signature" class="number">7,856 bytes</td></tr>
-        <tr><th scope="row">Falcon-512</th>
-          <td data-label="Choose it for">The smallest signatures, where every byte costs money</td>
-          <td data-label="Standard">Not final yet</td>
-          <td data-label="Strength">Category 1</td>
-          <td data-label="Public key" class="number">897 bytes</td>
-          <td data-label="Signature" class="number">666 bytes</td></tr>
-        <tr><th scope="row">Falcon-1024</th>
-          <td data-label="Choose it for">The highest category with a compact signature</td>
-          <td data-label="Standard">Not final yet</td>
-          <td data-label="Strength">Category 5</td>
-          <td data-label="Public key" class="number">1,793 bytes</td>
-          <td data-label="Signature" class="number">1,280 bytes</td></tr>
-      </tbody>
+      <tbody id="table"></tbody>
     </table>
     <p class="muted">NIST’s categories go from 1, as hard to break as AES-128, to 5, as hard as AES-256.</p>
   </section>
 
   <div class="explain" id="how">
-    <section aria-labelledby="how-title">
-      <h2 id="how-title" class="title">How it works</h2>
-      <ol class="how">
-        <li><strong>A website asks.</strong> It sends the Snap the hash of a message. It never gets the secret key.</li>
-        <li><strong>You decide.</strong> MetaMask shows the website, the key and the whole hash. Without your approval,
+    <section class="sheet" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <ol>
+        <li><strong>A website asks.</strong> It sends PQ Signer a message, or the hash of one. It never gets the secret
+          key.</li>
+        <li><strong>You decide.</strong> MetaMask shows the website, the key and what gets signed. Without your approval,
           nothing is signed.</li>
-        <li><strong>The Snap signs.</strong> It derives the key from your wallet’s recovery phrase each time, and stores
+        <li><strong>PQ Signer signs.</strong> It derives the key from your wallet’s recovery phrase each time, and stores
           no secret.</li>
         <li><strong>Anyone can check.</strong> The public key is enough to see that the signature is real.</li>
       </ol>
     </section>
-    <section aria-labelledby="limits-title" class="limits">
-      <h2 id="limits-title" class="title">What this does and does not protect</h2>
+    <section class="sheet" aria-labelledby="limits-title">
+      <h2 id="limits-title">Security and limits</h2>
       <ul>
+        <li><strong>It has had no independent audit.</strong> That goes for PQ Signer and for its cryptography library. Use
+          a wallet without real funds.</li>
         <li><strong>Only these signatures are post-quantum.</strong> Your MetaMask accounts and transactions still use
           classical cryptography.</li>
-        <li><strong>It signs messages, not transactions.</strong> A blockchain benefits only if a contract or the chain
-          itself checks the signature.</li>
-        <li><strong>It is for testing.</strong> The Snap and its cryptography library have had no independent audit.</li>
         <li><strong>Your recovery phrase holds these keys too.</strong> Whoever has it can sign with them.</li>
         <li><strong>Falcon can still change.</strong> NIST hasn’t published its final standard, so expect today’s
           signatures not to fit it.</li>
@@ -212,11 +155,9 @@
 
   <details class="developer" id="developer" hidden>
     <summary>Did you change the Snap’s code?</summary>
-    <div class="stack">
-      <p>Restart <code>pnpm start</code>, then install the Snap again. If you refuse in MetaMask, it removes the Snap and
-        its list of keys. The same keys come back when you create them again in the same order.</p>
-      <button type="button" class="button secondary" id="install-again">Install the Snap again</button>
-    </div>
+    <p>Restart <code>pnpm start</code>, then install the Snap again. If you refuse in MetaMask, it removes the Snap and its
+      list of keys. The same keys come back when you create them again in the same order.</p>
+    <div><button type="button" class="button secondary" id="install-again">Install the Snap again</button></div>
   </details>
 </main>
 </body>

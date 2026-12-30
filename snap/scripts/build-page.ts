@@ -24,7 +24,7 @@ for (const name of ['post-quantum', 'curves', 'hashes']) {
 }
 
 for (const [name, file] of [
-  ['@fontsource-variable/ibm-plex-sans', 'ibm-plex-sans-latin-wght-normal.woff2'],
+  ['@fontsource-variable/rethink-sans', 'rethink-sans-latin-wght-normal.woff2'],
   ['@fontsource/ibm-plex-mono', 'ibm-plex-mono-latin-400-normal.woff2'],
 ] as const) {
   const font = join(root, 'node_modules', name)

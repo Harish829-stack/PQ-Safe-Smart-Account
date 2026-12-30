@@ -1,36 +1,63 @@
 import { byteAt, drawBytes } from './bytes.mjs'
-import {
-  connectSnap,
-  findFlask,
-  fromHex,
-  hashOf,
-  isLocal,
-  isSnapInstalled,
-  temporarySigner,
-  toHex,
-  verify,
-} from './signers.mjs'
+import { connectSnap, findFlask, fromHex, hashOf, isLocal, temporarySigner, toHex, verify } from './signers.mjs'
 
 // GitHub Pages can't forbid other websites to show this page in a frame, so a framed page stops here, with dead buttons.
 if (window.top !== window) throw new Error('This page does not work in a frame')
 
-const HINTS = {
-  'ML-DSA-44': 'A good first choice. Final NIST standard.',
-  'ML-DSA-65': 'Larger, and one category stronger. Final NIST standard.',
-  'SLH-DSA-SHA2-128s': 'Relies only on a hash function. Final NIST standard, largest signature.',
-  'Falcon-512': 'The smallest signature. Its standard isn’t final yet.',
-  'Falcon-1024': 'The highest security category. Its standard isn’t final yet.',
-}
+const FIPS_204 = ['FIPS 204', 'https://csrc.nist.gov/pubs/fips/204/final']
+const FIPS_205 = ['FIPS 205', 'https://csrc.nist.gov/pubs/fips/205/final']
+const ALGORITHMS = [
+  {
+    name: 'ML-DSA-44',
+    hint: 'A good first choice, with moderate sizes.',
+    standard: FIPS_204,
+    category: 2,
+    key: 1312,
+    signature: 2420,
+  },
+  {
+    name: 'ML-DSA-65',
+    hint: 'Stronger than ML-DSA-44, and larger.',
+    standard: FIPS_204,
+    category: 3,
+    key: 1952,
+    signature: 3309,
+  },
+  {
+    name: 'SLH-DSA-SHA2-128s',
+    hint: 'Relies only on a hash function. The largest signature.',
+    standard: FIPS_205,
+    category: 1,
+    key: 32,
+    signature: 7856,
+  },
+  {
+    name: 'Falcon-512',
+    hint: 'The smallest signature. Its standard isn’t final yet.',
+    category: 1,
+    key: 897,
+    signature: 666,
+  },
+  {
+    name: 'Falcon-1024',
+    hint: 'The highest category, still compact. Its standard isn’t final yet.',
+    category: 5,
+    key: 1793,
+    signature: 1280,
+  },
+]
+const LARGEST = Math.max(...ALGORITHMS.map(({ signature }) => signature))
 
 const $ = (id) => document.getElementById(id)
 const number = (value) => value.toLocaleString('en-US')
 const shorten = (hex) => (hex.length > 40 ? `${hex.slice(0, 18)}…${hex.slice(-8)}` : hex)
 
-/** Where the keys live. Undefined until the visitor has chosen. */
+/** Whether MetaMask Flask is in this browser. Without it, keys live in this page. */
+let hasFlask = false
+/** Where the keys live. Undefined until the first key. */
 let signer
 let keys = []
 let selected
-let isCreating = false
 /** The last signature, with what it signs and the byte that the visitor changed, if any. */
 let signed
 
@@ -40,47 +67,99 @@ function element(name, properties, ...children) {
   return node
 }
 
-function choice(group, value, title, hint, checked, hintClass = 'muted') {
-  const input = element('input', { type: 'radio', name: group, value, checked })
-  return element(
-    'label',
-    { className: 'choice' },
-    input,
-    element('span', {}, element('b', {}, title), element('span', { className: hintClass }, hint)),
-  )
+// The page itself
+
+$('algorithm').append(...ALGORITHMS.map(({ name }) => element('option', { value: name }, name)))
+const showHint = () => {
+  $('algorithm-hint').textContent = ALGORITHMS.find(({ name }) => name === $('algorithm').value).hint
 }
+$('algorithm').addEventListener('change', showHint)
+showHint()
+
+/** The size of a signature next to the largest one. */
+function bar(share) {
+  const namespace = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(namespace, 'svg')
+  for (const [name, value] of [
+    ['class', 'bar'],
+    ['viewBox', '0 0 100 4'],
+    ['preserveAspectRatio', 'none'],
+    ['aria-hidden', 'true'],
+  ])
+    svg.setAttribute(name, value)
+  for (const width of [100, 100 * share]) {
+    const rect = document.createElementNS(namespace, 'rect')
+    rect.setAttribute('width', width)
+    rect.setAttribute('height', 4)
+    svg.append(rect)
+  }
+  return svg
+}
+const cell = (label, ...children) => {
+  const node = element('td', {}, ...children)
+  node.dataset.label = label
+  return node
+}
+$('table').append(
+  ...ALGORITHMS.map(({ name, hint, standard, category, key, signature }) =>
+    element(
+      'tr',
+      {},
+      element('th', { scope: 'row' }, name, element('span', { className: 'muted' }, hint)),
+      cell(
+        'Standard',
+        ...(standard ? [element('a', { href: standard[1] }, `NIST ${standard[0]}`)] : ['Not final yet']),
+      ),
+      cell('Strength', `Category ${category}`),
+      cell('Public key', `${number(key)} bytes`),
+      cell('Signature', `${number(signature)} bytes`, bar(signature / LARGEST)),
+    ),
+  ),
+)
 
 // Steps
 
-const STEPS = ['step-connect', 'step-key', 'step-sign']
-const currentStep = () => (!signer ? 0 : !selected || isCreating ? 1 : 2)
+const STEPS = ['step-flask', 'step-key', 'step-sign']
+/** The next step has a frame. Without Flask that is the first one, but the key can be made right away as well. */
+const currentStep = () => (selected ? 2 : hasFlask ? 1 : 0)
 
 function render() {
   const current = currentStep()
   for (const [index, id] of STEPS.entries()) {
-    const state = index < current ? 'done' : index === current ? 'current' : 'waiting'
-    $(id).dataset.state = state
-    $(id).querySelector('.step-state').textContent = { done: 'Done', current: 'Now', waiting: 'Not yet' }[state]
+    const isDone = index === 0 ? hasFlask : index < current
+    $(id).toggleAttribute('data-done', isDone)
+    if (index === current) $(id).setAttribute('aria-current', 'step')
+    else $(id).removeAttribute('aria-current')
+    $(id).querySelector('.step-number').textContent = isDone ? '✓' : index + 1
   }
-  $('place').textContent = signer?.inSnap
-    ? 'PQ Signer in MetaMask Flask.'
-    : 'A temporary key in this page. It’s gone when you reload, and MetaMask isn’t involved.'
-  $('keep-key').hidden = !selected
+  $('step-flask').querySelector('.step-done').textContent = hasFlask ? 'Installed' : ''
+  $('step-key').querySelector('.step-done').textContent = selected ? `${selected.algorithm} ready` : ''
+  $('flask-actions').hidden = hasFlask
+  if (hasFlask)
+    $('flask-text').textContent = 'MetaMask Flask is in this browser. PQ Signer adds your post-quantum keys to it.'
+  $('place').textContent = hasFlask
+    ? 'MetaMask adds PQ Signer first if it is missing, then asks you to approve the key.'
+    : selected
+      ? 'This key lives in this page only, and it’s gone when you reload.'
+      : 'Without Flask, a real key is made in this page. It’s gone when you reload.'
+  $('create-key').className = `button ${selected ? 'secondary' : 'primary'}`
+  $('create-key').textContent = selected ? 'Create another key' : 'Create the key'
+  $('get-flask').className = `button ${selected ? 'secondary' : 'primary'}`
+  $('use-key').hidden = !hasFlask || selected !== undefined
+  $('sign-message').disabled = !selected
+  $('keys-field').hidden = keys.length < 2
   $('keys').replaceChildren(
-    $('keys').querySelector('legend'),
     ...keys.map(({ keyId, algorithm }) =>
-      choice('key', keyId, algorithm, shorten(keyId), keyId === selected?.keyId, 'muted mono'),
+      element('option', { value: keyId, selected: keyId === selected?.keyId }, `${algorithm}, ${keyId.slice(0, 10)}…`),
     ),
   )
-  $('hash-text').textContent = signer?.inSnap
-    ? 'MetaMask will show this hash of your message. Approve only if it’s the same.'
-    : 'This hash of your message is what gets signed.'
+  $('hash-note').hidden = !signer?.inSnap
 }
 
 /** After a step, the focus moves to the next one, so that a keyboard or screen reader goes on from there. */
 function goOn() {
   render()
-  $(STEPS[currentStep()]).querySelector('h3').focus({ preventScroll: true })
+  $(STEPS[currentStep()]).querySelector('h2').focus({ preventScroll: true })
 }
 
 function explain(error) {
@@ -98,11 +177,11 @@ function explain(error) {
   return error.message
 }
 
-/** Runs an action. Meanwhile its button stays focusable but does nothing, and an error appears next to it. */
+/** Runs an action, and tells whether it worked. Meanwhile its button stays focusable but does nothing, and an error appears next to it. */
 async function run(button, waiting, action) {
   if (button.ariaDisabled) return
   const text = button.textContent
-  const place = button.closest('.actions') ?? button
+  const place = button.closest('.start-action') ?? button
   if (place.nextElementSibling?.matches('.notice')) place.nextElementSibling.remove()
   button.ariaDisabled = 'true'
   button.textContent = waiting
@@ -110,44 +189,60 @@ async function run(button, waiting, action) {
   await new Promise((resolve) => setTimeout(resolve, 50))
   try {
     await action()
+    return true
   } catch (error) {
     place.after(element('p', { className: 'notice error', role: 'alert' }, explain(error)))
+    return false
   } finally {
     button.ariaDisabled = null
     button.textContent = text
   }
 }
 
-async function useSigner(next) {
-  signer = next
+/** Connects PQ Signer in MetaMask Flask, or keeps the keys in this page when there is no Flask. */
+async function useSigner() {
+  signer ??= hasFlask ? await connectSnap() : temporarySigner()
   keys = await signer.listKeys()
-  selected = keys[0]
-  isCreating = false
-  goOn()
 }
 
-async function showFlask() {
-  $('with-flask').hidden = false
-  $('without-flask').hidden = true
-  const installed = await isSnapInstalled().catch(() => false)
-  $('flask-text').textContent = installed
-    ? 'PQ Signer is installed in your MetaMask Flask.'
-    : 'This adds the PQ Signer Snap to your MetaMask Flask, which shows you first what the Snap may do.'
-}
-findFlask(showFlask)
+findFlask(() => {
+  hasFlask = true
+  // A key that was made in this page before Flask answered stays there.
+  render()
+})
 $('developer').hidden = !isLocal
 
-$('connect').addEventListener('click', ({ target }) =>
-  run(target, 'Waiting for MetaMask…', async () => useSigner(await connectSnap())),
+// MetaMask shows itself only to pages that load after it was installed.
+$('get-flask').addEventListener('click', () => {
+  $('get-flask').hidden = true
+  $('reload').hidden = false
+})
+$('reload').addEventListener('click', () => location.reload())
+
+$('create').addEventListener('submit', (event) => {
+  event.preventDefault()
+  run($('create-key'), hasFlask ? 'Waiting for MetaMask…' : 'Working…', async () => {
+    await useSigner()
+    const algorithm = $('algorithm').value
+    // The Snap wants a different label for each key.
+    let count = 1
+    while (keys.some((key) => key.label === `${algorithm} key ${count}`)) count++
+    selected = await signer.createKey(algorithm, `${algorithm} key ${count}`)
+    keys = await signer.listKeys()
+    clearSignature()
+  }).then((isDone) => isDone && goOn())
+})
+$('use-key').addEventListener('click', ({ target }) =>
+  run(target, 'Waiting for MetaMask…', async () => {
+    await useSigner()
+    if (!keys.length) throw new Error('PQ Signer has no key yet. Create the first one.')
+    selected = keys.at(-1)
+  }).then((isDone) => isDone && goOn()),
 )
-for (const button of document.querySelectorAll('[data-temporary]')) {
-  button.addEventListener('click', () => useSigner(temporarySigner()))
-}
-$('change-place').addEventListener('click', () => {
-  signer = selected = undefined
-  keys = []
+$('keys').addEventListener('change', () => {
+  selected = keys.find(({ keyId }) => keyId === $('keys').value)
   clearSignature()
-  goOn()
+  render()
 })
 $('install-again').addEventListener('click', ({ target }) =>
   run(target, 'Waiting for MetaMask…', async () => {
@@ -155,43 +250,13 @@ $('install-again').addEventListener('click', ({ target }) =>
     signer = selected = undefined
     keys = []
     clearSignature()
-    render()
-    await useSigner(await connectSnap(true))
-  }),
-)
-
-$('algorithms-choice').append(
-  ...Object.entries(HINTS).map(([name, hint], index) => choice('algorithm', name, name, hint, index === 0)),
-)
-$('create').addEventListener('submit', (event) => {
-  event.preventDefault()
-  run($('create-key'), signer.waiting, async () => {
-    const algorithm = new FormData(event.target).get('algorithm')
-    // The Snap wants a different label for each key.
-    let count = 1
-    while (keys.some((key) => key.label === `${algorithm} key ${count}`)) count++
-    const key = await signer.createKey(algorithm, `${algorithm} key ${count}`)
+    signer = await connectSnap(true)
     keys = await signer.listKeys()
-    selected = key
-    isCreating = false
-    clearSignature()
-    goOn()
-  })
-})
-$('another-key').addEventListener('click', () => {
-  isCreating = true
-  goOn()
-})
-$('keep-key').addEventListener('click', () => {
-  isCreating = false
-  goOn()
-})
-$('keys').addEventListener('change', ({ target }) => {
-  selected = keys.find((key) => key.keyId === target.value)
-  clearSignature()
-})
+    selected = keys.at(-1)
+  }).then(render),
+)
 
-const showHash = () => {
+function showHash() {
   $('hash').value = hashOf($('message').value)
 }
 $('message').addEventListener('input', showHash)
@@ -199,12 +264,14 @@ showHash()
 
 $('sign').addEventListener('submit', (event) => {
   event.preventDefault()
+  if (!selected) return
   run($('sign-message'), signer.waiting, async () => {
     const [key, message, hash] = [selected, $('message').value, $('hash').value]
     const signature = fromHex(await signer.signHash(key.keyId, hash))
     signed = { key, message, hash, signature, inSnap: signer.inSnap }
     showSignature(true)
-    if (matchMedia('(max-width: 56rem)').matches) $('panel').scrollIntoView()
+    $('panel').scrollIntoView({ block: 'nearest' })
+    $('panel-title').focus({ preventScroll: true })
   })
 })
 
@@ -214,7 +281,8 @@ function clearSignature() {
   signed = undefined
   $('panel').dataset.state = 'empty'
   $('tamper-actions').hidden = $('result').hidden = true
-  $('bytes-text').textContent = 'Your signature will appear here, one square for each byte.'
+  $('bytes-text').textContent =
+    'It appears here once you have signed, one square for each byte. Then change a bit, and see it refused.'
   drawBytes($('bytes'))
 }
 

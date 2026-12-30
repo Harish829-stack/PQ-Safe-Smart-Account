@@ -48,25 +48,25 @@ uses ML-DSA-65 from another Snap and **does not accept these signatures.**
 
 ## Try it
 
-**Without installing anything:** open <https://harish829-stack.github.io/PQ-Safe-Smart-Account/> and press **Use a
-temporary key**. The page then makes real keys and signatures itself. It doesn't use the Snap, and it forgets the keys
-when you reload.
+**Without installing anything:** open <https://harish829-stack.github.io/PQ-Safe-Smart-Account/>, then press
+**Create the key** and **Sign the message**. The page makes a real key and signature itself. It doesn't use the Snap, and
+it forgets the key when you reload.
 
 **With the Snap in MetaMask Flask:** you need Chrome with MetaMask Flask. Turn regular MetaMask off in that Chrome
 profile, because the two get in each other's way. Then open the same page:
 
-1. Press **Connect MetaMask Flask** and approve the connection and the permissions. Flask gets the Snap from npm.
-2. Choose an algorithm, press **Create the key**, and approve it in Flask.
-3. Write a message and press **Sign the message**. Approve it if Flask shows the same hash as the page.
+1. Choose an algorithm and press **Create the key**. Flask gets the Snap from npm if it is missing, and asks you to approve
+   it. Then it asks you to approve the key. With **Use a key I have**, you take one from before.
+2. Write a message and press **Sign the message**. Approve it if Flask shows the same hash as the page.
 
 The page checks the signature itself and draws it, one square for each byte. Click a square to change one bit, and the
 page checks it again and refuses it.
 
 | Problem | What to do |
 |---|---|
-| "This browser doesn't have MetaMask Flask" | Turn Flask on in `chrome://extensions`, then reload the page |
-| "MetaMask couldn't get the Snap from npm" | Check your internet connection, then connect again |
-| The Snap or its keys are gone | Connect, then create the keys again in the same order. You get the same keys |
+| The first step still says **Get MetaMask Flask** | Turn Flask on in `chrome://extensions`, then reload the page |
+| "MetaMask couldn't get the Snap from npm" | Check your internet connection, then try again |
+| The Snap or its keys are gone | Create the keys again in the same order. You get the same keys |
 | Flask lists PQ Signer twice | One is from `localhost:8317`, for development. It has other keys |
 
 ## How it works

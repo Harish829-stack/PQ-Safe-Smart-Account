@@ -1,10 +1,10 @@
 // Draws a signature as squares, one for each byte. The darker the square, the higher the byte.
 
-const LIGHT = [214, 228, 228]
-const DARK = [7, 56, 60]
-const ERROR = '#c8322d'
-const HEIGHT = 288
-const EMPTY = 12 * 40
+const LIGHT = [228, 224, 252]
+const DARK = [44, 28, 128]
+const ERROR = '#e5393f'
+const HEIGHT = 384
+const EMPTY = 16 * 40
 
 const shade = (byte) => `rgb(${LIGHT.map((from, i) => Math.round(from + ((DARK[i] - from) * byte) / 255)).join(' ')})`
 
@@ -40,7 +40,7 @@ export function drawBytes(canvas, bytes, { changed, animate = false } = {}) {
     for (let index = from; index < to; index++) square(index, shade(bytes[index]))
   }
   if (!bytes) {
-    for (let index = 0; index < columns * rows; index++) square(index, '#e3eaea')
+    for (let index = 0; index < columns * rows; index++) square(index, '#e8e6f3')
     return
   }
   if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {

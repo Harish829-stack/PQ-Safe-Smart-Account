@@ -46,7 +46,7 @@
     "viem": "2.58.15"
   },
   "devDependencies": {
-    "@fontsource-variable/ibm-plex-sans": "6.0.1",
+    "@fontsource-variable/rethink-sans": "6.0.0",
     "@fontsource/ibm-plex-mono": "6.0.1",
     "@metamask/snaps-cli": "8.4.1",
     "@metamask/snaps-jest": "10.2.4",
