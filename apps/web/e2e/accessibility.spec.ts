@@ -41,8 +41,8 @@ test.describe('on a small screen, 320 pixels wide', () => {
     await expectAccessible(page, 'Empty vault')
     await page.getByRole('button', { name: 'Create another key' }).click()
     await page.getByRole('button', { name: 'Create the ML-DSA key' }).click()
+    await expect(page.getByText(/up to .* ETH/)).toBeVisible() // this enables the button
     await expectAccessible(page, 'Create, with two keys')
-    await expect(page.getByText(/up to .* ETH/)).toBeVisible()
     await page.getByRole('button', { name: 'Create the vault' }).click()
     await expectAccessible(page, 'Create, with an error')
     await page.goto('/v1')

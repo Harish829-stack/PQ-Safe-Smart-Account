@@ -64,6 +64,15 @@ async function createVault(wallet: MockMetaMask): Promise<Vault> {
 
 /** WCAG 2.2 AA, as far as a program can check it, and no sideways scrolling. */
 export async function expectAccessible(page: Page, screen: string) {
+  // A button that fades to its color has too little contrast on the way.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => animation instanceof CSSTransition)
+        .map(({ finished }) => finished),
+    ),
+  )
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()
