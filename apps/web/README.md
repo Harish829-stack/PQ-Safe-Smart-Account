@@ -33,6 +33,11 @@ Until `scripts/deploy.sh` has recorded a factory in `deployments/sepolia.json`, 
 - **`components/v3/`** is the main flow. `use-operation.ts` runs a whole operation with one click, from the fee to the block,
   and `operation.tsx` shows it. After an error it goes on from there, and asks for no signature twice unless the old one
   has become worthless.
+- **`components/signer/`** is PQ Signer's page. With Flask, the key is made in the Snap. Without it, `lib/signer.ts` makes a
+  temporary one in the page, which is never stored. It opens no vault. The page checks every signature itself.
+- **`components/shell.tsx`** has the one navigation of all pages. It fetches the other pages in advance, and `app/layout.tsx`
+  loads all styles at once, so a click shows the next page immediately. `components/skeleton.tsx` has the empty cards that
+  stand there while values are being read.
 - **`components/vault/`** is version 2, with a click for each approval.
 - **`lib/errors.ts`** says who has the problem: the visitor's wallet, the node, the bundler or the vault. The exact reason
   is one click away. `lib/health.ts` asks the node and the bundler whether they work, before anybody signs.
@@ -72,7 +77,7 @@ Until `scripts/deploy.sh` has recorded a factory in `deployments/sepolia.json`, 
 | Command, from the repository root | What it runs |
 |---|---|
 | `pnpm test:web` | Unit tests of the routes, errors and amounts |
-| `pnpm test:e2e` | The production build in Chromium, on a local fork of Sepolia with the live contracts and Pimlico's open-source bundler. MetaMask is a mock with a test key, and the Snap's code is the published bundle |
+| `pnpm test:e2e` | The production build in Chromium, on a local fork of Sepolia with the live contracts and Pimlico's open-source bundler. MetaMask is a mock with a test key, and the Snap's code is the published bundle. `e2e/navigation.spec.ts` checks that every page opens at once and fills the screen |
 
 `pnpm test:e2e` needs Foundry, the built contracts and a browser. Run `pnpm run build` and
 `pnpm --filter @pq-vault/web exec playwright install chromium` once.

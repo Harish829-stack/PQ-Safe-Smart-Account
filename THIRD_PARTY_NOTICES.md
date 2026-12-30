@@ -29,6 +29,8 @@ talks to the official deployment.
 
 ## Code in the web app
 
+The PQ Signer page also uses `@noble/post-quantum` 0.8.1 from the table above.
+
 | Project | Version | Licence |
 |---|---|---|
 | [vercel/next.js](https://github.com/vercel/next.js) | 16.5.3 | MIT |

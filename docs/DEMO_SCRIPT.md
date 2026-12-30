@@ -26,6 +26,10 @@ The first half needs no wallet and suits everybody. The second half shows a live
 | 2:25 | **Change one byte and ask again** | "One changed byte, and the live contracts refuse it." |
 | 2:40 | **Security and limits** | "What it is not: only the vault's approval is post-quantum, not Ethereum itself and not my normal account. Nothing here is audited, so this is a testnet demo. And if I lose either key, the vault is locked." |
 
+**For a client who wants to try it without installing anything,** open **PQ Signer**, then **Create the key** and **Sign the
+message**. Click a square of the signature to change one bit, and the page refuses it. The key is real, but only the page
+knows it, and no vault uses it.
+
 For engineers, open **Contracts behind this vault** and **Everything that both keys sign**, or run `pnpm verify:tx <hash> --tamper` in the terminal.
 
 ## Questions you may get

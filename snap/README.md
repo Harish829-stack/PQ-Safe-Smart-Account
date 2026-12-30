@@ -50,7 +50,8 @@ uses ML-DSA-65 from another Snap and **does not accept these signatures.**
 
 **Without installing anything:** open <https://harish829-stack.github.io/PQ-Safe-Smart-Account/>, then press
 **Create the key** and **Sign the message**. The page makes a real key and signature itself. It doesn't use the Snap, and
-it forgets the key when you reload.
+it forgets the key when you reload. The vault's web app has the same three steps on its
+[PQ Signer page](https://pq-safe-smart-account-web.netlify.app/signer).
 
 **With the Snap in MetaMask Flask:** you need Chrome with MetaMask Flask. Turn regular MetaMask off in that Chrome
 profile, because the two get in each other's way. Then open the same page:
@@ -224,7 +225,7 @@ MetaMask's build tools. The affected packages are not in the built Snap.
 |---|---|
 | `pnpm start` | Builds the Snap, and serves it on port 8317 and the test page on port 8316. That page uses this Snap, not the one from npm |
 | `pnpm build:page` | Puts the test page into `dist-page` as plain files |
-| `pnpm test` | Builds the Snap and runs 31 tests in MetaMask's simulator |
+| `pnpm test` | Builds the Snap and runs 56 tests in MetaMask's simulator |
 | `pnpm validate` | Checks the algorithms against NIST's data and liboqs. Downloads about 85 MB |
 | `pnpm typecheck` | Checks the types |
 

@@ -32,7 +32,8 @@ On Windows, use WSL. You don't need an API key.
 
 To try the demo without installing the project, open the [live site](https://pq-safe-smart-account-web.netlify.app/#try-it).
 
-The overview, the one-click attack and the proof page work without any wallet.
+The overview, the one-click attack, the PQ Signer page and the proof page work without any wallet. On the PQ Signer page you
+can create a real post-quantum key and sign with it, even without MetaMask.
 
 **1. Get Sepolia ETH** for your MetaMask account from a [faucet](https://ethereum.org/developers/docs/networks/#sepolia).
 0.05 ETH is enough for a vault and many payments.

@@ -34,7 +34,7 @@ Text is Rethink Sans, and addresses and hashes are IBM Plex Mono. All values are
 9. **A click shows the next page at once.** The pages behind the navigation are fetched in advance, and all styles come with
    the first page. While values are being read, empty cards stand where the values will be.
 10. **WCAG 2.2 AA.** The browser tests run axe on every screen, at 1280 and at 320 pixels, and check that nothing scrolls
-   sideways.
+    sideways.
 
 ## Clicks on the page to the first payment
 

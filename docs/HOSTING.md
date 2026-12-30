@@ -13,6 +13,15 @@ its own security nonce. A static file host is not enough. [`netlify.toml`](../ne
    are: `netlify.toml` decides them.
 4. Deploy. Every later push to `main` updates the site.
 
+## Look at a change before it is live
+
+Netlify builds a preview for every pull request and writes its address into a comment there. **PQ Signer doesn't work on a
+preview**, because it accepts only the addresses in its [manifest](../snap/snap.manifest.json). Everything that needs no
+wallet does. To test with MetaMask Flask, run the branch on your own computer with `pnpm run app`.
+
+**To put the previous version back,** open **Deploys** in Netlify, choose the last good deploy and click **Publish
+deploy**. This changes nothing on GitHub.
+
 ## Settings
 
 All of them are optional. Without them the site uses public endpoints. Add them under **Project configuration >
@@ -36,6 +45,8 @@ Never add a wallet key. The app and its server never need one.
 ## Check the live site
 
 - Open the overview and click **Run the attack**. The vault must refuse.
+- Click through **Overview**, **Vault**, **Proof** and **PQ Signer**. On the last one, create a key and sign a message. It works
+  without MetaMask, and the page must accept the signature, and refuse it after you change a bit.
 - Open `/proof/<transaction hash>` for a payment from [the evidence](EVIDENCE.md). All eight checks must pass, without a
   wallet.
 - `pnpm verify:tx <transaction hash>` gives the same answer without the site.
