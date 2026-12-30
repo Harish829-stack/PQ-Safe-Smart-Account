@@ -1,4 +1,28 @@
 {
   "chainId": 11155111,
-  "factory": null
+  "factory": {
+    "address": "0x6Df88317027055D936DFCD21141Ba07A9399c472",
+    "codeHash": "0x937174a950161fc6c86936d16fdf04223f0d0cb7d79056aa0ce534c39b6811b3",
+    "tx": "0x8ddf6a46cc7d11ccff22008337211ccad75f4f17ddab8a961216ad66486c38c4",
+    "block": 12441049
+  },
+  "entryPoint": "0x433709009B8330FDa32311DF1C2AFA402eD8D009",
+  "keccakHelper": "0x305407fA59519Eb3fF6C4D9800A5b09645F1cD72",
+  "commit": "2f42075ee2146a71a4f1fbd8d32097ee1c49ba65",
+  "compiler": {
+    "solc": "0.8.39",
+    "viaIR": true,
+    "optimizerRuns": 200,
+    "evmVersion": "osaka"
+  },
+  "pqKeys": {
+    "address": "0xbaec71B9b9568F5eBE18C5407ac1b67E38100196",
+    "codeHash": "0xec1bb04af782b9760c6a2169ca381132b30ad35e45cb0b1d3bb82e2c3a697867",
+    "tx": "0x36cb42ceec2c4e4af91e94a8460b704c27b4deac1ccca135b51175613a4738c2",
+    "block": 12441048
+  },
+  "vaultImplementation": {
+    "address": "0xdA512baAFcD9457e1e6D0034307b4565224Ecf1F",
+    "codeHash": "0xa6f8803e7fea747a7c0655c53bf420dfc961800f07d08c65a99793e5c7cbd0e5"
+  }
 }
