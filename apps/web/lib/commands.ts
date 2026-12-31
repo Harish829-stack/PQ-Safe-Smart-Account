@@ -6,9 +6,12 @@ import { REPOSITORY } from './links.ts'
 
 const RAW = REPOSITORY.replace('github.com', 'raw.githubusercontent.com')
 
-/** Needs Node.js only. The script reads the payment from Sepolia itself, so nothing in it comes from this page. */
-export const forgeCommand = (transaction: Hash, position: number) =>
-  `curl -fsSO ${RAW}/main/scripts/try-to-forge.mjs\nnode try-to-forge.mjs ${transaction} --byte ${position + 1}`
+/**
+ * Needs Node.js only. The script reads the payment from Sepolia itself, so nothing in it comes from this page.
+ * Without a position it picks a byte itself.
+ */
+export const forgeCommand = (transaction: Hash, position: number | undefined) =>
+  `curl -fsSO ${RAW}/main/scripts/try-to-forge.mjs\nnode try-to-forge.mjs ${transaction}${position === undefined ? '' : ` --byte ${position + 1}`}`
 
 /** Needs Foundry only. The first call makes the verifier's form of the key, with a contract of ours on Sepolia. */
 export const verifyCommand = ({

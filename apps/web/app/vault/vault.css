@@ -108,8 +108,10 @@
   outline-offset: -2.5px;
 }
 
-.key-action:empty {
-  display: none;
+/* What comes and goes in a card has its room at all times. */
+.key-action,
+.overview-cards .card-head {
+  min-height: 1.625rem;
 }
 
 .activity section {

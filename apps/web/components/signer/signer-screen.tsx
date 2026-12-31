@@ -1,6 +1,6 @@
 'use client'
 import { askVerifierLive, isAlgorithmName, toVerifierForm, type WalletProvider } from '@pq-vault/signing'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { type FormEvent, useMemo, useRef, useState } from 'react'
 import type { Hash } from 'viem'
 import { bytesToHex, hexToBytes } from 'viem'
@@ -19,7 +19,7 @@ import {
 import { Measure } from '../landing/algorithms.tsx'
 import { BlockLink, Command, RawAnswer, RawRequest } from '../live-check.tsx'
 import { GetFlask, Step } from '../setup/start-steps.tsx'
-import { AddressValue, Button, ErrorNotice, Notice, Technical, Value } from '../ui.tsx'
+import { AddressValue, Button, ErrorNotice, Notice, Steady, Technical, Value } from '../ui.tsx'
 import { useFlaskConnector } from '../vault/use-vaults.ts'
 import { SignatureBytes } from './signature-bytes.tsx'
 
@@ -94,6 +94,11 @@ function pickByte(algorithm: SchemeName, signature: Uint8Array): number {
   return index
 }
 
+const RAW_NOTE = {
+  now: 'This is what the page sent, and what came back:',
+  before: 'This was the last answer, before your last change:',
+}
+
 /** Every check of the signature as it is now: the one in this page, and the one by the live contract on Sepolia. */
 function Checkers({ signed, isGood }: { signed: Signed; isGood: boolean }) {
   const { client, deployment } = useSession()
@@ -113,8 +118,11 @@ function Checkers({ signed, isGood }: { signed: Signed; isGood: boolean }) {
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: false,
+    placeholderData: keepPreviousData,
   })
-  const { data, error } = live
+  const { error, data: latest, isPlaceholderData: isAsking } = live
+  /** The answer about the signature as it is now. `latest` can still be the one before it. */
+  const data = form && !isAsking ? latest : undefined
   return (
     <>
       <table className="live-calls checkers">
@@ -138,7 +146,7 @@ function Checkers({ signed, isGood }: { signed: Signed; isGood: boolean }) {
               <strong className="answer">{isGood ? 'Valid' : 'Refused'}</strong>
             </td>
           </tr>
-          {verifier && form && (
+          {verifier && (
             <tr data-answer={data ? (data.isAccepted ? 'accepted' : 'refused') : 'asking'}>
               <th scope="row">
                 A contract on Sepolia
@@ -147,17 +155,21 @@ function Checkers({ signed, isGood }: { signed: Signed; isGood: boolean }) {
                 </span>
               </th>
               <td data-label="Raw answer">
-                {data ? (
-                  <>
-                    <RawAnswer raw={data.raw} />
+                <span className="answer-lines">
+                  {data ? (
+                    <>
+                      <RawAnswer raw={data.raw} />
+                      <span className="muted">
+                        Block <BlockLink blockNumber={data.blockNumber} />
+                      </span>
+                      <span className="muted">{count(data.milliseconds)} ms</span>
+                    </>
+                  ) : (
                     <span className="muted">
-                      {' '}
-                      in block <BlockLink blockNumber={data.blockNumber} />, {count(data.milliseconds)} ms
+                      {!form ? 'Not sent: this change broke the packing' : error ? 'No answer' : 'Asking…'}
                     </span>
-                  </>
-                ) : (
-                  <span className="muted">{error ? 'No answer' : 'Asking…'}</span>
-                )}
+                  )}
+                </span>
               </td>
               <td data-label="It means">
                 {data && <strong className="answer">{data.isAccepted ? 'Valid' : 'Refused'}</strong>}
@@ -169,12 +181,6 @@ function Checkers({ signed, isGood }: { signed: Signed; isGood: boolean }) {
       {!verifier && (
         <p className="muted">Sepolia has no contract that checks {algorithm}, so only your browser checked it.</p>
       )}
-      {verifier && !form && (
-        <p className="muted">
-          This change broke the way that {algorithm} packs its numbers, so there is nothing left to send to the
-          contract. Pick another square to ask Sepolia too.
-        </p>
-      )}
       <ErrorNotice error={error}>
         <Button variant="secondary" onClick={() => live.refetch()}>
           Ask Sepolia again
@@ -185,30 +191,47 @@ function Checkers({ signed, isGood }: { signed: Signed; isGood: boolean }) {
           <p>Your browser and the contract disagree. That should never happen, so please report it.</p>
         </Notice>
       )}
-      {data && form && verifier && isAlgorithmName(algorithm) && (
+      {verifier && isAlgorithmName(algorithm) && (
         <Technical title="Repeat it without this website">
-          <p>
-            This needs only <code>cast</code>, from Foundry. The copied text has the full key and signature. Both are
-            public.
-          </p>
-          <Command label="the commands">
-            {verifyCommand({
-              node: deployment.publicNode,
-              algorithm,
-              pqKeys: deployment.pqKeys,
-              verifier,
-              publicKey,
-              hash,
-              signature: form,
-            })}
-          </Command>
-          <p>This is what the page sent, and what came back:</p>
-          <RawRequest answer={data} />
-          <p>
-            <span className="mono">0x024ad318</span> means valid. It is the number of the contract’s own function{' '}
-            <code>verify</code>. Everything else is a refusal. The call only reads: nothing was sent, and nothing is
-            stored on Sepolia.
-          </p>
+          {/* Without a form there is no command. Its room stays, so that a click on a square moves nothing. */}
+          <div className="steady">
+            {!form && (
+              <p>
+                This change broke the way that {algorithm} packs its numbers, so there is nothing left to send to the
+                contract. Pick another square to ask Sepolia too.
+              </p>
+            )}
+            <div className={form ? 'stack' : 'stack unseen'}>
+              <p>
+                This needs only <code>cast</code>, from Foundry. The copied text has the full key and signature. Both
+                are public.
+              </p>
+              <Command label="the commands">
+                {verifyCommand({
+                  node: deployment.publicNode,
+                  algorithm,
+                  pqKeys: deployment.pqKeys,
+                  verifier,
+                  publicKey,
+                  hash,
+                  signature: form ?? signature,
+                })}
+              </Command>
+            </div>
+          </div>
+          {latest && (
+            <>
+              <p>
+                <Steady others={[RAW_NOTE.now, RAW_NOTE.before]}>{data ? RAW_NOTE.now : RAW_NOTE.before}</Steady>
+              </p>
+              <RawRequest answer={latest} />
+              <p>
+                <span className="mono">0x024ad318</span> means valid. It is the number of the contract’s own function{' '}
+                <code>verify</code>. Everything else is a refusal. The call only reads: nothing was sent, and nothing is
+                stored on Sepolia.
+              </p>
+            </>
+          )}
         </Technical>
       )}
     </>
@@ -221,16 +244,19 @@ function Result({ signed, onChange }: { signed: Signed; onChange: (index: number
     () => isValid(key.algorithm, signature, hash, key.publicKey),
     [key.algorithm, signature, hash, key.publicKey],
   )
+  const broken = `You changed 1 of ${count(signature.length * 8)} bits, and the signature no longer counts.`
   return (
     <>
       <Notice kind={isGood ? 'success' : 'error'}>
         <p>
-          <strong>{isGood ? 'Valid.' : 'Refused.'}</strong>{' '}
-          {isGood
-            ? 'This key signed exactly this message.'
-            : changed === undefined
-              ? 'The signature does not fit this message and key.'
-              : `You changed 1 of ${count(signature.length * 8)} bits, and the signature no longer counts.`}
+          <Steady others={[`Refused. ${broken}`]}>
+            <strong>{isGood ? 'Valid.' : 'Refused.'}</strong>{' '}
+            {isGood
+              ? 'This key signed exactly this message.'
+              : changed === undefined
+                ? 'The signature does not fit this message and key.'
+                : broken}
+          </Steady>
         </p>
       </Notice>
       <p>
@@ -238,7 +264,10 @@ function Result({ signed, onChange }: { signed: Signed; onChange: (index: number
         {isAlgorithmName(key.algorithm) &&
           ' A contract on Sepolia checks each version too. It gets the public key, the signature and the hash of your message, not the message.'}
       </p>
-      <Button onClick={() => onChange(changed ?? pickByte(key.algorithm, signature))}>
+      <Button
+        labels={['Change one bit', 'Undo the change']}
+        onClick={() => onChange(changed ?? pickByte(key.algorithm, signature))}
+      >
         {changed === undefined ? 'Change one bit' : 'Undo the change'}
       </Button>
       <Checkers signed={signed} isGood={isGood} />
@@ -247,16 +276,22 @@ function Result({ signed, onChange }: { signed: Signed; onChange: (index: number
           <dt>Message</dt>
           <dd>{message}</dd>
         </div>
-        {changed !== undefined && (
-          <div>
-            <dt>Changed</dt>
-            <dd>
-              Byte {count(changed + 1)}, from{' '}
-              <span className="mono">{bytesToHex(Uint8Array.of((signature[changed] as number) ^ 1))}</span> to{' '}
-              <span className="mono">{bytesToHex(signature.slice(changed, changed + 1))}</span>
-            </dd>
-          </div>
-        )}
+        <div>
+          <dt>Changed</dt>
+          <dd>
+            <Steady others={[`Byte ${count(signature.length)}, from 0x00 to 0x00`]}>
+              {changed === undefined ? (
+                'Nothing'
+              ) : (
+                <>
+                  Byte {count(changed + 1)}, from{' '}
+                  <span className="mono">{bytesToHex(Uint8Array.of((signature[changed] as number) ^ 1))}</span> to{' '}
+                  <span className="mono">{bytesToHex(signature.slice(changed, changed + 1))}</span>
+                </>
+              )}
+            </Steady>
+          </dd>
+        </div>
         <div>
           <dt>Algorithm</dt>
           <dd>{key.algorithm}</dd>
@@ -399,13 +434,19 @@ export function SignerScreen() {
                     <option key={name}>{name}</option>
                   ))}
                 </select>
-                <p>{ALGORITHMS.find(({ name }) => name === algorithm)?.hint}</p>
+                <p>
+                  <Steady others={ALGORITHMS.map(({ hint }) => hint)}>
+                    {ALGORITHMS.find(({ name }) => name === algorithm)?.hint}
+                  </Steady>
+                </p>
               </div>
               <div className="start-action">
                 <Button
                   type="submit"
                   variant={selected ? 'secondary' : 'primary'}
-                  pending={create.isPending && (flask ? 'Waiting for MetaMask…' : 'Working…')}
+                  pending={create.isPending}
+                  waiting={flask ? 'Waiting for MetaMask…' : 'Working…'}
+                  labels={['Create the key', 'Create another key']}
                 >
                   {selected ? 'Create another key' : 'Create the key'}
                 </Button>
@@ -430,22 +471,22 @@ export function SignerScreen() {
                 if (selected && !sign.isPending) sign.mutate(selected)
               }}
             >
-              {keys.length > 1 && (
-                <div className="field">
-                  <label htmlFor="key">Key</label>
-                  <select
-                    id="key"
-                    value={selected?.keyId}
-                    onChange={(event) => use(keys.find(({ keyId }) => keyId === event.target.value))}
-                  >
-                    {keys.map(({ keyId, algorithm: name }) => (
-                      <option key={keyId} value={keyId}>
-                        {name}, {short(keyId)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              <div className="field">
+                <label htmlFor="key">Key</label>
+                <select
+                  id="key"
+                  disabled={!selected}
+                  value={selected?.keyId}
+                  onChange={(event) => use(keys.find(({ keyId }) => keyId === event.target.value))}
+                >
+                  {!selected && <option>Create one first</option>}
+                  {keys.map(({ keyId, algorithm: name }) => (
+                    <option key={keyId} value={keyId}>
+                      {name}, {short(keyId)}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="field">
                 <label htmlFor="message">Your message</label>
                 <input
@@ -461,7 +502,8 @@ export function SignerScreen() {
                 <Button
                   type="submit"
                   disabled={!selected}
-                  pending={sign.isPending && (signer?.isInSnap ? 'Waiting for MetaMask…' : 'Working…')}
+                  pending={sign.isPending}
+                  waiting={signer?.isInSnap ? 'Waiting for MetaMask…' : 'Working…'}
                 >
                   Sign the message
                 </Button>
@@ -485,7 +527,7 @@ export function SignerScreen() {
             Your signature
           </h2>
           {signed ? (
-            <Result signed={signed} onChange={change} />
+            <Result key={signed.key.keyId + signed.hash} signed={signed} onChange={change} />
           ) : (
             <p>
               It appears here once you have signed, one square for each byte. Then change a bit, and see it refused.

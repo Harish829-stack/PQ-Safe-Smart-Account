@@ -149,7 +149,13 @@ export function CreateVault({ v3, onDone, children }: { v3: V3; onDone: () => vo
           Every payment needs both keys. If you lose either one, nobody can recover the ETH in the vault. Use test ETH
           only.
         </p>
-        <Button type="submit" pending={create.isPending && BUTTON[part]} disabled={balance.data === 0n}>
+        <Button
+          type="submit"
+          pending={create.isPending}
+          waiting={BUTTON[part]}
+          waits={Object.values(BUTTON)}
+          disabled={balance.data === 0n}
+        >
           {value > 0n ? `Create the vault with ${amount} ETH` : 'Create the vault'}
         </Button>
         <ErrorNotice error={create.error} />
@@ -227,7 +233,7 @@ export function OpenByAddress({ v3, onDone }: { v3: V3; onDone: () => void }) {
         )}
       </div>
       <div className="actions">
-        <Button type="submit" pending={open.isPending && 'Reading the vault…'}>
+        <Button type="submit" pending={open.isPending} waiting="Reading the vault…">
           Open the vault
         </Button>
         <Button variant="secondary" disabled={open.isPending} onClick={onDone}>

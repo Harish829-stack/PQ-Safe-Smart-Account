@@ -63,7 +63,7 @@ export function Deposit({ vault }: { vault: Vault }) {
           </p>
         )}
       </div>
-      <Button type="submit" variant="secondary" pending={deposit.isPending && 'Depositing…'}>
+      <Button type="submit" variant="secondary" pending={deposit.isPending} waiting="Depositing…">
         Deposit
       </Button>
       <ErrorNotice error={deposit.error} />

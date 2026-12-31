@@ -89,7 +89,7 @@ export function PaymentForm({
           </p>
         )}
       </div>
-      <Button type="submit" pending={pending && 'Preparing the payment…'}>
+      <Button type="submit" pending={pending} waiting="Preparing the payment…">
         Review the payment
       </Button>
     </form>

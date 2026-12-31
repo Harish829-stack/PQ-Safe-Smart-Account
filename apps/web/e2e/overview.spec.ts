@@ -77,7 +77,7 @@ test('a button that waits stays readable under the pointer', async ({ page }) =>
   await page.route('**/api/rpc', () => {}) // Sepolia never answers
   await page.goto('/')
   await attack(page).click() // the pointer stays on the button
-  await expect(page.getByRole('button', { name: 'Asking the vault on Sepolia…' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Asking the vault…' })).toBeVisible()
   await expectAccessible(page, 'Overview during the attack')
 })
 

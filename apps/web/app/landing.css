@@ -223,6 +223,10 @@
   font-weight: 600;
 }
 
+.verdict .steady {
+  justify-items: center;
+}
+
 .target[data-outcome="paid"] .verdict {
   background: #ff8f8a;
   color: var(--ink);

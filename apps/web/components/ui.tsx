@@ -4,16 +4,38 @@ import type { Address, Hex } from 'viem'
 import { explain } from '@/lib/errors.ts'
 import { explorer, short } from '@/lib/format.ts'
 
-/** While `pending`, the button stays focusable but does nothing, and says what it is waiting for. */
+/**
+ * Text that can change without moving anything around it. `others` are the texts that can stand here at other times: each
+ * keeps its room, unseen. They are drawn by CSS, so that neither a search in the page nor a screen reader finds them.
+ */
+export const Steady = ({ others, children }: { others: readonly string[]; children: ReactNode }) => (
+  <span className="steady">
+    <span>{children}</span>
+    {others.map((text) => (
+      <span key={text} className="steady-room" data-text={text} aria-hidden="true" />
+    ))}
+  </span>
+)
+
+/**
+ * While `pending`, the button stays focusable but does nothing, and says what it is `waiting` for. It has the same size in
+ * both states. A button whose text changes for another reason names those texts in `labels` and `waits`.
+ */
 export function Button({
   pending,
+  waiting,
+  labels = [],
+  waits = [],
   variant = 'primary',
   className,
   children,
   onClick,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  pending?: string | false | undefined
+  pending?: boolean | undefined
+  waiting?: string | undefined
+  labels?: readonly string[]
+  waits?: readonly string[]
   variant?: 'primary' | 'secondary'
 }) {
   return (
@@ -24,7 +46,16 @@ export function Button({
       aria-disabled={pending ? true : undefined}
       onClick={pending ? (event) => event.preventDefault() : onClick}
     >
-      {pending || children}
+      <span className="steady">
+        <span className={pending ? 'waiting' : undefined}>{pending ? waiting : children}</span>
+        {pending && <span className="steady-room">{children}</span>}
+        {labels.map((text) => (
+          <span key={text} className="steady-room" data-text={text} aria-hidden="true" />
+        ))}
+        {[waiting, ...waits].map(
+          (text) => text && <span key={text} className="steady-room waiting" data-text={text} aria-hidden="true" />,
+        )}
+      </span>
     </button>
   )
 }
@@ -85,7 +116,7 @@ export function Value({ value, label, href, full }: { value: string; label: stri
           setTimeout(() => setCopied(false), 2_000)
         }}
       >
-        {copied ? 'Copied' : 'Copy'}
+        <Steady others={['Copied']}>{copied ? 'Copied' : 'Copy'}</Steady>
       </button>
     </span>
   )

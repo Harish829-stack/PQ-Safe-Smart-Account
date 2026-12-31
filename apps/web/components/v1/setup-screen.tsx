@@ -43,7 +43,7 @@ function ConnectWallet() {
     )
   return (
     <>
-      <Button pending={isPending && 'Waiting for MetaMask…'} onClick={() => connect({ connector: metaMask })}>
+      <Button pending={isPending} waiting="Waiting for MetaMask…" onClick={() => connect({ connector: metaMask })}>
         Connect MetaMask
       </Button>
       <ErrorNotice error={error} />
@@ -56,7 +56,7 @@ export function SwitchNetwork() {
   return (
     <>
       <p>This app works on the Sepolia test network only.</p>
-      <Button pending={isPending && 'Waiting for MetaMask…'} onClick={() => switchChain({ chainId: sepolia.id })}>
+      <Button pending={isPending} waiting="Waiting for MetaMask…" onClick={() => switchChain({ chainId: sepolia.id })}>
         Switch to Sepolia
       </Button>
       <ErrorNotice error={error} />
@@ -76,7 +76,7 @@ function InstallSnap() {
         The QuantumShield Snap adds ML-DSA-65 signatures to MetaMask. This app needs exactly version {SNAP_VERSION}.
         MetaMask shows what the Snap may do before you install it.
       </p>
-      <Button pending={isPending && 'Waiting for MetaMask…'} onClick={() => mutate()}>
+      <Button pending={isPending} waiting="Waiting for MetaMask…" onClick={() => mutate()}>
         Install the Snap
       </Button>
       <ErrorNotice error={error} />
@@ -109,7 +109,7 @@ function CreateKey({ onDone }: { onDone?: () => void }) {
         <label htmlFor="key-label">Name for the key</label>
         <input id="key-label" value={label} maxLength={40} onChange={(event) => setLabel(event.target.value)} />
       </div>
-      <Button type="submit" pending={isPending && 'Waiting for the Snap…'}>
+      <Button type="submit" pending={isPending} waiting="Waiting for the Snap…">
         Create the ML-DSA key
       </Button>
       <ErrorNotice error={error} />

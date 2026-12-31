@@ -128,7 +128,9 @@ export function CreateForm() {
       </fieldset>
       <Button
         type="submit"
-        pending={create.isPending && (sent ? 'Creating the vault…' : 'Waiting for MetaMask…')}
+        pending={create.isPending}
+        waiting={sent ? 'Creating the vault…' : 'Waiting for MetaMask…'}
+        waits={['Creating the vault…', 'Waiting for MetaMask…']}
         disabled={!plan.data}
       >
         Create the vault

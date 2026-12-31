@@ -66,7 +66,7 @@ function Fund({ vault, provider, onDone }: { vault: Vault; provider: WalletProvi
           aria-describedby={invalid ? 'fund-error' : undefined}
         />
       </div>
-      <Button type="submit" pending={fund.isPending && 'Adding…'}>
+      <Button type="submit" pending={fund.isPending} waiting="Adding…">
         Add test ETH
       </Button>
       {invalid && (
@@ -228,7 +228,7 @@ function SendCard({
             </p>
             <p>Your vault and its ETH are not affected. Payments work again as soon as it answers.</p>
           </div>
-          <Button variant="secondary" pending={health.isChecking && 'Checking…'} onClick={health.checkAgain}>
+          <Button variant="secondary" pending={health.isChecking} waiting="Checking…" onClick={health.checkAgain}>
             Check again
           </Button>
         </Notice>

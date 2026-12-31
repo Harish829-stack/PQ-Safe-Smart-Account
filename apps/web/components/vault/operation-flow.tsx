@@ -126,7 +126,8 @@ export function OperationFlow({
         <ol className="signatures">
           <SignatureLine position={1} scheme="ECDSA" signer="MetaMask Flask" signature={ecdsa} isNext={!ecdsa}>
             <Button
-              pending={isPending && 'Waiting for MetaMask…'}
+              pending={isPending}
+              waiting="Waiting for MetaMask…"
               onClick={() =>
                 act(async () => {
                   if (!(await isCurrent({ client, bundler, prepared }))) {
@@ -146,7 +147,8 @@ export function OperationFlow({
           <SignatureLine position={2} scheme={algorithm} signer="PQ Signer" isNext={Boolean(ecdsa)}>
             <p>PQ Signer shows a hash. Approve it only if it is the operation hash above.</p>
             <Button
-              pending={isPending && 'Waiting for PQ Signer…'}
+              pending={isPending}
+              waiting="Waiting for PQ Signer…"
               onClick={() =>
                 act(async () => submit(await approveWithSnap({ provider, vault, prepared, ecdsa: ecdsa as Hex })))
               }

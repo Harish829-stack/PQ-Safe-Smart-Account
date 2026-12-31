@@ -151,7 +151,7 @@ function PaymentFlow({
     </Button>
   )
   const reviewAgain = (
-    <Button pending={isPending && 'Preparing the payment…'} onClick={() => act(() => prepare(payment, true))}>
+    <Button pending={isPending} waiting="Preparing the payment…" onClick={() => act(() => prepare(payment, true))}>
       Review it again
     </Button>
   )
@@ -181,7 +181,8 @@ function PaymentFlow({
         <p>Both signatures cover exactly these details. If anything changes, you sign both again.</p>
         <div className="actions">
           <Button
-            pending={isPending && 'Checking the fee…'}
+            pending={isPending}
+            waiting="Checking the fee…"
             onClick={() =>
               act(async () =>
                 (await isCurrent({ client, bundler, prepared }))
@@ -212,7 +213,8 @@ function PaymentFlow({
           <SignatureLine position={1} scheme="ECDSA" signer="MetaMask" signature={ecdsa} isNext={!ecdsa}>
             <p>MetaMask shows the payment as data to sign. Signing it does not send anything yet.</p>
             <Button
-              pending={isPending && 'Waiting for MetaMask…'}
+              pending={isPending}
+              waiting="Waiting for MetaMask…"
               onClick={() =>
                 act(async () => ({
                   name: 'approve',
@@ -228,7 +230,8 @@ function PaymentFlow({
             <p>The Snap shows only the start of the operation hash. Approve it only if it shows:</p>
             <p className="hash-check mono">{snapHashPrefix(prepared.hash)}</p>
             <Button
-              pending={isPending && 'Waiting for the Snap…'}
+              pending={isPending}
+              waiting="Waiting for the Snap…"
               onClick={() =>
                 act(async () => {
                   const signed = await approveWithSnap({ provider, vault, prepared, ecdsa: ecdsa as Hex })

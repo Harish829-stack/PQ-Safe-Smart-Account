@@ -76,7 +76,7 @@ function Connect() {
     )
   return (
     <>
-      <Button pending={isPending && 'Waiting for MetaMask…'} onClick={() => mutate({ connector: flask })}>
+      <Button pending={isPending} waiting="Waiting for MetaMask…" onClick={() => mutate({ connector: flask })}>
         Connect MetaMask Flask
       </Button>
       <ErrorNotice error={error} />
@@ -97,7 +97,7 @@ function InstallPqSigner({ onDone }: { onDone: () => Promise<void> }) {
         PQ Signer adds the second signature to MetaMask. It is our own add-on, a Snap, and it asks you before it creates
         a key or signs. <Link href="/signer">See its own page</Link>
       </p>
-      <Button pending={install.isPending && 'Waiting for MetaMask…'} onClick={() => install.mutate()}>
+      <Button pending={install.isPending} waiting="Waiting for MetaMask…" onClick={() => install.mutate()}>
         Install PQ Signer
       </Button>
       <ErrorNotice error={install.error} />
@@ -111,19 +111,21 @@ function InstallPqSigner({ onDone }: { onDone: () => Promise<void> }) {
   )
 }
 
+const CREATING = ['Waiting for PQ Signer…', 'Waiting for MetaMask…', 'Creating the vault…'] as const
+
 function CreateVault({ v2, onDone }: { v2: Vaults; onDone: () => void }) {
   const { client, provider, owner } = useSession()
   const [algorithm, setAlgorithm] = useState<AlgorithmName>('ML-DSA-44')
   const [isAccepted, setIsAccepted] = useState(false)
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState<string>(CREATING[0])
   const create = useMutation({
     mutationFn: async () => {
       if (!provider || !owner) return
-      setStatus('Waiting for PQ Signer…')
+      setStatus(CREATING[0])
       const key = await unusedKey(provider, algorithm, v2.vaults, v2.vault)
-      setStatus('Waiting for MetaMask…')
+      setStatus(CREATING[1])
       const hash = await sendTransaction(provider, owner, createVaultV2Transaction(v2.deployment, owner, key))
-      setStatus('Creating the vault…')
+      setStatus(CREATING[2])
       await confirmTransaction(client, hash)
       // Checks the owner, the key, the verifier and the EntryPoint. Nobody can deposit before this passes.
       const { address } = await openVaultV2(client, v2.deployment, owner, key, [key])
@@ -155,7 +157,7 @@ function CreateVault({ v2, onDone }: { v2: Vaults; onDone: () => void }) {
         <input type="checkbox" checked={isAccepted} onChange={(event) => setIsAccepted(event.target.checked)} />I
         understand that losing either of the two current keys locks the ETH forever. Changing a key needs both of them.
       </label>
-      <Button type="submit" pending={create.isPending && status} disabled={!isAccepted}>
+      <Button type="submit" pending={create.isPending} waiting={status} waits={CREATING} disabled={!isAccepted}>
         Create the key and the vault
       </Button>
       <ErrorNotice error={create.error} />
@@ -204,7 +206,7 @@ function ChangeForm({
         current keys approve it.
       </p>
       <div className="actions">
-        <Button type="submit" pending={isPending && 'Waiting for PQ Signer…'}>
+        <Button type="submit" pending={isPending} waiting="Waiting for PQ Signer…">
           Create the new key and prepare the change
         </Button>
         <Button variant="secondary" disabled={isPending} onClick={onCancel}>

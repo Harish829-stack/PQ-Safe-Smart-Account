@@ -16,7 +16,7 @@ import { explorer, formatEth, formatGas } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 import { CheckIcon } from '../icons.tsx'
 import { Seal, type SealState } from '../seal.tsx'
-import { Button, ErrorNotice, StepHeading, Value } from '../ui.tsx'
+import { Button, ErrorNotice, Steady, StepHeading, Value } from '../ui.tsx'
 import { MessageRows } from './message.tsx'
 import type { Job, Phase, Running } from './use-operation.ts'
 
@@ -26,24 +26,35 @@ const ORDER: readonly Phase[] = ['prepare', 'first', 'second', 'submit', 'wait',
 const sealOf = (now: Phase, of: Phase): SealState =>
   ORDER.indexOf(now) > ORDER.indexOf(of) ? 'signed' : now === of ? 'waiting' : 'empty'
 
+const OPEN = 'Its window opens by itself. If not, click MetaMask’s icon.'
+const NOT_SIGNED = 'Not signed yet.'
+const READING = 'Reading the current network fee…'
+const SUBMITTING = 'Handing it over…'
+const WAITING = 'Waiting for the next block. This often takes under a minute.'
+
+/** One step. Its explanation has its room before and after it shows, so the steps below it stay where they are. */
 function Stage({
   state,
   title,
   children,
+  longest,
 }: {
   state: 'done' | 'current' | 'waiting'
   title: ReactNode
-  children: ReactNode
+  children: string
+  longest: string
 }) {
   return (
     <li className="stage" data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
       <span className="stage-mark">{state === 'done' && <CheckIcon />}</span>
       <div>
         <h3>
-          {title}
+          <span>{title}</span>
           {state === 'done' && <span className="visually-hidden">, done</span>}
         </h3>
-        {state === 'current' && <p>{children}</p>}
+        <p>
+          <Steady others={[longest]}>{state === 'current' && children}</Steady>
+        </p>
       </div>
     </li>
   )
@@ -55,20 +66,18 @@ function Stages({ job, phase, isPending }: { job: Job; phase: Phase; isPending: 
     if (phases.includes(phase)) return 'current'
     return ORDER.indexOf(phase) > ORDER.indexOf(phases[0] as Phase) ? 'done' : 'waiting'
   }
-  const open = 'Its window opens by itself. If you don’t see it, click the MetaMask icon in Chrome.'
+  const signing = isPending ? OPEN : NOT_SIGNED
   return (
     <ol className="stages">
-      {job.prelude ? (
-        <Stage state={stateOf('prepare')} title={job.prelude}>
-          {isPending ? open : 'Not signed yet.'}
-        </Stage>
-      ) : (
-        <Stage state={stateOf('prepare')} title="Prepare the payment">
-          Reading the current network fee…
-        </Stage>
-      )}
-      <Stage state={stateOf('first')} title="Approve in MetaMask, with ECDSA">
-        {isPending ? open : 'Not signed yet.'}
+      <Stage
+        state={stateOf('prepare')}
+        title={job.prelude ?? 'Prepare the payment'}
+        longest={job.prelude ? OPEN : READING}
+      >
+        {job.prelude ? signing : READING}
+      </Stage>
+      <Stage state={stateOf('first')} title="Approve in MetaMask, with ECDSA" longest={OPEN}>
+        {signing}
       </Stage>
       <Stage
         state={stateOf('second')}
@@ -77,11 +86,12 @@ function Stages({ job, phase, isPending }: { job: Job; phase: Phase; isPending: 
             Approve in PQ Signer, with <span className="name">{algorithm}</span>
           </>
         }
+        longest={OPEN}
       >
-        {isPending ? open : 'Not signed yet.'}
+        {signing}
       </Stage>
-      <Stage state={stateOf('submit', 'wait')} title="The vault checks both signatures on Sepolia">
-        {phase === 'wait' ? 'Waiting for the next block. This often takes under a minute.' : 'Handing it over…'}
+      <Stage state={stateOf('submit', 'wait')} title="The vault checks both signatures on Sepolia" longest={WAITING}>
+        {phase === 'wait' ? WAITING : SUBMITTING}
       </Stage>
     </ol>
   )

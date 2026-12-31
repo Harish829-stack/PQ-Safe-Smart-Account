@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { type ReactNode, useState } from 'react'
 import { FLASK_GUIDE, FLASK_STORE } from '@/lib/links.ts'
 import { CheckIcon } from '../icons.tsx'
-import { Button, ErrorNotice } from '../ui.tsx'
-import { useSetup } from './use-setup.ts'
+import { Button, ErrorNotice, Steady } from '../ui.tsx'
+import { ASKING, useSetup } from './use-setup.ts'
 
 type State = 'done' | 'current' | 'waiting'
 
@@ -39,6 +39,8 @@ export function Step({
   )
 }
 
+const GET_LABELS = ['Get MetaMask Flask', 'I have installed it']
+
 /** Leads to MetaMask's store page, and back. */
 export function GetFlask({ variant = 'primary' }: { variant?: 'primary' | 'secondary' }) {
   const [wentToStore, setWentToStore] = useState(false)
@@ -46,7 +48,9 @@ export function GetFlask({ variant = 'primary' }: { variant?: 'primary' | 'secon
     <div className="start-action">
       {wentToStore ? (
         // MetaMask shows itself only to pages that load after it was installed.
-        <Button onClick={() => window.location.reload()}>I have installed it</Button>
+        <Button labels={GET_LABELS} onClick={() => window.location.reload()}>
+          I have installed it
+        </Button>
       ) : (
         <a
           className={`button ${variant}`}
@@ -55,7 +59,7 @@ export function GetFlask({ variant = 'primary' }: { variant?: 'primary' | 'secon
           rel="noreferrer"
           onClick={() => setWentToStore(true)}
         >
-          Get MetaMask Flask
+          <Steady others={GET_LABELS}>Get MetaMask Flask</Steady>
         </a>
       )}
       <a href={FLASK_GUIDE} target="_blank" rel="noreferrer">
@@ -70,7 +74,7 @@ export function GetFlask({ variant = 'primary' }: { variant?: 'primary' | 'secon
  * first key, the second key, and what both approve. Only the next step has the black button.
  */
 export function StartSteps({ on }: { on: 'overview' | 'vault' }) {
-  const { isKnown, isInstalled, isReady, run, asking, error } = useSetup()
+  const { isKnown, isInstalled, isReady, run, isPending, asking, error } = useSetup()
   const current = !isKnown ? 0 : !isInstalled ? 1 : !isReady ? 2 : 3
   const stateOf = (step: number): State => (step < current ? 'done' : step === current ? 'current' : 'waiting')
   return (
@@ -90,7 +94,9 @@ export function StartSteps({ on }: { on: 'overview' | 'vault' }) {
               <Button
                 variant={isInstalled ? 'primary' : 'secondary'}
                 disabled={!isInstalled}
-                pending={asking}
+                pending={isPending}
+                waiting={asking}
+                waits={ASKING}
                 onClick={run}
               >
                 Connect MetaMask

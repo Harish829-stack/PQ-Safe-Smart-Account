@@ -17,6 +17,10 @@ async function hasPqSigner(provider: WalletProvider): Promise<boolean> {
   }
 }
 
+/** What the one click can ask for in MetaMask, in this order. */
+export const ASKING = ['Connect in MetaMask…', 'Switch to Sepolia in MetaMask…', 'Add PQ Signer in MetaMask…'] as const
+const [CONNECT, SWITCH, ADD] = ASKING
+
 /**
  * Everything between an installed MetaMask Flask and a wallet that is ready: the connection, the network and PQ Signer.
  * One click runs what is missing, and MetaMask asks for each part. After a refusal, the next click goes on from there.
@@ -29,7 +33,7 @@ export function useSetup() {
   const { mutateAsync: disconnect } = useDisconnect()
   const { mutateAsync: switchChain } = useSwitchChain()
   const queryClient = useQueryClient()
-  const [asking, setAsking] = useState('')
+  const [asking, setAsking] = useState<string>(CONNECT)
   const queryKey = ['signer', flask?.uid]
   const getProvider = async () => (await flask?.getProvider()) as WalletProvider
   const signer = useQuery({
@@ -46,16 +50,16 @@ export function useSetup() {
       if (!isConnected) {
         // Regular MetaMask can't run PQ Signer, so Flask takes its place.
         if (status === 'connected') await disconnect({})
-        setAsking('Connect in MetaMask…')
+        setAsking(CONNECT)
         chain = (await connect.mutateAsync({ connector: flask })).chainId
       }
       if (chain !== sepolia.id) {
-        setAsking('Switch to Sepolia in MetaMask…')
+        setAsking(SWITCH)
         await switchChain({ chainId: sepolia.id, connector: flask })
       }
       const provider = await getProvider()
       if (!(await hasPqSigner(provider))) {
-        setAsking('Add PQ Signer in MetaMask…')
+        setAsking(ADD)
         await connectPqSigner(provider)
       }
       queryClient.setQueryData(queryKey, true)
@@ -69,7 +73,8 @@ export function useSetup() {
     isReady: isConnected && chainId === sepolia.id && signer.data === true,
     run: () => setup.mutate(),
     /** What MetaMask is asking for now. */
-    asking: setup.isPending && (asking || 'Waiting for MetaMask…'),
+    asking,
+    isPending: setup.isPending,
     error: setup.error,
   }
 }

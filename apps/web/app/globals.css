@@ -33,6 +33,7 @@
 
 /* Every page fills the screen. Beyond a laptop's width everything grows with it, so that lines don't get too long. */
 html {
+  scrollbar-gutter: stable; /* or the page jumps sideways when it gets longer than the screen */
   font-size: calc(100% + clamp(0px, (100vw - 90rem) * 0.005, 0.625rem));
 }
 
@@ -545,8 +546,62 @@ table {
   cursor: default;
 }
 
+/* Every text that can stand here has its room from the start, so a click moves nothing. */
+.steady {
+  display: inline-grid;
+  justify-items: start;
+}
+
+.steady > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+div.steady {
+  display: grid;
+  width: 100%;
+}
+
+:is(p, h1, dd) > .steady {
+  display: grid;
+}
+
+.steady-room {
+  visibility: hidden;
+  font-weight: 600;
+}
+
+.link-button .steady-room {
+  font-weight: inherit;
+}
+
+/* Lines of text. The bold words in the text itself can need a little more. */
+:is(p, h1, dd) > .steady > .steady-room {
+  padding-right: 0.75em;
+  font-weight: inherit;
+}
+
+.steady-room::after {
+  content: attr(data-text);
+}
+
+.button .steady {
+  align-items: center;
+  justify-items: center;
+}
+
+.link-button :is(.steady, .steady > *) {
+  text-decoration: inherit;
+}
+
+.button .waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 /* What the page waits for stays easy to read. */
-.button[aria-disabled]::before {
+.button .waiting::before {
   content: "";
   flex: none;
   width: 1rem;
@@ -1196,7 +1251,7 @@ td:last-child {
       border-color 140ms;
   }
 
-  .button[aria-disabled]::before {
+  .button .waiting::before {
     animation: turn 900ms linear infinite;
   }
 
@@ -1432,6 +1487,10 @@ td:last-child {
   font-weight: 600;
 }
 
+.live-calls :is(th, td) {
+  vertical-align: top;
+}
+
 .live-calls th[scope="row"] {
   color: var(--ink);
   font-size: 1rem;
@@ -1443,8 +1502,8 @@ td:last-child {
   font-weight: 400;
 }
 
+/* No answer may be higher than the line that waits for it. */
 .live-calls .answer {
-  display: inline-block;
   padding: 0.125rem 0.625rem;
   border-radius: 999px;
 }
@@ -1456,6 +1515,44 @@ td:last-child {
 .live-calls [data-answer="refused"] .answer {
   background: #ff8f8a;
   color: var(--ink);
+}
+
+/* Fixed columns, because an answer is wider than "Asking…". */
+@media (min-width: 40.01rem) {
+  .live-calls {
+    table-layout: fixed;
+  }
+
+  .checkers th:nth-child(1) {
+    width: 43%;
+  }
+
+  .checkers th:nth-child(3) {
+    width: 6rem;
+  }
+
+  .live-calls:not(.checkers) th:nth-child(1) {
+    width: 21%;
+  }
+
+  .live-calls:not(.checkers) th:nth-child(n + 4) {
+    width: 10.5%;
+  }
+
+  .live-calls:not(.checkers) th:nth-child(3) {
+    width: 14%;
+  }
+}
+
+.unseen {
+  visibility: hidden;
+}
+
+.answer-lines {
+  grid-auto-rows: min-content;
+  display: grid;
+  align-content: start;
+  min-height: 4.5rem;
 }
 
 .command {

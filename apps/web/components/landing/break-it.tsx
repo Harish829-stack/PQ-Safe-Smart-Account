@@ -8,10 +8,14 @@ import { formatExactEth } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 import { LiveCheck, randomByte } from '../live-check.tsx'
 import { Seal } from '../seal.tsx'
-import { Button, ErrorNotice, TransactionLink } from '../ui.tsx'
+import { Button, ErrorNotice, Steady, TransactionLink } from '../ui.tsx'
 import { PAYMENT } from './payment.ts'
 
 type Outcome = 'waiting' | 'paid' | 'refused'
+
+const START = 'Take the attacker’s place: you can forge ECDSA, and you want the money. No wallet needed.'
+const RESULT = 'The ordinary account pays the attacker. The vault refuses.'
+const SOURCE = 'The contract on Sepolia gave that answer just now.'
 
 /** One account under attack. Its circles show the signatures that it asks for, and its color what happened. */
 function Target({
@@ -34,7 +38,9 @@ function Target({
         <p>{about}</p>
       </header>
       {children}
-      <p className="verdict">{verdict}</p>
+      <p className="verdict">
+        <Steady others={[`A payment of ${formatExactEth(PAYMENT.value)}`]}>{verdict}</Steady>
+      </p>
     </article>
   )
 }
@@ -71,16 +77,24 @@ export function BreakIt() {
       <div className="break-it-text">
         <h2 id="break-it-title">What happens on the day ECDSA breaks?</h2>
         <div role="status">
-          {data ? (
-            <p>
-              <strong>The ordinary account pays the attacker. The vault refuses.</strong> The contract on Sepolia gave
-              that answer just now.
-            </p>
-          ) : (
-            <p>Take the attacker’s place: you can forge ECDSA, and you want the money. No wallet needed.</p>
-          )}
+          <p>
+            <Steady others={[START, `${RESULT} ${SOURCE}`]}>
+              {data ? (
+                <>
+                  <strong>{RESULT}</strong> {SOURCE}
+                </>
+              ) : (
+                START
+              )}
+            </Steady>
+          </p>
         </div>
-        <Button pending={isPending && 'Asking the vault on Sepolia…'} onClick={() => attack.mutate(undefined)}>
+        <Button
+          pending={isPending}
+          waiting="Asking the vault…"
+          labels={['Run the attack', 'Attack again']}
+          onClick={() => attack.mutate(undefined)}
+        >
           {data ? 'Attack again' : 'Run the attack'}
         </Button>
         <ErrorNotice error={error} />

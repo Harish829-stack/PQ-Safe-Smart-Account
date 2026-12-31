@@ -5,7 +5,7 @@ import { type Address, type Hash, type Hex, hexToBytes, size } from 'viem'
 import { forgeCommand } from '@/lib/commands.ts'
 import { explorer, formatBytes, short } from '@/lib/format.ts'
 import { SignatureBytes } from './signer/signature-bytes.tsx'
-import { AddressValue, Button, Technical } from './ui.tsx'
+import { AddressValue, Button, Steady, Technical } from './ui.tsx'
 
 const count = (value: number) => value.toLocaleString('en-US')
 
@@ -43,7 +43,7 @@ export function Command({ children, label }: { children: string; label: string }
           setTimeout(() => setCopied(false), 2_000)
         }}
       >
-        {copied ? 'Copied' : 'Copy'}
+        <Steady others={['Copied']}>{copied ? 'Copied' : 'Copy'}</Steady>
       </button>
     </div>
   )
@@ -64,6 +64,11 @@ export function RawRequest({ answer: { call, blockNumber, raw } }: { answer: Liv
   )
 }
 
+const RAW_NOTE = {
+  now: 'This is what the page sent for the last answer, and what came back:',
+  before: 'The page is asking again. This was the last answer before that:',
+}
+
 const ROWS = [
   { askedContract: 'verifier', isForged: false },
   { askedContract: 'verifier', isForged: true },
@@ -74,15 +79,18 @@ const ROWS = [
 function Row({
   row: { askedContract, isForged },
   attempt,
+  waiting,
   address,
   algorithm,
 }: {
   row: (typeof ROWS)[number]
   attempt: ForgeryAttempt | undefined
+  /** What stands in the place of the answer until it is there. */
+  waiting: string
   address: Address
   algorithm: string
 }) {
-  const state = attempt ? (attempt.isAccepted ? 'accepted' : 'refused') : 'asking'
+  const state = attempt ? (attempt.isAccepted ? 'accepted' : 'refused') : 'none'
   return (
     <tr data-answer={state}>
       <th scope="row">
@@ -96,7 +104,7 @@ function Row({
         {askedContract === 'vault' && <span className="muted"> and a valid ECDSA one</span>}
       </td>
       <td data-label="Raw answer">
-        {attempt ? <RawAnswer raw={attempt.raw} /> : <span className="muted">Asking…</span>}
+        {attempt ? <RawAnswer raw={attempt.raw} /> : <span className="muted">{waiting}</span>}
       </td>
       <td data-label="It means">
         {attempt && <strong className="answer">{attempt.isAccepted ? 'Accepted' : 'Refused'}</strong>}
@@ -151,10 +159,13 @@ export function LiveCheck({
     setTyped(undefined)
     onPick(index)
   }
-  const rows = result?.hasNewKey ? ROWS.slice(0, 2) : ROWS
+  /** The last result stays below while the contracts are asked again. */
+  const [latest, setLatest] = useState(result)
+  if (result && result !== latest) setLatest(result)
+  const hasNewKey = latest?.hasNewKey
   const field = typed ?? (position === undefined ? '' : String(position + 1))
   // Answers arrive in any order. The result has them in the order of the rows.
-  const last = result?.attempts.at(-1)
+  const last = latest?.attempts.at(-1)
   return (
     <div className="live">
       <div className="live-pick">
@@ -181,72 +192,87 @@ export function LiveCheck({
               value={field}
               onChange={(event) => setTyped(event.target.value)}
             />
-            <Button type="submit" variant="secondary" pending={isPending && 'Asking Sepolia…'}>
+            <Button type="submit" variant="secondary" pending={isPending} waiting="Asking Sepolia…">
               Change it and ask Sepolia
             </Button>
           </form>
-          {before !== undefined && (
-            <p className="live-change">
-              Byte {count((position as number) + 1)}: <span className="mono">{inHex(before)}</span> became{' '}
-              <span className="mono changed">{inHex(before ^ 0xff)}</span>. The other {count(bytes.length - 1)} are
-              untouched.
-            </p>
-          )}
+          <p className="live-change">
+            <Steady
+              others={[
+                `Byte ${count(bytes.length)}: 0x00 became  0xff . The other ${count(bytes.length - 1)} are untouched.`,
+              ]}
+            >
+              {before === undefined ? (
+                'No byte is changed yet.'
+              ) : (
+                <>
+                  Byte {count((position as number) + 1)}: <span className="mono">{inHex(before)}</span> became{' '}
+                  <span className="mono changed">{inHex(before ^ 0xff)}</span>. The other {count(bytes.length - 1)} are
+                  untouched.
+                </>
+              )}
+            </Steady>
+          </p>
         </div>
         <SignatureBytes bytes={shown} changed={position} onPick={pick} height={220} />
       </div>
-      {position !== undefined && (
-        <>
-          <table className="live-calls" aria-busy={isPending}>
-            <thead>
-              <tr>
-                <th scope="col">Contract on Sepolia</th>
-                <th scope="col">It got</th>
-                <th scope="col">Raw answer</th>
-                <th scope="col">It means</th>
-                <th scope="col">Block</th>
-                <th scope="col">Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <Row
-                  key={`${row.askedContract}-${row.isForged}`}
-                  row={row}
-                  attempt={attempts.find((a) => a.askedContract === row.askedContract && a.isForged === row.isForged)}
-                  address={contracts[row.askedContract]}
-                  algorithm={algorithm}
-                />
-              ))}
-            </tbody>
-          </table>
-          {children}
-          <Technical title={result?.hasNewKey ? 'The raw request' : 'Repeat it without this website'}>
-            {/* The script asks the vault, which refuses its old signatures once it has another key. */}
-            {!result?.hasNewKey && (
-              <>
-                <p>
-                  This needs only Node.js. The script reads the payment from Sepolia, changes the same byte and asks the
-                  vault. It has no dependencies, and you can read it before you run it.
-                </p>
-                <Command label="the commands">{forgeCommand(transaction, position)}</Command>
-              </>
-            )}
-            {last && (
-              <>
-                <p>This is what the page sent for the last row, and what came back:</p>
-                <RawRequest answer={last} />
-                <p>
-                  {last.askedContract === 'vault'
-                    ? 'The EntryPoint asks validateUserOp in the same way before it lets a vault pay. 0 means that the signatures are valid, and 1 that they are not. These are the values of the standard, ERC-4337.'
-                    : 'A verifier answers a valid signature with 0x024ad318, the number of its function. Everything else is a refusal.'}{' '}
-                  An eth_call only reads, so nothing was sent and it cost nothing.
-                </p>
-              </>
-            )}
-          </Technical>
-        </>
-      )}
+      <table className="live-calls" aria-busy={isPending}>
+        <thead>
+          <tr>
+            <th scope="col">Contract on Sepolia</th>
+            <th scope="col">It got</th>
+            <th scope="col">Raw answer</th>
+            <th scope="col">It means</th>
+            <th scope="col">Block</th>
+            <th scope="col">Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ROWS.map((row) => (
+            <Row
+              key={`${row.askedContract}-${row.isForged}`}
+              row={row}
+              attempt={attempts.find((a) => a.askedContract === row.askedContract && a.isForged === row.isForged)}
+              waiting={
+                hasNewKey && row.askedContract === 'vault'
+                  ? 'Not asked'
+                  : position === undefined
+                    ? 'Not asked yet'
+                    : 'Asking…'
+              }
+              address={contracts[row.askedContract]}
+              algorithm={algorithm}
+            />
+          ))}
+        </tbody>
+      </table>
+      {children}
+      <Technical title={hasNewKey ? 'The raw request' : 'Repeat it without this website'}>
+        {/* The script asks the vault, which refuses its old signatures once it has another key. */}
+        {!hasNewKey && (
+          <>
+            <p>
+              This needs only Node.js. The script reads the payment from Sepolia, changes the same byte and asks the
+              vault. It has no dependencies, and you can read it before you run it.
+            </p>
+            <Command label="the commands">{forgeCommand(transaction, position)}</Command>
+          </>
+        )}
+        {last && (
+          <>
+            <p>
+              <Steady others={[RAW_NOTE.now, RAW_NOTE.before]}>{isPending ? RAW_NOTE.before : RAW_NOTE.now}</Steady>
+            </p>
+            <RawRequest answer={last} />
+            <p>
+              {last.askedContract === 'vault'
+                ? 'The EntryPoint asks validateUserOp in the same way before it lets a vault pay. 0 means that the signatures are valid, and 1 that they are not. These are the values of the standard, ERC-4337.'
+                : 'A verifier answers a valid signature with 0x024ad318, the number of its function. Everything else is a refusal.'}{' '}
+              An eth_call only reads, so nothing was sent and it cost nothing.
+            </p>
+          </>
+        )}
+      </Technical>
     </div>
   )
 }

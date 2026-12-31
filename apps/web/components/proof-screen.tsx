@@ -29,8 +29,8 @@ import { formatBytes, formatEth, formatExactEth, formatGas, short } from '@/lib/
 import { useSession } from '@/lib/session.tsx'
 import { LiveCheck, randomByte } from './live-check.tsx'
 import { Seal } from './seal.tsx'
-import { ProofSkeleton } from './skeleton.tsx'
-import { AddressValue, Button, ErrorNotice, Notice, Technical, TransactionLink, Value } from './ui.tsx'
+import { CardSkeleton, ProofSkeleton } from './skeleton.tsx'
+import { AddressValue, Button, ErrorNotice, Notice, Steady, Technical, TransactionLink, Value } from './ui.tsx'
 import { MessageRows, toWords } from './v3/message.tsx'
 
 /** Where the vaults of each version are. */
@@ -119,6 +119,8 @@ function Checks({ checks }: { checks: readonly Check[] }) {
   )
 }
 
+const FORGE = { first: 'Change one byte and ask again', again: 'Change another byte' }
+
 function Forgery({
   operation,
   transaction,
@@ -144,6 +146,7 @@ function Forgery({
     },
   })
   const { data } = forgery
+  const refused = `One changed byte, and both contracts refused it. The last row is what somebody gets who can already forge ECDSA signatures: without the ${algorithm} key, the vault still does not pay.`
   return (
     <section className="card" aria-labelledby={`forge-${operation.hash}`}>
       <h2 id={`forge-${operation.hash}`}>Try to forge it</h2>
@@ -153,10 +156,12 @@ function Forgery({
       </p>
       <Button
         variant="secondary"
-        pending={forgery.isPending && 'Asking the contracts…'}
+        pending={forgery.isPending}
+        waiting="Asking the contracts…"
+        labels={[FORGE.first, FORGE.again]}
         onClick={() => forgery.mutate(randomByte(mldsa))}
       >
-        {data ? 'Change another byte' : 'Change one byte and ask again'}
+        {asked ? FORGE.again : FORGE.first}
       </Button>
       <ErrorNotice error={forgery.error} />
       <LiveCheck
@@ -170,24 +175,21 @@ function Forgery({
         transaction={transaction}
         onPick={(position) => forgery.mutate(position)}
       >
-        {data &&
-          (data.isAsExpected ? (
-            <Notice kind="success">
-              <p>
-                One changed byte, and {data.hasNewKey ? 'the verifier' : 'both contracts'} refused it.{' '}
-                {data.hasNewKey
-                  ? 'The vault was not asked, because it has changed a key since.'
-                  : `The last row is what somebody gets who can already forge ECDSA signatures: without the ${algorithm} key, the vault still does not pay.`}
-              </p>
-            </Notice>
-          ) : (
-            <Notice kind="error">
-              <p>
-                This is not the expected result. Both contracts should accept the real signature and refuse the changed
-                one. Do not rely on this vault.
-              </p>
-            </Notice>
-          ))}
+        <Notice kind={!data ? 'info' : data.isAsExpected ? 'success' : 'error'}>
+          <p>
+            <Steady others={[refused]}>
+              {!data
+                ? forgery.isPending
+                  ? 'Asking the contracts on Sepolia…'
+                  : 'What the contracts say about a changed byte appears here.'
+                : !data.isAsExpected
+                  ? 'This is not the expected result. Both contracts should accept the real signature and refuse the changed one. Do not rely on this vault.'
+                  : data.hasNewKey
+                    ? 'One changed byte, and the verifier refused it. The vault was not asked, because it has changed a key since.'
+                    : refused}
+            </Steady>
+          </p>
+        </Notice>
       </LiveCheck>
     </section>
   )
@@ -318,7 +320,7 @@ function OperationProof(props: { transaction: ReportedTransaction; operation: Re
     queryFn: () => readVaultVersion(client, sender),
     staleTime: Number.POSITIVE_INFINITY,
   })
-  if (version.data === undefined && !version.error) return <p role="status">Reading the vault…</p>
+  if (version.data === undefined && !version.error) return <ProofSkeleton />
   return <VersionedProof {...props} version={version.data ?? 1} />
 }
 
@@ -353,20 +355,26 @@ function VersionedProof({
   const changedTo = v3Change && 'algorithm' in v3Change ? v3Change.algorithm : decodeChange(packed.callData)
   const change = newOwner ? 'owner' : changedTo ? 'key' : undefined
   const message = proof.data?.message
+  /** Until the checks are done, so that the first card has its final width from the start. */
+  const isMessageExpected = version === 3 && proof.isFetching && !proof.data
   const key = proof.data?.key
   const verifier =
     contracts.version === 1 ? contracts.known.verifier : key && contracts.known.verifiers[key.algorithm].address
   return (
     <>
-      {proof.isFetching ? (
-        <Notice kind="info">
-          <p>Checking both signatures in your browser…</p>
-        </Notice>
+      {/* The last result stays while the checks run again. Their button says so. */}
+      {proof.data ? (
+        <Verdict proof={proof.data} change={change} />
       ) : (
-        proof.data && <Verdict proof={proof.data} change={change} />
+        proof.isFetching && (
+          <div className="card verdict-card" role="status">
+            <Seal first="waiting" second="waiting" />
+            <p className="verdict-text">Checking both signatures in your browser…</p>
+          </div>
+        )
       )}
       <ErrorNotice error={proof.error} />
-      <div className={message ? 'halves' : 'dash'}>
+      <div className={message || isMessageExpected ? 'halves' : 'dash'}>
         <section className="card" aria-labelledby={`what-${hash}`}>
           <h2 id={`what-${hash}`}>{change ? 'The change' : 'The payment'}</h2>
           <dl className="record">
@@ -399,6 +407,7 @@ function VersionedProof({
             </Row>
           </dl>
         </section>
+        {isMessageExpected && !message && <CardSkeleton />}
         {message && (
           <section className="card" aria-labelledby={`message-${hash}`}>
             <h2 id={`message-${hash}`}>What both keys signed</h2>
@@ -432,7 +441,8 @@ function VersionedProof({
               </p>
               <Button
                 variant="secondary"
-                pending={proof.isFetching && 'Running the checks…'}
+                pending={proof.isFetching}
+                waiting="Running the checks…"
                 onClick={() => proof.refetch()}
               >
                 Run the checks again
