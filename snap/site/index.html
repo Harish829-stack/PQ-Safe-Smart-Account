@@ -79,7 +79,7 @@
         <div class="card-head"><span class="step-number">3</span><span class="step-done"></span></div>
         <h2 tabindex="-1">Sign a message</h2>
         <form id="sign">
-          <div class="field" id="keys-field" hidden>
+          <div class="field" id="keys-field">
             <label for="keys">Key</label>
             <select id="keys"></select>
           </div>
@@ -109,7 +109,7 @@
       <div class="live" id="live" hidden>
         <h3>And what does Sepolia say?</h3>
         <div id="live-answer" role="status"></div>
-        <div class="start-action">
+        <div class="start-action" id="copy-actions">
           <button type="button" class="button secondary" id="copy-command">Copy the command for your terminal</button>
         </div>
         <p class="small muted">The command needs <code>cast</code>, from Foundry. Every check only reads, so nothing is sent.

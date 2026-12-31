@@ -40,6 +40,7 @@
 
 /* The page fills the screen. Beyond a laptop's width everything grows with it, so that lines don't get too long. */
 html {
+  scrollbar-gutter: stable; /* or the page jumps sideways when it gets longer than the screen */
   font-size: calc(100% + clamp(0px, (100vw - 90rem) * 0.005, 0.625rem));
 }
 
@@ -318,6 +319,47 @@ main {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+}
+
+/* Every text that can stand here has its room from the start, so a click moves nothing. */
+.steady {
+  display: inline-grid;
+  align-content: center;
+}
+
+.steady::before,
+.steady::after {
+  content: attr(data-longest);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
+.steady::after {
+  content: attr(data-other);
+}
+
+p.steady {
+  display: grid;
+}
+
+/* Text of several lines needs its height too. */
+p.steady > *,
+p.steady::before {
+  grid-area: 1 / 1;
+  height: auto;
+}
+
+/* The bold words in the text itself can need a little more. */
+p.steady::before {
+  padding-right: 0.75em;
+  font-weight: inherit;
+}
+
+.answer {
+  display: grid;
+  gap: 0.5rem;
 }
 
 .button.primary {

@@ -69,14 +69,42 @@ function element(name, properties, ...children) {
   return node
 }
 
+/**
+ * Gives an element the room of its longest text from the start, so that nothing moves when its text changes. CSS stacks the
+ * two names invisibly on the element's own text.
+ */
+function reserve(node, longest, other = node.textContent) {
+  node.classList.add('steady')
+  node.dataset.longest = longest
+  node.dataset.other = other
+  return node
+}
+/** A line of an answer, with the room for its longest version. */
+const line = (className, longest, ...children) =>
+  reserve(element('p', { className }, element('span', {}, ...children)), longest, '')
+
 // The page itself
 
 $('algorithm').append(...ALGORITHMS.map(({ name }) => element('option', { value: name }, name)))
 const showHint = () => {
-  $('algorithm-hint').textContent = ALGORITHMS.find(({ name }) => name === $('algorithm').value).hint
+  const { hint } = ALGORITHMS.find(({ name }) => name === $('algorithm').value)
+  $('algorithm-hint').replaceChildren(element('span', {}, hint))
 }
 $('algorithm').addEventListener('change', showHint)
 showHint()
+reserve(
+  $('algorithm-hint'),
+  ALGORITHMS.map(({ hint }) => hint).reduce((a, b) => (a.length > b.length ? a : b)),
+  '',
+)
+reserve($('use-key'), 'Waiting for MetaMask…')
+reserve($('sign-message'), 'Waiting for MetaMask…')
+reserve($('get-flask'), 'I have installed it')
+reserve($('reload'), 'Get MetaMask Flask')
+reserve($('install-again'), 'Waiting for MetaMask…')
+reserve($('tamper'), 'Undo the change')
+reserve($('copy-signature'), 'Copied')
+reserve($('copy-command'), 'Copied')
 
 /** The size of a signature next to the largest one. */
 function bar(share) {
@@ -144,13 +172,17 @@ function render() {
     : selected
       ? 'This key lives in this page only, and it’s gone when you reload.'
       : 'Without Flask, a real key is made in this page. It’s gone when you reload.'
-  $('create-key').className = `button ${selected ? 'secondary' : 'primary'}`
+  for (const id of ['create-key', 'get-flask']) {
+    $(id).classList.toggle('primary', !selected)
+    $(id).classList.toggle('secondary', selected !== undefined)
+  }
+  reserve($('create-key'), 'Create another key', hasFlask ? 'Waiting for MetaMask…' : 'Create the key')
   $('create-key').textContent = selected ? 'Create another key' : 'Create the key'
-  $('get-flask').className = `button ${selected ? 'secondary' : 'primary'}`
   $('use-key').hidden = !hasFlask || selected !== undefined
   $('sign-message').disabled = !selected
-  $('keys-field').hidden = keys.length < 2
+  $('keys').disabled = !selected
   $('keys').replaceChildren(
+    ...(selected ? [] : [element('option', {}, 'Create one first')]),
     ...keys.map(({ keyId, algorithm }) =>
       element('option', { value: keyId, selected: keyId === selected?.keyId }, `${algorithm}, ${keyId.slice(0, 10)}…`),
     ),
@@ -300,15 +332,20 @@ function showSignature(isNew = false) {
 
   $('panel').dataset.state = 'signed'
   $('verdict').className = `notice ${isValid ? 'success' : 'error'}`
+  const broken = ` You changed 1 of ${bits} bits, and the signature no longer counts.`
   $('verdict').replaceChildren(
-    element('b', {}, isValid ? 'Valid.' : 'Refused.'),
-    isValid
-      ? isChanged
-        ? ' It should have been refused. Please report this.'
-        : ' This key signed exactly this message.'
-      : isChanged
-        ? ` You changed 1 of ${bits} bits, and the signature no longer counts.`
-        : ' The signature does not fit this message and key.',
+    line(
+      '',
+      `Refused.${broken}`,
+      element('b', {}, isValid ? 'Valid.' : 'Refused.'),
+      isValid
+        ? isChanged
+          ? ' It should have been refused. Please report this.'
+          : ' This key signed exactly this message.'
+        : isChanged
+          ? broken
+          : ' The signature does not fit this message and key.',
+    ),
   )
   drawBytes($('bytes'), signature, { changed, animate: isNew })
   $('bytes-text').textContent =
@@ -327,6 +364,20 @@ function showSignature(isNew = false) {
   checkOnSepolia(isValid)
 }
 
+const MEANS = {
+  valid: '0x024ad318 means valid. It is the number of the contract’s own function.',
+  refused: 'A valid signature gets 0x024ad318. Everything else is a refusal.',
+}
+/** What the contract says, in three lines that always have the same room, also while the page still asks. */
+const answer = (first, raw = '', meaning = '') =>
+  element(
+    'div',
+    { className: 'answer' },
+    line('', 'Refused. The contract 0x00000000…000000 answered at block 00,000,000, in 0,000 ms:', ...[first].flat()),
+    line('mono', `0x${'0'.repeat(64)}`, raw),
+    line('small', MEANS.valid, meaning),
+  )
+
 /** The live contract checks the same bytes. An answer counts only while the signature on the page is still the same. */
 let question = 0
 async function checkOnSepolia(isValidHere) {
@@ -335,44 +386,40 @@ async function checkOnSepolia(isValidHere) {
   const place = $('live-answer')
   const form = verifierOf(key.algorithm) && toVerifierForm(key.algorithm, signature)
   $('live').hidden = false
-  $('copy-command').hidden = !form
+  // Only the button's room stays, or everything below would jump.
+  $('copy-command').style.visibility = form ? 'visible' : 'hidden'
+  $('copy-actions').hidden = !verifierOf(key.algorithm)
   $('live').dataset.answer = 'none'
   if (!form) {
     place.replaceChildren(
       verifierOf(key.algorithm)
-        ? 'This change broke the way that Falcon-512 packs its numbers, so there is nothing left to send to the contract. Pick another square to ask Sepolia too.'
+        ? answer('This change broke the way that Falcon-512 packs its numbers, so there is nothing left to send.')
         : `Sepolia has no contract that checks ${key.algorithm}, so only this page checked it.`,
     )
     return
   }
-  place.replaceChildren('Asking the contract…')
+  place.replaceChildren(answer('Asking the contract…'))
   try {
-    const answer = await askSepolia(key.algorithm, { signature: form, hash, publicKey: key.publicKey })
+    const live = await askSepolia(key.algorithm, { signature: form, hash, publicKey: key.publicKey })
     if (id !== question) return
     const link = (path, text) =>
       element('a', { href: `https://sepolia.etherscan.io/${path}`, target: '_blank', rel: 'noreferrer' }, text)
-    $('live').dataset.answer = answer.isValid ? 'valid' : 'refused'
+    $('live').dataset.answer = live.isValid ? 'valid' : 'refused'
     place.replaceChildren(
-      element(
-        'p',
-        {},
-        element('b', {}, answer.isValid ? 'Valid.' : 'Refused.'),
-        ' The contract ',
-        link(`address/${answer.address}`, shortAddress(answer.address)),
-        ' answered at block ',
-        link(`block/${answer.blockNumber}`, number(answer.blockNumber)),
-        `, in ${number(answer.time)} ms:`,
-      ),
-      element('p', { className: 'mono' }, answer.raw),
-      element(
-        'p',
-        { className: 'small' },
-        answer.isValid
-          ? '0x024ad318 means valid. It is the number of the contract’s own function.'
-          : 'A valid signature gets 0x024ad318. Everything else is a refusal.',
+      answer(
+        [
+          element('b', {}, live.isValid ? 'Valid.' : 'Refused.'),
+          ' The contract ',
+          link(`address/${live.address}`, shortAddress(live.address)),
+          ' answered at block ',
+          link(`block/${live.blockNumber}`, number(live.blockNumber)),
+          `, in ${number(live.time)} ms:`,
+        ],
+        live.raw,
+        live.isValid ? MEANS.valid : MEANS.refused,
       ),
     )
-    if (answer.isValid !== isValidHere)
+    if (live.isValid !== isValidHere)
       place.append(
         element('p', {}, 'This page and the contract disagree. That should never happen, so please report it.'),
       )
@@ -380,7 +427,7 @@ async function checkOnSepolia(isValidHere) {
     if (id !== question) return
     const again = element('button', { type: 'button', className: 'link-button' }, 'Ask again')
     again.addEventListener('click', () => checkOnSepolia(isValidHere))
-    place.replaceChildren('The Sepolia node gave no answer, so only this page checked the signature. ', again)
+    place.replaceChildren(answer(['The Sepolia node gave no answer, so only this page checked the signature. ', again]))
   }
 }
 
