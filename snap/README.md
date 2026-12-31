@@ -61,7 +61,9 @@ profile, because the two get in each other's way. Then open the same page:
 2. Write a message and press **Sign the message**. Approve it if Flask shows the same hash as the page.
 
 The page checks the signature itself and draws it, one square for each byte. Click a square to change one bit, and the
-page checks it again and refuses it.
+page checks it again and refuses it. The live verifier on Sepolia gets the same question each time, and the page shows its
+raw answer and the block. For that, a public Sepolia node gets the public key, the signature and the hash, but not the
+message. Falcon-1024 has no verifier on Sepolia, so only the page checks it.
 
 | Problem | What to do |
 |---|---|

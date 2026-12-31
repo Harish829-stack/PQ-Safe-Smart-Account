@@ -1,4 +1,5 @@
 import { byteAt, drawBytes } from './bytes.mjs'
+import { askSepolia, command, toVerifierForm, verifierOf } from './sepolia.mjs'
 import { connectSnap, findFlask, fromHex, hashOf, isLocal, temporarySigner, toHex, verify } from './signers.mjs'
 
 // GitHub Pages can't forbid other websites to show this page in a frame, so a framed page stops here, with dead buttons.
@@ -50,6 +51,7 @@ const LARGEST = Math.max(...ALGORITHMS.map(({ signature }) => signature))
 
 const $ = (id) => document.getElementById(id)
 const number = (value) => value.toLocaleString('en-US')
+const shortAddress = (address) => `${address.slice(0, 10)}…${address.slice(-6)}`
 const shorten = (hex) => (hex.length > 40 ? `${hex.slice(0, 18)}…${hex.slice(-8)}` : hex)
 
 /** Whether MetaMask Flask is in this browser. Without it, keys live in this page. */
@@ -279,8 +281,9 @@ $('sign').addEventListener('submit', (event) => {
 
 function clearSignature() {
   signed = undefined
+  question++
   $('panel').dataset.state = 'empty'
-  $('tamper-actions').hidden = $('result').hidden = true
+  $('tamper-actions').hidden = $('result').hidden = $('live').hidden = true
   $('bytes-text').textContent =
     'It appears here once you have signed, one square for each byte. Then change a bit, and see it refused.'
   drawBytes($('bytes'))
@@ -321,6 +324,73 @@ function showSignature(isNew = false) {
       'Public key': shorten(key.publicKey),
     }).map(([name, value]) => element('div', {}, element('dt', {}, name), element('dd', {}, value))),
   )
+  checkOnSepolia(isValid)
+}
+
+/** The live contract checks the same bytes. An answer counts only while the signature on the page is still the same. */
+let question = 0
+async function checkOnSepolia(isValidHere) {
+  const id = ++question
+  const { key, hash, signature } = signed
+  const place = $('live-answer')
+  const form = verifierOf(key.algorithm) && toVerifierForm(key.algorithm, signature)
+  $('live').hidden = false
+  $('copy-command').hidden = !form
+  $('live').dataset.answer = 'none'
+  if (!form) {
+    place.replaceChildren(
+      verifierOf(key.algorithm)
+        ? 'This change broke the way that Falcon-512 packs its numbers, so there is nothing left to send to the contract. Pick another square to ask Sepolia too.'
+        : `Sepolia has no contract that checks ${key.algorithm}, so only this page checked it.`,
+    )
+    return
+  }
+  place.replaceChildren('Asking the contract…')
+  try {
+    const answer = await askSepolia(key.algorithm, { signature: form, hash, publicKey: key.publicKey })
+    if (id !== question) return
+    const link = (path, text) =>
+      element('a', { href: `https://sepolia.etherscan.io/${path}`, target: '_blank', rel: 'noreferrer' }, text)
+    $('live').dataset.answer = answer.isValid ? 'valid' : 'refused'
+    place.replaceChildren(
+      element(
+        'p',
+        {},
+        element('b', {}, answer.isValid ? 'Valid.' : 'Refused.'),
+        ' The contract ',
+        link(`address/${answer.address}`, shortAddress(answer.address)),
+        ' answered at block ',
+        link(`block/${answer.blockNumber}`, number(answer.blockNumber)),
+        `, in ${number(answer.time)} ms:`,
+      ),
+      element('p', { className: 'mono' }, answer.raw),
+      element(
+        'p',
+        { className: 'small' },
+        answer.isValid
+          ? '0x024ad318 means valid. It is the number of the contract’s own function.'
+          : 'A valid signature gets 0x024ad318. Everything else is a refusal.',
+      ),
+    )
+    if (answer.isValid !== isValidHere)
+      place.append(
+        element('p', {}, 'This page and the contract disagree. That should never happen, so please report it.'),
+      )
+  } catch {
+    if (id !== question) return
+    const again = element('button', { type: 'button', className: 'link-button' }, 'Ask again')
+    again.addEventListener('click', () => checkOnSepolia(isValidHere))
+    place.replaceChildren('The Sepolia node gave no answer, so only this page checked the signature. ', again)
+  }
+}
+
+/** A byte whose change leaves a signature that Sepolia can be asked about. For Falcon-512, not every byte does. */
+function pickByte() {
+  const { key, signature } = signed
+  for (;;) {
+    const index = Math.floor(Math.random() * signature.length)
+    if (toVerifierForm(key.algorithm, signature.with(index, signature[index] ^ 1))) return index
+  }
 }
 
 /** Flips the lowest bit of a byte. Doing it twice, or choosing another byte, restores the first one. */
@@ -333,7 +403,7 @@ function change(index) {
 }
 
 $('tamper').addEventListener('click', () => {
-  change(signed.changed ?? Math.floor(Math.random() * signed.signature.length))
+  change(signed.changed ?? pickByte())
 })
 $('bytes').addEventListener('click', (event) => {
   const index = signed && byteAt($('bytes'), event, signed.signature.length)
@@ -359,6 +429,13 @@ async function copy(button, value) {
   }, 2_000)
 }
 $('copy-signature').addEventListener('click', ({ target }) => copy(target, toHex(signed.signature)))
+$('copy-command').addEventListener('click', ({ target }) => {
+  const { key, hash, signature } = signed
+  copy(
+    target,
+    command(key.algorithm, { signature: toVerifierForm(key.algorithm, signature), hash, publicKey: key.publicKey }),
+  )
+})
 
 render()
 clearSignature()

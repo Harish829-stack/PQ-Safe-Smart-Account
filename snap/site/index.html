@@ -106,6 +106,15 @@
         <button type="button" class="button primary" id="tamper">Change one bit</button>
         <button type="button" class="button secondary" id="copy-signature">Copy the signature</button>
       </div>
+      <div class="live" id="live" hidden>
+        <h3>And what does Sepolia say?</h3>
+        <div id="live-answer" role="status"></div>
+        <div class="start-action">
+          <button type="button" class="button secondary" id="copy-command">Copy the command for your terminal</button>
+        </div>
+        <p class="small muted">The command needs <code>cast</code>, from Foundry. Every check only reads, so nothing is sent.
+          The Sepolia node gets the public key, the signature and the hash, not your message.</p>
+      </div>
       <dl class="record" id="result" hidden></dl>
     </div>
     <canvas id="bytes" aria-hidden="true"></canvas>
