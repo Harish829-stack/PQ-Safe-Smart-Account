@@ -57,6 +57,7 @@ The approvals in MetaMask are the same as before, because each of them protects 
 | The payment's proof runs right after it | Only on its own page | It shows that nobody has to trust the page. It costs a few more requests to the node |
 | Versions 1 and 2 keep their flow | The new flow for all | MetaMask can show their payments only as raw data, so a separate look at the hash still matters there |
 | One page of CSS with custom properties | A component library | Nothing new to audit, and the strict Content Security Policy stays as it is |
+| The contracts' raw answers stand open below the attack | Folded away under "What just happened, exactly" | Hidden work looked staged. It makes the section longer, but only after the click |
 | PQ Signer has a page in the app, `/signer` | Only the page on GitHub Pages | One look and one navigation, and it is always as new as the app. The page on GitHub Pages stays, because npm links to it |
 
 ## Two errors that this fixed

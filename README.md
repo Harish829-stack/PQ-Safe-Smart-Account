@@ -69,7 +69,10 @@ a wallet, and the hash below is a real payment:
 pnpm verify:tx 0xddf5422453cb08937ccd570ddf1a7611ee175bc9873aeb1d56f172c5c39463cb
 ```
 
-Add `--tamper` to change one byte first and see the check fail. If some checks did not run because the payment is older
+To ask the vault about a forged signature without this project or its website, run
+[`scripts/try-to-forge.mjs`](scripts/try-to-forge.mjs) with the same hash. It needs only Node.js.
+
+Add `--tamper` to `verify:tx` to change one byte first and see the check fail. If some checks did not run because the payment is older
 than a few days, set `SEPOLIA_RPC_URL` to [a node that keeps old events](docs/ARCHITECTURE.md#nodes).
 
 ### Problems

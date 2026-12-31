@@ -17,18 +17,18 @@ The first half needs no wallet and suits everybody. The second half shows a live
 | Time | Show | Say |
 |---|---|---|
 | 0:00 | **Overview** | "One signature protects a crypto account today. A large quantum computer could forge it." |
-| 0:10 | Click **Run the attack** | "The ordinary account asks for nothing else, so the money would be gone. Our vault asks for a second signature, and its contract on Sepolia just refused." |
+| 0:10 | Click **Run the attack** | "The ordinary account asks for nothing else, so the money would be gone. Our vault asks for a second signature, and its contract on Sepolia just refused. Pick any square: every row below is a contract's own answer, with its block." |
 | 0:30 | **Four post-quantum algorithms** | "One vault has paid with all four, and kept its address at every change." |
 | 0:50 | **Today's signatures have an end date** | "This is why it matters now. NIST deprecates ECDSA and RSA after 2030, and disallows them after 2035." |
 | 1:20 | **Vault**, then **Send 0.001 ETH**. **Use my MetaMask account** fills in the recipient | "Now a real payment on the test network, with one click." |
 | 1:35 | Approve in MetaMask, then in PQ Signer. The windows open one after the other | "The first signature is the ordinary one. The second comes from a post-quantum key. Both windows show the amount and the recipient, not just a hash." |
 | 2:00 | **0.001 ETH sent**, then **See the proof** | "You don't have to believe this app. The browser has just read the transaction from Sepolia and repeated eight checks." |
-| 2:25 | **Change one byte and ask again** | "One changed byte, and the live contracts refuse it." |
+| 2:25 | **Change one byte and ask again**, or click a square | "One changed byte, and the live contracts refuse it. You see who was asked, the raw answer and the block." |
 | 2:40 | **Security and limits** | "What it is not: only the vault's approval is post-quantum, not Ethereum itself and not my normal account. Nothing here is audited, so this is a testnet demo. And if I lose either key, the vault is locked." |
 
 **For a client who wants to try it without installing anything,** open **PQ Signer**, then **Create the key** and **Sign the
-message**. Click a square of the signature to change one bit, and the page refuses it. The key is real, but only the page
-knows it, and no vault uses it.
+message**. Click a square of the signature to change one bit. The browser refuses it, and so does the verifier on
+Sepolia, except for Falcon-1024, which has none there. The key is real, but only the page knows it, and no vault uses it.
 
 For engineers, open **Contracts behind this vault** and **Everything that both keys sign**, or run `pnpm verify:tx <hash> --tamper` in the terminal.
 
@@ -36,7 +36,7 @@ For engineers, open **Contracts behind this vault** and **Everything that both k
 
 | Question | Answer |
 |---|---|
-| Is the attack on the overview real? | The answers are. Nobody can forge ECDSA today, so the test uses the valid ECDSA signature of a real payment and changes the post-quantum one. The live vault then refuses it. The ordinary account is a comparison: the browser checks that the ECDSA signature is valid, which is all that such an account asks for |
+| Is the attack on the overview real? | The answers are. Under **Repeat it without this website** is a command that asks the vault from your own terminal, with the same byte. Nobody can forge ECDSA today, so the test uses the valid ECDSA signature of a real payment and changes the post-quantum one. The live vault then refuses it. The ordinary account is a comparison: the browser checks that the ECDSA signature is valid, which is all that such an account asks for |
 | Does NIST's date apply to Ethereum? | Not by law. [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final), final since October 2026, covers NIST's standards and US federal systems. But Ethereum's accounts use ECDSA too, and the same attack breaks it |
 | What does a payment cost? | 0.7 to 2.7 million gas, some 30 to 130 times a normal transfer. The key and signature travel with the payment, and their size sets most of the price |
 | Why not only a post-quantum signature? | These algorithms and their on-chain verifiers are young. Requiring both signatures means that a flaw in one is not enough |
