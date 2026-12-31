@@ -4,9 +4,11 @@ import {
   type ContractEventArgsFromTopics,
   type ContractFunctionRevertedError,
   decodeFunctionData,
+  encodeFunctionData,
   getAddress,
   type Hash,
   type Hex,
+  hexToBigInt,
   isAddressEqual,
   keccak256,
   type PublicClient,
@@ -21,6 +23,7 @@ import { ECDSA_SIGNATURE_BYTES, ENTRY_POINT } from './constants.ts'
 import { findError, VaultError } from './errors.ts'
 import { searchBack } from './events.ts'
 import { expandKey } from './keys.ts'
+import { askLive, type LiveAnswer, liveBlock, readAtNewBlock, verifierAccepts, verifierCall } from './live.ts'
 import { hashMessage712, operationMessage, type SignableMessage } from './messages.ts'
 import { hashPackedOperation } from './operation.ts'
 import {
@@ -624,9 +627,10 @@ export function invertByte(value: Hex, position: number): { changed: Hex; before
   return { changed: `0x${value.slice(2, start)}${after.slice(2)}${value.slice(start + 2)}`, before, after }
 }
 
-export interface ForgeryAttempt {
+export interface ForgeryAttempt extends LiveAnswer {
   readonly askedContract: 'verifier' | 'vault'
   readonly isForged: boolean
+  /** The answer without the zeros around it, or `reverted`. */
   readonly answer: string
   readonly isAccepted: boolean
 }
@@ -659,6 +663,8 @@ export async function tryToForge(
   { verifier, signedHash }: Pick<Deployment, 'verifier'> & { readonly signedHash?: Hash | undefined },
   { packed, hash }: Pick<ReportedOperation, 'packed' | 'hash'>,
   position?: number,
+  /** Gets each answer as it arrives. */
+  onAttempt?: (attempt: ForgeryAttempt) => void,
 ): Promise<ForgeryTest> {
   const signed = signedHash ?? hash
   const { ecdsa, mldsa, expandedKey } = decodeSignature(packed.signature)
@@ -666,33 +672,46 @@ export async function tryToForge(
   const { changed, before, after } = invertByte(mldsa, position)
 
   const askTheVerifier = async (signature: Hex, isForged: boolean): Promise<ForgeryAttempt> => {
-    const answer = await askVerifier(client, verifier, { hash: signed, mldsa: signature, expandedKey })
-    return { askedContract: 'verifier', isForged, answer, isAccepted: answer === VERIFIER_ACCEPTS }
+    const answer = await askLive(client, verifierCall(verifier, { hash: signed, mldsa: signature, expandedKey }), block)
+    const isAccepted = verifierAccepts(answer)
+    return report({ ...answer, askedContract: 'verifier', isForged, isAccepted, answer: shorten(answer.raw, 4) })
   }
   // As the EntryPoint asks before it runs an operation. The nonce is the EntryPoint's own check, so it does not matter
   // here that this operation has already run.
   const askTheVault = async (signature: Hex, isForged: boolean): Promise<ForgeryAttempt> => {
-    const { result } = await client.simulateContract({
-      address: packed.sender,
-      abi: vaultAbi,
-      functionName: 'validateUserOp',
-      args: [{ ...packed, signature: encodeSignature({ ecdsa, mldsa: signature, expandedKey }) }, hash, 0n],
-      account: ENTRY_POINT,
-    })
-    return { askedContract: 'vault', isForged, answer: result.toString(), isAccepted: result === 0n }
+    const forged = { ...packed, signature: encodeSignature({ ecdsa, mldsa: signature, expandedKey }) }
+    const data = encodeFunctionData({ abi: vaultAbi, functionName: 'validateUserOp', args: [forged, hash, 0n] })
+    const answer = await askLive(client, { to: packed.sender, from: ENTRY_POINT, data }, block)
+    const { raw } = answer
+    const code = raw && size(raw) === 32 ? hexToBigInt(raw) : undefined
+    const text = code?.toString() ?? shorten(raw, 32)
+    return report({ ...answer, askedContract: 'vault', isForged, isAccepted: code === 0n, answer: text })
   }
+  const report = (attempt: ForgeryAttempt) => {
+    onAttempt?.(attempt)
+    return attempt
+  }
+  const shorten = (raw: Hex | undefined, bytes: number) =>
+    raw === undefined ? 'reverted' : size(raw) > bytes ? slice(raw, 0, bytes) : raw
 
   // In version 3 the message holds the version of the keys, so after any change the vault expects another one.
+  // All at one block. Otherwise a change of the key in between would look like a wrong answer.
+  const block = await liveBlock(client)
   const [stored, expected] = await Promise.all([
-    client.readContract({ address: packed.sender, abi: vaultAbi, functionName: 'pqKeyId' }),
+    readAtNewBlock(() =>
+      client.readContract({ address: packed.sender, abi: vaultAbi, functionName: 'pqKeyId', blockNumber: block }),
+    ),
     sameHex(signed, hash)
       ? hash
-      : client.readContract({
-          address: packed.sender,
-          abi: vaultV3Abi,
-          functionName: 'operationHash',
-          args: [packed, hash],
-        }),
+      : readAtNewBlock(() =>
+          client.readContract({
+            address: packed.sender,
+            abi: vaultV3Abi,
+            functionName: 'operationHash',
+            args: [packed, hash],
+            blockNumber: block,
+          }),
+        ),
   ])
   const hasNewKey = !sameHex(stored, keccak256(expandedKey)) || !sameHex(expected, signed)
   const attempts = await Promise.all([

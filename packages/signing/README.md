@@ -50,7 +50,14 @@ pnpm verify:tx <transaction hash>            # the eight checks, then an attempt
 pnpm verify:tx <transaction hash> --tamper   # changes one byte first, to show that the checks notice it
 ```
 
-Exit code 0 means proven, 1 not proven, and 2 that the transaction could not be read. The proof page of the
+Without this repository, [`scripts/try-to-forge.mjs`](../../scripts/try-to-forge.mjs) makes the forgery attempt alone. It is
+one file, needs only Node.js, and uses none of our code:
+
+```sh
+node try-to-forge.mjs <transaction hash> --byte 1234
+```
+
+For `verify:tx`, exit code 0 means proven, 1 not proven, and 2 that the transaction could not be read. The proof page of the
 [web app](../../apps/web) runs the same code in the browser:
 
 ```ts

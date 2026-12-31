@@ -17,9 +17,11 @@ import json from '../../../test-vectors/sepolia-payment.json' with { type: 'json
 import {
   decodeCalls,
   decodeSignature,
+  ENTRY_POINT,
   encodeCalls,
   encodeSignature,
   expandKey,
+  type ForgeryAttempt,
   hashOperation,
   hashPackedOperation,
   invertByte,
@@ -48,6 +50,7 @@ const OWNER = '0x8375c615DEdf492B1B2036c786EDBcfB0801c3cb'
 const [[packed], beneficiary] = decodeFunctionData({ abi: entryPoint09Abi, data: json.transaction.input as Hex })
   .args as unknown as [[PackedUserOperation], Address]
 const signature = decodeSignature(packed.signature)
+const BLOCK = 12_450_000n
 const REAL_KEY_ID = keccak256(signature.expandedKey)
 
 interface Log {
@@ -102,6 +105,7 @@ function node({ logs = (all) => all, ...lies }: Lies = {}) {
       eth_getTransactionReceipt: () => ({ ...json.receipt, logs: logs(json.receipt.logs) }),
       eth_getLogs: () => [json.vaultCreated],
       eth_getCode: () => VERIFIER_CODE,
+      eth_blockNumber: () => toHex(BLOCK),
       ...lies.answers,
     },
   ).client
@@ -286,12 +290,54 @@ describe('trying to forge it', () => {
   test('both contracts refuse the changed signature and accept the real one', async () => {
     const forgery = await tryToForge(node(), contracts, real, 3308)
     expect(forgery).toMatchObject({ position: 3308, isAsExpected: true })
-    expect(forgery.attempts).toEqual([
+    expect(forgery.attempts).toMatchObject([
       { askedContract: 'verifier', isForged: false, answer: '0x024ad318', isAccepted: true },
       { askedContract: 'verifier', isForged: true, answer: '0xffffffff', isAccepted: false },
       { askedContract: 'vault', isForged: false, answer: '0', isAccepted: true },
       { askedContract: 'vault', isForged: true, answer: '1', isAccepted: false },
     ])
+  })
+
+  test('reports what was asked, at which block, and the answer as it came', async () => {
+    const arrived: ForgeryAttempt[] = []
+    const { attempts } = await tryToForge(node(), contracts, real, 0, (attempt) => arrived.push(attempt))
+    expect(new Set(arrived)).toEqual(new Set(attempts))
+    const [verifier, , , vault] = attempts
+    expect(verifier).toMatchObject({ raw: `0x024ad318${'0'.repeat(56)}`, blockNumber: BLOCK })
+    expect(verifier?.call.to).toBe(contracts.verifier)
+    expect(vault).toMatchObject({ raw: toHex(1, { size: 32 }), blockNumber: BLOCK })
+    expect(vault?.call).toMatchObject({ to: VAULT, from: ENTRY_POINT })
+    const { args } = decodeFunctionData({ abi: vaultAbi, data: vault?.call.data as Hex })
+    const [asked] = args as unknown as [PackedUserOperation]
+    const sent = decodeSignature(asked.signature)
+    expect(sent).toEqual({ ...signature, mldsa: invertByte(signature.mldsa, 0).changed })
+  })
+
+  test('a contract that reverts refuses, and a node that fails is no answer', async () => {
+    const fail = (message: string, code: number) => (op: PackedUserOperation) => {
+      if (decodeSignature(op.signature).mldsa === signature.mldsa) return 0n
+      throw rpcError('eth_call', message, code)
+    }
+    const reverts = node({ calls: { 'vault.validateUserOp': fail('execution reverted', 3) } })
+    const forgery = await tryToForge(reverts, contracts, real, 5)
+    expect(forgery.isAsExpected).toBe(true)
+    expect(forgery.attempts[3]).toMatchObject({ raw: undefined, answer: 'reverted', isAccepted: false })
+    const fails = node({ calls: { 'vault.validateUserOp': fail('Too many requests', -32005) } })
+    await expect(tryToForge(fails, contracts, real, 5)).rejects.toThrow()
+  })
+
+  test('asks again when a node is a block late', async () => {
+    let calls = 0
+    const late = node({
+      calls: {
+        'vault.pqKeyId': () => {
+          if (++calls === 1) throw rpcError('eth_call', 'header not found', -32000)
+          return REAL_KEY_ID
+        },
+      },
+    })
+    expect(await tryToForge(late, contracts, real, 5)).toMatchObject({ isAsExpected: true, hasNewKey: false })
+    expect(calls).toBe(2)
   })
 
   test('picks another byte each time', async () => {
