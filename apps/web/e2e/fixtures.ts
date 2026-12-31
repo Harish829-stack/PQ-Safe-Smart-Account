@@ -20,6 +20,7 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { sepolia } from 'viem/chains'
 import { connect } from '../../../contracts/test/integration/local-network.ts'
 import { MockMetaMask } from '../../../packages/signing/test/mock-wallet.ts'
+import { unreadableControls } from './contrast.ts'
 import { MockBrowserWallet } from './mock-browser-wallet.ts'
 
 export { expect } from '@playwright/test'
@@ -80,6 +81,7 @@ export async function expectAccessible(page: Page, screen: string) {
     violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ html }) => html) })),
     screen,
   ).toEqual([])
+  expect.soft(await unreadableControls(page), `${screen}: text that is hard to read`).toEqual([])
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )

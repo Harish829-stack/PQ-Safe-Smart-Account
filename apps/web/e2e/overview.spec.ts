@@ -27,6 +27,14 @@ for (const [size, viewport] of [
     })
   })
 
+test('a button that waits stays readable under the pointer', async ({ page }) => {
+  await page.route('**/api/rpc', () => {}) // Sepolia never answers
+  await page.goto('/')
+  await attack(page).click() // the pointer stays on the button
+  await expect(page.getByRole('button', { name: 'Asking the vault on Sepolia…' })).toBeVisible()
+  await expectAccessible(page, 'Overview during the attack')
+})
+
 test('the attack shows no result that the contracts did not give', async ({ page }) => {
   await page.route('**/api/rpc', (route) => {
     const { id, method, params } = route.request().postDataJSON()
@@ -37,6 +45,7 @@ test('the attack shows no result that the contracts did not give', async ({ page
   await page.goto('/')
   await attack(page).click()
   await expect(page.getByRole('main').getByRole('alert')).toContainText('do not rely on this vault')
+  await expectAccessible(page, 'Overview after an attack without an answer')
   await expect(page.getByText('Money gone')).toBeHidden()
   await expect(page.getByText('Refused', { exact: true })).toBeHidden()
 })

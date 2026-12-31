@@ -136,7 +136,7 @@
   color: var(--ink);
 }
 
-.break-it .button.primary:hover {
+.break-it .button.primary:hover:not(:disabled, [aria-disabled]) {
   background: var(--paper);
 }
 

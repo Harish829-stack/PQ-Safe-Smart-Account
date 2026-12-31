@@ -513,7 +513,8 @@ table {
   color: var(--paper);
 }
 
-.button.primary:hover {
+/* Only a button that can be pressed reacts to the pointer. Otherwise its text could get the color behind it. */
+.button.primary:hover:not(:disabled, [aria-disabled]) {
   background: #2c2744;
 }
 
@@ -522,7 +523,7 @@ table {
   color: var(--ink);
 }
 
-.button.secondary:hover {
+.button.secondary:hover:not(:disabled, [aria-disabled]) {
   background: rgb(14 11 26 / 6%);
 }
 

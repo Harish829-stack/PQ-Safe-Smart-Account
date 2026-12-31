@@ -7,7 +7,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
       <p>
         Your vault is not affected. If a payment was already submitted, check the vault's history before sending again.
       </p>
-      <button type="button" className="button" onClick={reset}>
+      <button type="button" className="button primary" onClick={reset}>
         Load the page again
       </button>
     </>
