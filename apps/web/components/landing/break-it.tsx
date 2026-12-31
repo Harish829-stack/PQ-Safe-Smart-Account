@@ -1,12 +1,14 @@
 'use client'
-import { decodeSignature, tryToForge, vaultAbi, verifyEcdsa } from '@pq-vault/signing'
+import { decodeSignature, type ForgeryAttempt, tryToForge, vaultAbi, verifyEcdsa } from '@pq-vault/signing'
 import { useMutation } from '@tanstack/react-query'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
+import type { Hex } from 'viem'
 import { formatExactEth } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
+import { LiveCheck, randomByte } from '../live-check.tsx'
 import { Seal } from '../seal.tsx'
-import { AddressValue, Button, ErrorNotice, Technical, TransactionLink } from '../ui.tsx'
+import { Button, ErrorNotice, TransactionLink } from '../ui.tsx'
 import { PAYMENT } from './payment.ts'
 
 type Outcome = 'waiting' | 'paid' | 'refused'
@@ -39,18 +41,24 @@ function Target({
 
 /**
  * The risk and the fix in one click. Nothing here is acted out: the browser checks the ECDSA signature against the
- * vault's owner, and the live contracts on Sepolia answer for the second one.
+ * vault's owner, and the live contracts on Sepolia answer for the second one. Each of their answers is on the page.
  */
 export function BreakIt() {
   const { client, deployment } = useSession()
+  /** What is being asked now, or was asked last. */
+  const [asked, setAsked] = useState<{ signature: Hex; position: number; attempts: readonly ForgeryAttempt[] }>()
   const attack = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (picked: number | undefined) => {
       const { recordedPayment } = await import('@/lib/recorded-payment.ts')
       const { packed, hash } = recordedPayment
-      const { ecdsa } = decodeSignature(packed.signature)
+      const { ecdsa, mldsa } = decodeSignature(packed.signature)
+      const position = picked ?? randomByte(mldsa)
+      setAsked({ signature: mldsa, position, attempts: [] })
       const [owner, forgery] = await Promise.all([
         client.readContract({ address: packed.sender, abi: vaultAbi, functionName: 'ecdsaOwner' }),
-        tryToForge(client, deployment, recordedPayment),
+        tryToForge(client, deployment, recordedPayment, position, (attempt) =>
+          setAsked((now) => now && { ...now, attempts: [...now.attempts, attempt] }),
+        ),
       ])
       if (!(await verifyEcdsa(hash, ecdsa, owner)) || !forgery.isAsExpected || forgery.hasNewKey)
         throw new Error('the contracts did not give the expected answers, so do not rely on this vault.')
@@ -58,8 +66,6 @@ export function BreakIt() {
     },
   })
   const { data, isPending, error } = attack
-  const vaultAnswers = data?.attempts.filter(({ askedContract }) => askedContract === 'vault')
-  const answerTo = (isForged: boolean) => vaultAnswers?.find((attempt) => attempt.isForged === isForged)?.answer
   return (
     <section className="panel break-it" id="break-it" aria-labelledby="break-it-title">
       <div className="break-it-text">
@@ -74,7 +80,7 @@ export function BreakIt() {
             <p>Take the attacker’s place: you can forge ECDSA, and you want the money. No wallet needed.</p>
           )}
         </div>
-        <Button pending={isPending && 'Asking the vault on Sepolia…'} onClick={() => attack.mutate()}>
+        <Button pending={isPending && 'Asking the vault on Sepolia…'} onClick={() => attack.mutate(undefined)}>
           {data ? 'Attack again' : 'Run the attack'}
         </Button>
         <ErrorNotice error={error} />
@@ -108,50 +114,34 @@ export function BreakIt() {
           />
         </Target>
       </div>
-      {data && (
-        <Technical title="What just happened, exactly">
-          <p>
-            Nobody can forge ECDSA today. So this test gives the attacker what a quantum computer would: a valid ECDSA
-            signature, taken from{' '}
-            <TransactionLink hash={PAYMENT.transaction}>a real payment on Sepolia</TransactionLink>. An ordinary account
-            checks nothing else, so it would pay. That part is a comparison: no ordinary account was attacked.
-          </p>
-          <p>
-            The attacker has no ML-DSA-65 key. So byte {(data.position + 1).toLocaleString('en-US')} of{' '}
-            {data.size.toLocaleString('en-US')} in the second signature was changed, from{' '}
-            <span className="mono">{data.before}</span> to <span className="mono">{data.after}</span>. The page then
-            called <code>validateUserOp</code> on <AddressValue address={PAYMENT.vault} label="vault address" />, as the
-            EntryPoint does before a payment. These calls only read, so nothing was sent.
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">ECDSA</th>
-                <th scope="col">ML-DSA-65</th>
-                <th scope="col">The vault’s answer</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td data-label="ECDSA">Valid</td>
-                <td data-label="ML-DSA-65">Real</td>
-                <td data-label="The vault’s answer">
-                  <span className="mono">{answerTo(false)}</span>, accepted
-                </td>
-              </tr>
-              <tr>
-                <td data-label="ECDSA">Valid</td>
-                <td data-label="ML-DSA-65">Changed</td>
-                <td data-label="The vault’s answer">
-                  <span className="mono">{answerTo(true)}</span>, refused
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p>
-            <Link href={`/proof/${PAYMENT.transaction}`}>Repeat all eight checks of this payment</Link>
-          </p>
-        </Technical>
+      {asked && !error && (
+        <div className="live-record">
+          <div className="live-head">
+            <h3>The contracts’ own answers, live from Sepolia</h3>
+            <p>
+              Nobody can forge ECDSA today. So the test gives the attacker what a quantum computer would: the valid
+              ECDSA signature of <TransactionLink hash={PAYMENT.transaction}>a real payment on Sepolia</TransactionLink>
+              . They still have no ML-DSA-65 key, so their second signature is wrong. One wrong byte is enough.
+            </p>
+          </div>
+          <LiveCheck
+            signature={asked.signature}
+            algorithm="ML-DSA-65"
+            position={asked.position}
+            attempts={asked.attempts}
+            result={data}
+            isPending={isPending}
+            contracts={{ verifier: deployment.verifier, vault: PAYMENT.vault }}
+            transaction={PAYMENT.transaction}
+            onPick={(position) => attack.mutate(position)}
+          >
+            <p className="muted">
+              The ordinary account is a comparison: none was attacked. It asks only for the ECDSA signature, which your
+              browser found valid.{' '}
+              <Link href={`/proof/${PAYMENT.transaction}`}>Repeat all eight checks of this payment</Link>
+            </p>
+          </LiveCheck>
+        </div>
       )}
     </section>
   )

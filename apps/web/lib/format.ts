@@ -22,6 +22,7 @@ export const formatBytes = (value: Hex) => `${size(value).toLocaleString('en-US'
 
 export const explorer = {
   address: (address: Address) => `https://sepolia.etherscan.io/address/${address}`,
+  block: (block: bigint) => `https://sepolia.etherscan.io/block/${block}`,
   transaction: (hash: Hex) => `https://sepolia.etherscan.io/tx/${hash}`,
 }
 

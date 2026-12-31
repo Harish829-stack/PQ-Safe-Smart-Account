@@ -1,9 +1,10 @@
 'use client'
-import type { WalletProvider } from '@pq-vault/signing'
-import { useMutation } from '@tanstack/react-query'
-import { type FormEvent, useRef, useState } from 'react'
+import { askVerifierLive, isAlgorithmName, toVerifierForm, type WalletProvider } from '@pq-vault/signing'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { type FormEvent, useMemo, useRef, useState } from 'react'
 import type { Hash } from 'viem'
 import { bytesToHex, hexToBytes } from 'viem'
+import { verifyCommand } from '@/lib/commands.ts'
 import { short } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
 import {
@@ -16,8 +17,9 @@ import {
   temporarySigner,
 } from '@/lib/signer.ts'
 import { Measure } from '../landing/algorithms.tsx'
+import { BlockLink, Command, RawAnswer, RawRequest } from '../live-check.tsx'
 import { GetFlask, Step } from '../setup/start-steps.tsx'
-import { Button, ErrorNotice, Notice, Value } from '../ui.tsx'
+import { AddressValue, Button, ErrorNotice, Notice, Technical, Value } from '../ui.tsx'
 import { useFlaskConnector } from '../vault/use-vaults.ts'
 import { SignatureBytes } from './signature-bytes.tsx'
 
@@ -83,9 +85,142 @@ interface Signed {
   changed?: number
 }
 
+/** A byte whose change leaves a signature that Sepolia can be asked about. For Falcon-512, not every byte does. */
+function pickByte(algorithm: SchemeName, signature: Uint8Array): number {
+  const random = () => Math.floor(Math.random() * signature.length)
+  let index = random()
+  if (!isAlgorithmName(algorithm)) return index
+  while (!toVerifierForm(algorithm, signature.with(index, (signature[index] as number) ^ 1))) index = random()
+  return index
+}
+
+/** Every check of the signature as it is now: the one in this page, and the one by the live contract on Sepolia. */
+function Checkers({ signed, isGood }: { signed: Signed; isGood: boolean }) {
+  const { client, deployment } = useSession()
+  const { key, hash } = signed
+  const { algorithm, publicKey } = key
+  const verifier = isAlgorithmName(algorithm) ? deployment.v2.verifiers[algorithm].address : undefined
+  const form = isAlgorithmName(algorithm) ? toVerifierForm(algorithm, signed.signature) : undefined
+  const signature = bytesToHex(signed.signature)
+  const live = useQuery({
+    queryKey: ['live-verifier', verifier, hash, publicKey, signature],
+    queryFn: () => {
+      if (!isAlgorithmName(algorithm) || !verifier) throw new Error('no contract on Sepolia checks this algorithm.')
+      return askVerifierLive(client, verifier, algorithm, { hash, signature, publicKey })
+    },
+    enabled: form !== undefined,
+    // Each change is a new question, also when the visitor undoes it.
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  })
+  const { data, error } = live
+  return (
+    <>
+      <table className="live-calls checkers">
+        <thead>
+          <tr>
+            <th scope="col">Checked by</th>
+            <th scope="col">Raw answer</th>
+            <th scope="col">It means</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-answer={isGood ? 'accepted' : 'refused'}>
+            <th scope="row">
+              Your browser
+              <span className="muted">With the library @noble/post-quantum</span>
+            </th>
+            <td data-label="Raw answer">
+              <span className="mono">{String(isGood)}</span>
+            </td>
+            <td data-label="It means">
+              <strong className="answer">{isGood ? 'Valid' : 'Refused'}</strong>
+            </td>
+          </tr>
+          {verifier && form && (
+            <tr data-answer={data ? (data.isAccepted ? 'accepted' : 'refused') : 'asking'}>
+              <th scope="row">
+                A contract on Sepolia
+                <span className="muted">
+                  <AddressValue address={verifier} label="verifier address" />
+                </span>
+              </th>
+              <td data-label="Raw answer">
+                {data ? (
+                  <>
+                    <RawAnswer raw={data.raw} />
+                    <span className="muted">
+                      {' '}
+                      in block <BlockLink blockNumber={data.blockNumber} />, {count(data.milliseconds)} ms
+                    </span>
+                  </>
+                ) : (
+                  <span className="muted">{error ? 'No answer' : 'Asking…'}</span>
+                )}
+              </td>
+              <td data-label="It means">
+                {data && <strong className="answer">{data.isAccepted ? 'Valid' : 'Refused'}</strong>}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {!verifier && (
+        <p className="muted">Sepolia has no contract that checks {algorithm}, so only your browser checked it.</p>
+      )}
+      {verifier && !form && (
+        <p className="muted">
+          This change broke the way that {algorithm} packs its numbers, so there is nothing left to send to the
+          contract. Pick another square to ask Sepolia too.
+        </p>
+      )}
+      <ErrorNotice error={error}>
+        <Button variant="secondary" onClick={() => live.refetch()}>
+          Ask Sepolia again
+        </Button>
+      </ErrorNotice>
+      {data && data.isAccepted !== isGood && (
+        <Notice kind="error">
+          <p>Your browser and the contract disagree. That should never happen, so please report it.</p>
+        </Notice>
+      )}
+      {data && form && verifier && isAlgorithmName(algorithm) && (
+        <Technical title="Repeat it without this website">
+          <p>
+            This needs only <code>cast</code>, from Foundry. The copied text has the full key and signature. Both are
+            public.
+          </p>
+          <Command label="the commands">
+            {verifyCommand({
+              node: deployment.publicNode,
+              algorithm,
+              pqKeys: deployment.pqKeys,
+              verifier,
+              publicKey,
+              hash,
+              signature: form,
+            })}
+          </Command>
+          <p>This is what the page sent, and what came back:</p>
+          <RawRequest answer={data} />
+          <p>
+            <span className="mono">0x024ad318</span> means valid. It is the number of the contract’s own function{' '}
+            <code>verify</code>. Everything else is a refusal. The call only reads: nothing was sent, and nothing is
+            stored on Sepolia.
+          </p>
+        </Technical>
+      )}
+    </>
+  )
+}
+
 function Result({ signed, onChange }: { signed: Signed; onChange: (index: number) => void }) {
   const { key, message, hash, signature, isInSnap, changed } = signed
-  const isGood = isValid(key.algorithm, signature, hash, key.publicKey)
+  const isGood = useMemo(
+    () => isValid(key.algorithm, signature, hash, key.publicKey),
+    [key.algorithm, signature, hash, key.publicKey],
+  )
   return (
     <>
       <Notice kind={isGood ? 'success' : 'error'}>
@@ -98,15 +233,30 @@ function Result({ signed, onChange }: { signed: Signed; onChange: (index: number
               : `You changed 1 of ${count(signature.length * 8)} bits, and the signature no longer counts.`}
         </p>
       </Notice>
-      <p>{count(signature.length)} bytes, one for each square. Click a square to change a bit.</p>
-      <Button onClick={() => onChange(changed ?? Math.floor(Math.random() * signature.length))}>
+      <p>
+        {count(signature.length)} bytes, one for each square. Click a square to change a bit.
+        {isAlgorithmName(key.algorithm) &&
+          ' A contract on Sepolia checks each version too. It gets the public key, the signature and the hash of your message, not the message.'}
+      </p>
+      <Button onClick={() => onChange(changed ?? pickByte(key.algorithm, signature))}>
         {changed === undefined ? 'Change one bit' : 'Undo the change'}
       </Button>
+      <Checkers signed={signed} isGood={isGood} />
       <dl className="record">
         <div>
           <dt>Message</dt>
           <dd>{message}</dd>
         </div>
+        {changed !== undefined && (
+          <div>
+            <dt>Changed</dt>
+            <dd>
+              Byte {count(changed + 1)}, from{' '}
+              <span className="mono">{bytesToHex(Uint8Array.of((signature[changed] as number) ^ 1))}</span> to{' '}
+              <span className="mono">{bytesToHex(signature.slice(changed, changed + 1))}</span>
+            </dd>
+          </div>
+        )}
         <div>
           <dt>Algorithm</dt>
           <dd>{key.algorithm}</dd>

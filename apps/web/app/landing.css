@@ -150,18 +150,31 @@
   outline-color: var(--key-2);
 }
 
-.break-it > .technical {
+.live-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-column: 1 / -1;
-}
-
-.break-it .technical > div {
-  padding: 1.5rem;
+  gap: 1.5rem;
+  padding: clamp(1rem, 2.5vw, 2rem);
   border-radius: var(--radius-m);
   background: var(--paper);
   color: var(--ink);
 }
 
-.break-it .technical strong {
+.live-head {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.live-head h3 {
+  font-size: 1.25rem;
+}
+
+.live-head p {
+  max-width: 60rem;
+}
+
+.break-it .live-record strong {
   color: inherit;
 }
 

@@ -5,6 +5,7 @@ import {
   type Check,
   decodeCalls,
   decodeChange,
+  decodeSignature,
   decodeVaultChange,
   type ForgeryAttempt,
   type KnownContracts,
@@ -22,10 +23,11 @@ import {
 } from '@pq-vault/signing'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import type { Address, Hash } from 'viem'
 import { formatBytes, formatEth, formatExactEth, formatGas, short } from '@/lib/format.ts'
 import { useSession } from '@/lib/session.tsx'
+import { LiveCheck, randomByte } from './live-check.tsx'
 import { Seal } from './seal.tsx'
 import { ProofSkeleton } from './skeleton.tsx'
 import { AddressValue, Button, ErrorNotice, Notice, Technical, TransactionLink, Value } from './ui.tsx'
@@ -117,75 +119,65 @@ function Checks({ checks }: { checks: readonly Check[] }) {
   )
 }
 
-function AttemptRow({ short, askedContract, isForged, isAccepted, answer }: ForgeryAttempt & { short: string }) {
-  return (
-    <tr>
-      <td>{askedContract === 'vault' ? 'The vault' : `The ${short} verifier`}</td>
-      <td data-label="ECDSA signature">{askedContract === 'vault' ? 'Valid' : 'Not part of this call'}</td>
-      <td data-label={`${short} signature`}>{isForged ? 'Changed' : 'Real'}</td>
-      <td data-label="Answer">
-        <strong>{isAccepted ? 'Accepted' : 'Refused'}</strong> <span className="mono">{answer}</span>
-      </td>
-    </tr>
-  )
-}
-
 function Forgery({
   operation,
+  transaction,
   algorithm,
   verifier,
   signedHash,
 }: {
   operation: ReportedOperation
+  transaction: Hash
   algorithm: AlgorithmName
   verifier: Address
   signedHash: Hash | undefined
 }) {
-  const short = algorithm.replace(/^ML-DSA-65$/, 'ML-DSA')
   const { client } = useSession()
-  const forgery = useMutation({ mutationFn: () => tryToForge(client, { verifier, signedHash }, operation) })
+  const { mldsa } = decodeSignature(operation.packed.signature)
+  const [asked, setAsked] = useState<{ position: number; attempts: readonly ForgeryAttempt[] }>()
+  const forgery = useMutation({
+    mutationFn: (position: number) => {
+      setAsked({ position, attempts: [] })
+      return tryToForge(client, { verifier, signedHash }, operation, position, (attempt) =>
+        setAsked((now) => now && { ...now, attempts: [...now.attempts, attempt] }),
+      )
+    },
+  })
   const { data } = forgery
   return (
     <section className="card" aria-labelledby={`forge-${operation.hash}`}>
       <h2 id={`forge-${operation.hash}`}>Try to forge it</h2>
       <p>
-        This changes one byte of the {short} signature, picked at random, and asks the live contracts on Sepolia again.
-        The calls only read, so nothing is sent.
+        Change one byte of the {algorithm} signature, and the live contracts on Sepolia check it again. The calls only
+        read, so nothing is sent.
       </p>
       <Button
         variant="secondary"
         pending={forgery.isPending && 'Asking the contracts…'}
-        onClick={() => forgery.mutate()}
+        onClick={() => forgery.mutate(randomByte(mldsa))}
       >
         {data ? 'Change another byte' : 'Change one byte and ask again'}
       </Button>
       <ErrorNotice error={forgery.error} />
-      {data && (
-        <>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Asked</th>
-                <th scope="col">ECDSA signature</th>
-                <th scope="col">{short} signature</th>
-                <th scope="col">Answer</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.attempts.map((attempt) => (
-                <AttemptRow key={`${attempt.askedContract}-${attempt.isForged}`} short={short} {...attempt} />
-              ))}
-            </tbody>
-          </table>
-          {data.isAsExpected ? (
+      <LiveCheck
+        signature={mldsa}
+        algorithm={algorithm}
+        position={forgery.error ? undefined : asked?.position}
+        attempts={asked?.attempts ?? []}
+        result={data}
+        isPending={forgery.isPending}
+        contracts={{ verifier, vault: operation.packed.sender }}
+        transaction={transaction}
+        onPick={(position) => forgery.mutate(position)}
+      >
+        {data &&
+          (data.isAsExpected ? (
             <Notice kind="success">
               <p>
-                Byte {(data.position + 1).toLocaleString('en-US')} of {data.size.toLocaleString('en-US')} was changed
-                from <span className="mono">{data.before}</span> to <span className="mono">{data.after}</span>, and{' '}
-                {data.hasNewKey ? 'the verifier' : 'both contracts'} refused it.{' '}
+                One changed byte, and {data.hasNewKey ? 'the verifier' : 'both contracts'} refused it.{' '}
                 {data.hasNewKey
                   ? 'The vault was not asked, because it has changed a key since.'
-                  : `The last row is what somebody gets who can already forge ECDSA signatures: without the ${short} key, the vault still does not pay.`}
+                  : `The last row is what somebody gets who can already forge ECDSA signatures: without the ${algorithm} key, the vault still does not pay.`}
               </p>
             </Notice>
           ) : (
@@ -195,9 +187,8 @@ function Forgery({
                 one. Do not rely on this vault.
               </p>
             </Notice>
-          )}
-        </>
-      )}
+          ))}
+      </LiveCheck>
     </section>
   )
 }
@@ -423,10 +414,11 @@ function VersionedProof({
       </div>
       {proof.data && (
         <>
-          <div className={proof.data.isProven ? 'halves' : 'dash'}>
+          <div className="dash">
             {proof.data.isProven && key && verifier && (
               <Forgery
                 operation={operation}
+                transaction={transaction.hash}
                 algorithm={key.algorithm}
                 verifier={verifier}
                 signedHash={proof.data.signedHash}

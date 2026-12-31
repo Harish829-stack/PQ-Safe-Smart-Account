@@ -1395,3 +1395,109 @@ td:last-child {
     }
   }
 }
+
+/* The attempt to forge: the bytes to pick from, then every question to Sepolia with its answer */
+
+.live,
+.live-pick .stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.live-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 1.25rem 2.5rem;
+}
+
+.live-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.live-form input:not([type="checkbox"], [type="radio"]) {
+  width: 6.5rem;
+}
+
+.live-change .changed {
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--error-tint);
+  color: var(--error);
+  font-weight: 600;
+}
+
+.live-calls th[scope="row"] {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.live-calls th[scope="row"] .muted {
+  display: block;
+  font-weight: 400;
+}
+
+.live-calls .answer {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+}
+
+.live-calls [data-answer="accepted"] .answer {
+  background: var(--paid);
+}
+
+.live-calls [data-answer="refused"] .answer {
+  background: #ff8f8a;
+  color: var(--ink);
+}
+
+.command {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-s);
+  background: var(--sheet);
+}
+
+.command pre,
+.raw {
+  margin: 0;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.raw {
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-s);
+  background: var(--sheet);
+  font-size: 0.9375rem;
+}
+
+.command .link-button {
+  flex: none;
+}
+
+@media (max-width: 60rem) {
+  .live-pick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .live-calls th[scope="row"] {
+    padding: 0.125rem 0;
+    border: 0;
+  }
+}

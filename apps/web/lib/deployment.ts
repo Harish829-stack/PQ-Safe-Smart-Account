@@ -12,6 +12,10 @@ export interface DeploymentInfo {
   verifierCodeHash: Hash
   /** Event searches start at the factory's block. */
   fromBlock: number
+  /** The contract that brings a public key into the form of its verifier, for the commands that visitors can copy. */
+  pqKeys: Address
+  /** A public node for those commands. The page itself asks only this site's own routes. */
+  publicNode: string
   v2: DeploymentV2Info
   /** Null until version 3 is deployed. */
   v3: DeploymentV2Info | null
@@ -37,6 +41,8 @@ export function getDeployment(): DeploymentInfo | null {
     verifier: mldsa65Verifier.address as Address,
     verifierCodeHash: mldsa65Verifier.codeHash as Hash,
     fromBlock: factory.block,
+    pqKeys: sepoliaV3.pqKeys.address as Address,
+    publicNode: 'https://ethereum-sepolia-rpc.publicnode.com',
     v2: getDeploymentV2(),
     v3: getDeploymentV3(),
   }
