@@ -4,92 +4,297 @@
 <title>How a payment works</title>
 <style>
 /* The fonts and colors are those of app/globals.css. render.mjs replaces FONTS with the fonts' folder. */
-@font-face { font-family: Rethink; src: url("FONTS/rethink-sans/files/rethink-sans-latin-wght-normal.woff2"); font-weight: 400 800; }
+@font-face { font-family: Rethink; src: url("FONTS/@fontsource-variable/rethink-sans/files/rethink-sans-latin-wght-normal.woff2"); font-weight: 400 800; }
+@font-face { font-family: Plex; src: url("FONTS/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2"); }
 * { box-sizing: border-box; margin: 0; }
-body { width: 1280px; height: 720px; overflow: hidden; background: #0e0b1a; color: #fff; font: 400 24px/1.4 Rethink; position: relative; }
-.caption { position: absolute; left: 80px; top: 72px; width: 460px; font-size: 52px; font-weight: 600; line-height: 1.06; letter-spacing: -.03em; }
-.caption small { display: block; margin-top: 24px; font-size: 26px; font-weight: 400; line-height: 1.4; letter-spacing: 0; color: #d9d6e6; }
-.card { position: absolute; left: 610px; top: 60px; width: 600px; height: 600px; border-radius: 40px; background: #fff; color: #0e0b1a; text-align: center; }
-.card h2 { margin-top: 36px; font-size: 30px; font-weight: 600; }
-.card p { font-size: 22px; color: #524e66; }
-svg { position: absolute; left: 65px; top: 128px; width: 470px; height: 301px; }
-.name { position: absolute; top: 436px; width: 250px; font-weight: 600; }
-.name span { display: block; font-size: 20px; font-weight: 400; color: #524e66; }
-.verdict { position: absolute; left: 40px; right: 40px; bottom: 32px; padding: 12px; border-radius: 16px; font-size: 28px; font-weight: 600; }
-.track { position: absolute; left: 80px; bottom: 72px; width: 460px; display: flex; gap: 10px; }
-.track i { flex: 1; height: 6px; border-radius: 3px; background: #35304a; overflow: hidden; }
-.track i b { display: block; height: 100%; background: #d2fb8f; }
+body { width: 1920px; height: 1080px; overflow: hidden; position: relative; font: 400 38px/1.3 Rethink; color: #0e0b1a; }
+body > * { position: absolute; }
+.words { left: 120px; top: 84px; width: 1680px; }
+.words h1 { font-size: 92px; font-weight: 600; line-height: 1.05; letter-spacing: -.035em; }
+.words h1 span { display: inline-block; white-space: pre; }
+.words p { margin-top: 20px; font-size: 42px; }
+#scene8 { top: 700px; text-align: center; }
+.card { border-radius: 44px; background: #fff; color: #0e0b1a; padding: 44px 52px; }
+.card h2 { font-size: 44px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+.soft { color: #524e66; }
+.row { display: flex; justify-content: space-between; align-items: center; height: 88px; border-top: 2px solid #e0deea; }
+.row b { font-weight: 600; font-size: 52px; letter-spacing: -.02em; }
+.mono { font-family: Plex; font-size: 34px; }
+.bar { height: 92px; border-radius: 24px; font-size: 44px; font-weight: 600; display: grid; place-items: center; }
+#slip { left: 120px; top: 380px; width: 760px; height: 500px; }
+#slip .row { height: 104px; }
+#slip .bar { position: absolute; left: 52px; right: 52px; bottom: 48px; }
+.window { top: 340px; width: 820px; height: 590px; padding: 0; overflow: hidden; }
+.window header { height: 150px; padding: 26px 40px; }
+.window header p { font-size: 34px; }
+.window > div { padding: 24px 40px; }
+.window .row:first-of-type { border: 0; }
+.window .bar { height: 84px; margin-top: 20px; background: #0e0b1a; color: #fff; font-size: 38px; }
+#vault { left: 980px; top: 372px; width: 820px; height: 540px; }
+.check { display: flex; gap: 28px; align-items: center; height: 124px; border-top: 2px solid #e0deea; line-height: 1.2; }
+.check:first-of-type { margin-top: 26px; }
+.check small { display: block; font-size: 34px; color: #524e66; }
+.mark { flex: none; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; }
+.mark svg { width: 60px; height: 60px; }
+#vault .bar { position: absolute; left: 52px; right: 52px; bottom: 44px; }
+#proof { left: 120px; top: 340px; width: 1680px; height: 610px; }
+#proof header { display: flex; justify-content: space-between; align-items: center; height: 84px; }
+#proof ol { padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; margin-top: 24px; }
+#proof li { display: flex; gap: 24px; align-items: center; height: 100px; border-top: 2px solid #e0deea; }
+#proof .pill { background: #d2fb8f; border-radius: 40px; padding: 12px 32px; font-weight: 600; }
+.label { width: 400px; text-align: center; line-height: 1.2; }
+.label b { display: block; font-size: 46px; font-weight: 600; letter-spacing: -.01em; }
+#source { left: 120px; bottom: 74px; font-size: 30px; }
 </style>
-<div class="caption" id="caption"></div>
-<div class="card">
-  <h2 id="title"></h2>
-  <p>Pays 0.5 test ETH to a supplier</p>
-  <svg viewBox="0 0 200 128">
-    <defs><clipPath id="lens"><circle cx="66" cy="64" r="60" /></clipPath></defs>
-    <circle id="o1" cy="64" r="60" fill="none" stroke="#8a86a0" stroke-width="1.6" stroke-dasharray="7 6" />
-    <circle id="o2" cx="134" cy="64" r="60" fill="none" stroke="#8a86a0" stroke-width="1.6" stroke-dasharray="7 6" />
-    <circle id="c1" cy="64" />
-    <circle id="c2" cx="134" cy="64" />
-    <circle id="both" cx="134" cy="64" r="60" fill="#d2fb8f" clip-path="url(#lens)" />
-    <path id="tick" d="M88 65l9 9 16-18" fill="none" stroke="#0e0b1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-    <path id="cross" d="M136 50l28 28M164 50l-28 28" fill="none" stroke="#0e0b1a" stroke-width="5" stroke-linecap="round" />
-  </svg>
-  <div class="name" id="n1">ECDSA<span></span></div>
-  <div class="name" id="n2">Post-quantum<span></span></div>
-  <div class="verdict" id="verdict"></div>
-</div>
-<div class="track" id="track"></div>
-<script>
-const KEY1 = '#ffd3a1', KEY2 = '#cdc6ff', PAID = '#d2fb8f', BAD = '#ff8f8a'
-// Every scene: its length in seconds, its words, and what the card shows t seconds into it. A signature is its color, its
-// words and the time since it was given.
-const SCENES = [
-  [4.5, 'Today, one signature moves your money', 'Whoever can sign can pay.', (t) => ({ title: 'Ordinary account', one: [KEY1, 'Signed by you', t - .8], verdict: ['Paid', PAID, t - 2.2] })],
-  [5, 'A quantum computer could one day forge it', 'The account can’t tell the difference.', (t) => ({ title: 'Ordinary account', one: [BAD, 'Forged', t - .6], verdict: ['Money gone', BAD, t - 2] })],
-  [4.5, 'PQ Vault asks for a second one', 'It uses mathematics chosen to resist quantum computers.', (t) => ({ title: 'PQ Vault', second: t - .5 })],
-  [6, 'You approve once with each key', 'Both signatures cover the same payment.', (t) => ({ title: 'PQ Vault', second: 9, one: [KEY1, 'Signed by you', t - .8], two: [KEY2, 'Signed by you', t - 2.8] })],
-  [5.5, 'A contract on Ethereum checks both', 'Only then does the money move.', (t) => ({ title: 'PQ Vault', second: 9, one: [KEY1, 'Signed by you', 9], two: [KEY2, 'Signed by you', 9], both: t - 1.2, verdict: ['Paid', PAID, t - 2.4] })],
-  [6, 'One forged signature is not enough', 'The second one fails, so the vault refuses.', (t) => ({ title: 'PQ Vault', second: 9, one: [BAD, 'Forged', t - .6], failed: t - 2, verdict: ['Refused', PAID, t - 3.2] })],
-  [4.5, 'Anyone can check it again', 'The proof page repeats every check in your browser. On the Sepolia testnet, not audited.', () => ({ title: 'PQ Vault', second: 9, one: [KEY1, 'Signed by you', 9], two: [KEY2, 'Signed by you', 9], both: 9, verdict: ['Paid', PAID, 9] })],
-]
-const LENGTH = SCENES.reduce((sum, [length]) => sum + length, 0)
-const $ = (id) => document.getElementById(id)
-const ease = (t, length = .45) => { const x = Math.min(Math.max(t / length, 0), 1); return 1 - (1 - x) ** 3 }
-$('track').innerHTML = SCENES.map(() => '<i><b></b></i>').join('')
 
-/** A signature fills its circle from the middle. */
-function sign(circle, name, [color, text, since] = [KEY1, '', -1], place = 1) {
-  circle.setAttribute('r', 60 * ease(since))
-  circle.setAttribute('fill', color)
-  name.lastElementChild.textContent = since > 0 ? text : 'Not signed'
-  name.style.opacity = place
+<div class="card" id="slip">
+  <h2>A payment</h2>
+  <div class="row" style="margin-top:24px"><span class="soft">Amount</span><b>1 ETH</b></div>
+  <div class="row"><span class="soft">To</span><b id="to"></b></div>
+  <div class="bar" id="paid"></div>
+</div>
+<div class="card window" id="w1" style="left:120px">
+  <header style="background:#ffd3a1"><h2>MetaMask</h2><p>Key 1: ECDSA</p></header>
+  <div>
+    <div class="row"><span class="soft">Amount</span><b>0.001 ETH</b></div>
+    <div class="row"><span class="soft">To</span><span class="mono">0xF86058…b0597e</span></div>
+    <div class="row"><span class="soft">Max fee</span><span>0.000098 ETH</span></div>
+    <div class="bar">Approve</div>
+  </div>
+</div>
+<div class="card window" id="w2" style="left:980px">
+  <header style="background:#cdc6ff"><h2>PQ Signer</h2><p>Key 2: ML-DSA-44, post-quantum</p></header>
+  <div>
+    <div class="row"><span class="soft">Amount</span><b>0.001 ETH</b></div>
+    <div class="row"><span class="soft">To</span><span class="mono">0xF86058…b0597e</span></div>
+    <div class="row"><span class="soft">Max fee</span><span>0.000098 ETH</span></div>
+    <div class="bar">Approve</div>
+  </div>
+</div>
+<div class="card" id="vault">
+  <h2>The vault’s contract asks</h2>
+  <div class="check"><span class="mark" id="m1"></span><div>Is the ECDSA signature valid?<small id="a1"></small></div></div>
+  <div class="check"><span class="mark" id="m2"></span><div>Is the post-quantum one valid?<small id="a2"></small></div></div>
+  <div class="bar" id="answer"></div>
+</div>
+<div class="card" id="proof">
+  <header><h2>Payment <span class="mono" style="font-weight:400">0x2ceb8783…4463b7</span></h2><span class="pill" id="count"></span></header>
+  <ol id="checks"></ol>
+</div>
+<svg id="seal" width="1920" height="1080">
+  <defs><clipPath id="lens"><circle id="lensCircle" /></clipPath></defs>
+  <circle id="e1" /><circle id="e2" />
+  <circle id="c1" /><circle id="c2" />
+  <circle id="both" clip-path="url(#lens)" />
+  <circle id="o1" /><circle id="o2" />
+  <path id="tick" d="M-18 1l12 12 24-26" fill="none" stroke="#0e0b1a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+  <path id="tick1" d="M-18 1l12 12 24-26" fill="none" stroke="#0e0b1a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+  <path id="tick2" d="M-18 1l12 12 24-26" fill="none" stroke="#0e0b1a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+  <path id="cross" d="M-19 -19l38 38M19 -19l-38 38" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" />
+</svg>
+<div class="label" id="l1"><b>ECDSA</b><span></span></div>
+<div class="label" id="l2"><b>Post-quantum</b><span></span></div>
+<svg id="pointer" width="64" height="76" viewBox="0 0 32 38"><path d="M3 2v27l7-6 5 12 6-2.500-5-12h10z" fill="#0e0b1a" stroke="#fff" stroke-width="2.500" stroke-linejoin="round" /></svg>
+<p id="source">Drawn from a real payment on the Sepolia testnet, in block 12,441,329</p>
+<script>
+// The amount, the recipient, the fee, the block and the hash are those of the payment
+// 0x2ceb8783b940a8d048aa55e0a80460fef67843c5cd8980ad816d7f47584463b7. `pnpm verify:tx` repeats its checks, and also
+// asks the live vault about a changed second signature. The first two scenes are an example.
+const KEY1 = '#ffd3a1', KEY2 = '#cdc6ff', PAID = '#d2fb8f', BAD = '#ff8f8a', INK = '#0e0b1a', LIGHT = '#e8e7ef'
+// Every scene: its length in seconds, its background, its words.
+const SCENES = [
+  [4.5, LIGHT, 'Today, one signature moves your money', 'Whoever can sign can pay.'],
+  [5, INK, 'A quantum computer could forge it', 'Not today. But then your account could not tell the difference.'],
+  [4.5, LIGHT, 'PQ Vault asks for a second one', 'It comes from a different kind of key, built to resist quantum computers.'],
+  [9, LIGHT, 'You approve once with each key', 'Both windows show the same amount and the same recipient.'],
+  [6.5, LIGHT, 'The vault checks both signatures', 'A contract on the blockchain does it, before any money moves.'],
+  [6.5, INK, 'Forge one, and the vault still refuses', 'The attacker has broken ECDSA, but has no second key.'],
+  [6.5, LIGHT, 'You don’t have to believe us', 'Your browser reads the payment from the blockchain and checks it again.'],
+  [5, PAID, 'Two signatures. One is post-quantum.', 'Try it with test ETH. It is a testnet demo without an independent audit.'],
+]
+const CHECKS = ['The payment went through', 'It carries both signatures', 'Both signed this payment', 'The second key is the vault’s', 'A separate library agrees', 'The on-chain verifier agrees', 'The owner signed it', 'The contracts are the known ones']
+const START = SCENES.map((_, i) => SCENES.slice(0, i).reduce((sum, [length]) => sum + length, 0))
+const LENGTH = START.at(-1) + SCENES.at(-1)[0]
+/** The moment for the picture before it plays: both keys have approved. */
+const POSTER = START[3] + 7.4
+const $ = (id) => document.getElementById(id)
+const clamp = (x) => Math.min(Math.max(x, 0), 1)
+const out = (t, length = .5) => 1 - (1 - clamp(t / length)) ** 3
+const both = (x) => (x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2)
+/** A value that moves from one keyframe [time, value] to the next one. */
+function at(time, ...frames) {
+  let i = 0
+  while (i < frames.length - 1 && time >= frames[i + 1][0]) i++
+  const [from, a] = frames[i]
+  if (i === frames.length - 1 || time <= from) return a
+  const [to, b] = frames[i + 1]
+  return a + (b - a) * both((time - from) / (to - from))
 }
+const rgb = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))
+const mix = (a, b, x) => `rgb(${rgb(a).map((value, i) => Math.round(value + (rgb(b)[i] - value) * x))})`
+const icon = (color, path) => `<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="30" fill="${color}"/><path d="${path}" fill="none" stroke="#0e0b1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+const TICK = 'M18 31l8 8 16-17', CROSS = 'M20 20l20 20M40 20l-20 20'
+
+SCENES.forEach(([, , title, more], i) => {
+  const words = Object.assign(document.createElement('div'), { className: 'words', id: `scene${i + 1}` })
+  const h1 = document.createElement('h1')
+  title.split(' ').forEach((word) => { h1.append(Object.assign(document.createElement('span'), { textContent: `${word} ` })) })
+  words.append(h1, Object.assign(document.createElement('p'), { textContent: more }))
+  document.body.append(words)
+})
+$('checks').innerHTML = CHECKS.map((check) => `<li><span class="mark">${icon(PAID, TICK)}</span>${check}</li>`).join('')
+
+/** A card comes up from below and leaves upwards. */
+function show(id, time, from, to) {
+  const come = out(time - from, .7), go = clamp((time - to) / .35) ** 2
+  $(id).style.opacity = Math.min(come * 1.6, 1) * (1 - go)
+  $(id).style.translate = `0 ${90 * (1 - come) - 60 * go}px`
+}
+function pop(element, since) {
+  element.style.opacity = clamp(since / .12)
+  element.style.scale = since <= 0 ? 0 : 1 + .25 * Math.sin(Math.min(since / .4, 1) * Math.PI) * (1 - clamp(since / .4))
+}
+function circle(id, x, y, r, attributes) {
+  for (const [name, value] of Object.entries({ cx: x, cy: y, r, ...attributes })) $(id).setAttribute(name, value)
+}
+
 /** Draws the moment `time`, in seconds. It depends on nothing else, so every frame can be made by itself. */
 function draw(time) {
-  let start = 0, index = 0
-  while (index < SCENES.length - 1 && time >= start + SCENES[index][0]) start += SCENES[index++][0]
-  const [length, words, more, show] = SCENES[index]
-  const t = time - start
-  const { title, second = -1, one, two, both = -1, failed = -1, verdict } = show(t)
-  $('caption').replaceChildren(words, Object.assign(document.createElement('small'), { textContent: more }))
-  $('caption').style.opacity = index === SCENES.length - 1 ? ease(t) : Math.min(ease(t), 1 - ease(t - length + .25, .25))
-  $('title').textContent = title
-  // The first circle makes room for the second one.
-  const room = ease(second, .6)
-  for (const id of ['o1', 'c1']) $(id).setAttribute('cx', 100 - 34 * room)
-  $('o2').style.opacity = room
-  $('n1').style.left = `${175 - 105 * room}px`
-  $('n2').style.left = '280px'
-  sign($('c1'), $('n1'), one)
-  sign($('c2'), $('n2'), two, room)
-  if (failed > 0) $('n2').lastElementChild.textContent = 'Fails the check'
-  $('both').style.opacity = ease(both)
-  $('tick').style.opacity = ease(both)
-  $('cross').style.opacity = ease(failed)
-  const [text, color, since] = verdict ?? ['', '#fff', -1]
-  $('verdict').textContent = text || '…'
-  $('verdict').style.cssText = `background:${color};opacity:${ease(since, .25)};translate:0 ${12 * (1 - ease(since, .25))}px`
-  document.querySelectorAll('#track b').forEach((bar, i) => { bar.style.width = `${i < index ? 100 : i > index ? 0 : 100 * t / length}%` })
+  const [, S2, S3, S4, S5, S6, S7, S8] = START
+  let index = 0
+  while (index < SCENES.length - 1 && time >= START[index + 1]) index++
+  const t = time - START[index]
+  const [length, color] = SCENES[index]
+  const before = SCENES[Math.max(index - 1, 0)][1]
+  const background = clamp(t / .5)
+  document.body.style.background = mix(before, color, background)
+  const isDark = color === INK
+  document.querySelectorAll('.words').forEach((words, i) => {
+    words.style.display = i === index ? '' : 'none'
+    if (i !== index) return
+    const gone = index === SCENES.length - 1 ? 0 : clamp((t - length + .3) / .3)
+    words.style.opacity = 1 - gone
+    words.style.color = isDark ? '#fff' : INK
+    words.querySelectorAll('span').forEach((word, n) => {
+      const come = index === 0 ? out(t + .35 - n * .05, .5) : out(t - .15 - n * .05, .5)
+      word.style.opacity = come
+      word.style.translate = `0 ${40 * (1 - come)}px`
+    })
+    words.lastElementChild.style.opacity = out(t - .7, .5)
+    words.lastElementChild.style.color = isDark ? '#d9d6e6' : index === 7 ? INK : '#524e66'
+  })
+
+  // Scenes 1 and 2: an ordinary account, once as it should be and once under attack.
+  show('slip', time, .3, S3 - .1)
+  const attacked = time >= S2 + .5
+  $('to').textContent = attacked ? 'The attacker' : 'A friend'
+  $('to').style.background = attacked ? mix('#ffffff', BAD, out(time - S2 - .5, .3)) : ''
+  $('to').style.cssText += ';padding:6px 20px;margin-right:-20px;border-radius:16px'
+  const verdictSince = attacked ? time - S2 - 2.6 : time - 2.4
+  $('paid').textContent = attacked ? 'Money gone' : 'Paid'
+  $('paid').style.background = attacked ? BAD : PAID
+  pop($('paid'), verdictSince)
+
+  // The two circles. They stay on the stage from the first scene to the last one.
+  const m = .8
+  const click1 = S4 + 3.2, click2 = S4 + 5.4
+  const x1 = at(time, [S3, 1390], [S3 + m, 770], [S4, 770], [S4 + m, 860], [S5 - .1, 860], [S5 + m, 420], [S8, 420], [S8 + .01, 850])
+  const x2 = at(time, [S3 + .3, 1390], [S3 + .3 + m, 1150], [S4, 1150], [S4 + m, 1720], [S5 - .1, 1720], [S5 + m, 640], [S8, 640], [S8 + .01, 1070])
+  const y = at(time, [S3, 630], [S3 + m, 650], [S4, 650], [S4 + m, 415], [S5 - .1, 415], [S5 + m, 605], [S8, 605], [S8 + .01, 380])
+  const r = at(time, [S3, 235], [S3 + m, 270], [S4, 270], [S4 + m, 48], [S5 - .1, 48], [S5 + m, 195], [S8, 195], [S8 + .01, 200])
+  const hidden = time >= S7 && time < S8 ? clamp((time - S7) / .3) : 0
+  const alive = index === 7 ? out(t - .1, .5) : out(time - .5, .5)
+  $('seal').style.opacity = alive * (1 - hidden)
+  $('seal').style.zIndex = 2
+  const isForged = time >= S6 + .5 && time < S7 + .4
+  // How far each signature fills its circle.
+  let fill1, fill2, color1 = KEY1
+  if (time < S2) fill1 = out(time - 1.3, .6)
+  else if (time < S2 + .5) fill1 = 1 - clamp((time - S2) / .35)
+  else if (time < S3) { fill1 = out(time - S2 - 1.4, .6); color1 = BAD }
+  else if (time < S4) { fill1 = time < S3 + .5 ? 1 - clamp((time - S3) / .35) : 0; color1 = BAD }
+  else if (time < S6) fill1 = out(time - click1 - .1, .45)
+  else if (!isForged) fill1 = 1 - clamp((time - S6) / .35)
+  else { fill1 = out(time - S6 - 1, .6); color1 = BAD }
+  if (index === 7) { fill1 = 1; color1 = KEY1 }
+  if (time < S6) fill2 = out(time - click2 - .1, .45)
+  else fill2 = index === 7 ? 1 : 1 - clamp((time - S6) / .35)
+  const line = { fill: 'none', stroke: index === 2 || index === 3 || (index === 4 && t < .4) ? INK : isDark ? '#b9b5cc' : '#8a86a0', 'stroke-width': index === 3 ? 4 : 5 }
+  // Before anybody signs, the third scene shows whose place each circle is.
+  const empty = index === 2 ? out(t - .5, .5) : 0
+  circle('e1', x1, y, r, { fill: '#fff1e0', opacity: empty })
+  circle('e2', x2, y, r, { fill: '#efecff', opacity: empty })
+  circle('c1', x1, y, r * fill1, { fill: index === 3 || (index === 4 && t < .3) ? '#fff' : color1 })
+  circle('c2', x2, y, r * fill2, { fill: index === 3 || (index === 4 && t < .3) ? '#fff' : KEY2 })
+  circle('o1', x1, y, r, { ...line, 'stroke-dasharray': `${r * .117} ${r * .1}`, opacity: 1 - fill1 })
+  circle('o2', x2, y, r, { ...line, 'stroke-dasharray': `${r * .117} ${r * .1}`, opacity: out(time - S3 - .4, .5) * (1 - fill2) })
+  const accepted = index === 7 ? out(t - .4, .5) : index === 5 ? 1 - clamp(t / .35) : index === 4 ? out(t - 3.7, .5) : 0
+  circle('lensCircle', x1, y, r)
+  circle('both', x2, y, r, { fill: '#d2fb8f', opacity: accepted })
+  if (index === 7) $('both').setAttribute('fill', '#fff')
+  const place = (id, x, scale, opacity) => { $(id).setAttribute('transform', `translate(${x} ${y}) scale(${scale})`); $(id).setAttribute('opacity', opacity) }
+  place('tick', (x1 + x2) / 2, r / 62 * (.6 + .4 * accepted), accepted)
+  const failed = index === 5 ? out(t - 2.9, .4) : 0
+  place('cross', x2 + r * .25, r / 62 * (.6 + .4 * failed), failed)
+
+  // Inside the windows, a tick shows that this key has approved.
+  place('tick1', x1, r / 62 * fill1, index === 3 ? fill1 : 0)
+  place('tick2', x2, r / 62 * fill2, index === 3 ? fill2 : 0)
+  $('l1').style.zIndex = $('l2').style.zIndex = 3
+  const label = (id, x, words, opacity, top = y - 50) => {
+    $(id).style.left = `${x - 200}px`; $(id).style.top = `${top}px`; $(id).style.opacity = opacity
+    $(id).lastElementChild.textContent = words
+    $(id).style.color = isDark && (index !== 1 || fill1 < .5) ? '#fff' : INK
+  }
+  const inSeal = index === 4 ? out(t - 1, .4) : index === 5 ? 1 : 0
+  if (index < 2) label('l1', x1, fill1 > .5 ? (attacked ? 'Forged' : 'Signed by you') : 'Not signed yet', alive * (1 - clamp(fill1 / .08) + clamp((fill1 - .75) / .2)))
+  else if (index === 2) label('l1', x1 - 92, 'Used today', out(t - .8, .4) * (1 - clamp((t - length + .3) / .3)))
+  else label('l1', x1 - 65, index === 5 ? (fill1 > .5 ? 'Forged' : '') : 'Signed by you', index < 6 ? inSeal : 1 - clamp(t / .3), y + r + 20)
+  if (index < 2) label('l2', x2, '', 0)
+  else if (index === 2) label('l2', x2 + 92, 'New', out(t - 1.2, .4) * (1 - clamp((t - length + .3) / .3)))
+  else label('l2', x2 + 65, index === 5 ? (t > 2.9 ? 'Not valid' : '') : 'Signed by you', index < 6 ? inSeal : 1 - clamp(t / .3), y + r + 20)
+  if (index === 7) for (const id of ['l1', 'l2']) $(id).style.opacity = 0
+
+  // Scene 4: the pointer approves in both windows.
+  show('w1', time, S4 + .45, S5 - .1)
+  show('w2', time, S4 + .6, S5 - .1)
+  for (const [id, since] of [['w1', time - click1], ['w2', time - click2]]) {
+    const button = $(id).querySelector('.bar')
+    button.textContent = since > .1 ? 'Approved' : 'Approve'
+    button.style.background = since > .1 ? PAID : INK
+    button.style.color = since > .1 ? INK : '#fff'
+    button.style.scale = since > -.08 && since < .1 ? .96 : 1
+    const glow = clamp((time - S4 - 1.2) / .3) * (1 - clamp((time - S4 - 2.5) / .4))
+    for (const row of [...$(id).querySelectorAll('.row')].slice(0, 2)) row.style.boxShadow = `inset 0 0 0 100px rgb(210 251 143 / ${glow * .6}), 0 0 0 0 #fff`
+  }
+  const px = at(time, [S4 + 1.6, 900], [click1 - .15, 560], [click1 + .7, 560], [click2 - .15, 1420], [click2 + .6, 1420], [click2 + 1.4, 1500])
+  const py = at(time, [S4 + 1.6, 1120], [click1 - .15, 850], [click1 + .7, 850], [click2 - .15, 850], [click2 + .6, 850], [click2 + 1.4, 1120])
+  $('pointer').style.cssText = `left:${px}px;top:${py}px;z-index:4;scale:${Math.min(Math.abs(time - click1), Math.abs(time - click2)) < .1 ? .88 : 1};opacity:${index === 3 ? 1 : 0}`
+
+  // Scenes 5 and 6: the same questions, about a real and about a forged signature.
+  show('vault', time, S5 + .4, S7 - .1)
+  const forged = index === 5 && t > .4
+  const [q1, q2, end] = forged ? [t - 1.8, t - 2.9, t - 3.8] : index >= 4 ? [time - S5 - 1.9, time - S5 - 2.7, time - S5 - 3.7] : [-1, -1, -1]
+  $('m1').innerHTML = icon(forged ? BAD : KEY1, TICK)
+  $('m2').innerHTML = icon(forged ? '#fff' : KEY2, forged ? CROSS : TICK)
+  $('m2').firstElementChild.firstElementChild.setAttribute('stroke', forged ? INK : 'none')
+  $('m2').firstElementChild.firstElementChild.setAttribute('stroke-width', 4)
+  $('m2').firstElementChild.firstElementChild.setAttribute('r', forged ? 28 : 30)
+  pop($('m1'), q1); pop($('m2'), q2); pop($('answer'), end)
+  $('a1').textContent = q1 > 0 ? (forged ? 'Yes, the forgery passes' : 'Yes, by the owner') : '…'
+  $('a2').textContent = q2 > 0 ? (forged ? 'No' : 'Yes, by the vault’s second key') : '…'
+  $('answer').textContent = forged ? 'Refused. No money moves.' : '0.001 ETH sent'
+  $('answer').style.background = PAID
+
+  // Scene 7: the proof page's eight checks.
+  show('proof', time, S7 + .2, S8 - .25)
+  const marks = document.querySelectorAll('#checks .mark')
+  const since = (i) => time - S7 - 1.2 - i * .28
+  marks.forEach((mark, i) => { pop(mark, since(i)) })
+  $('count').textContent = `${CHECKS.filter((_, i) => since(i) > 0).length} of 8 passed`
+
+  $('source').style.opacity = index >= 3 && index <= 6 ? out(time - S4 - .8, .5) * (1 - clamp((time - S8 + .3) / .3)) * (index === 5 ? 0 : 1) : 0
+  $('source').style.color = '#524e66'
 }
 draw(Number(new URLSearchParams(location.search).get('t') ?? 0))
 // Opened by hand, it plays.

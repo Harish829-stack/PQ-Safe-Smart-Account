@@ -13,7 +13,7 @@ const PAGES = 4
 const web = join(import.meta.dirname, '..')
 const output = (name) => join(web, 'public', name)
 const work = mkdtempSync(join(tmpdir(), 'pq-vault-video-'))
-const fonts = pathToFileURL(join(web, 'node_modules/@fontsource-variable')).href
+const fonts = pathToFileURL(join(web, 'node_modules')).href
 const page = join(work, 'flow.html')
 writeFileSync(page, readFileSync(join(import.meta.dirname, 'flow.html'), 'utf8').replaceAll('FONTS', fonts))
 
@@ -21,9 +21,9 @@ const browser = await chromium.launch(
   process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : undefined,
 )
 const open = async () => {
-  const tab = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  const tab = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
   await tab.goto(pathToFileURL(page).href)
-  await tab.evaluate(() => document.fonts.load('600 20px Rethink').then(() => document.fonts.ready))
+  await tab.evaluate(() => Promise.all([document.fonts.load('600 20px Rethink'), document.fonts.load('20px Plex')]))
   return tab
 }
 const tabs = await Promise.all(Array.from({ length: PAGES }, open))
@@ -38,8 +38,8 @@ await Promise.all(
     }
   }),
 )
-// The picture before it plays: the moment when the vault refuses.
-await tabs[0].evaluate((time) => window.draw(time), length - 5)
+// The picture before it plays.
+await tabs[0].evaluate('draw(POSTER)')
 await tabs[0].screenshot({ path: output('how-it-works.png') })
 await browser.close()
 

@@ -85,4 +85,6 @@ Until `scripts/deploy.sh` has recorded a factory in `deployments/sepolia.json`, 
 ## The video
 
 `media/flow.html` draws every moment of the video from its time alone. Change its text there, look at it in a browser,
-then run `node media/render.mjs`. It needs ffmpeg, and writes `public/how-it-works.mp4` and its first picture.
+then run `node media/render.mjs`. It needs ffmpeg, and writes `public/how-it-works.mp4` and the picture before it plays.
+The amount, recipient, fee, block and hash in it are those of a real version 3 payment, number 2 in
+[`EVIDENCE.md`](../../docs/EVIDENCE.md#version-3-readable-messages). The first two scenes are an example.
